@@ -35,7 +35,7 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
         self.output_dir = output_dir or Path(self.app_settings.paths.flask_data_dir) / "main_files"
         self.main_files_zip_name = self.args.get("main_files_zip_name", "main_files.zip")
         self.limit_items = self.args.get("limit_items") or 0
-        self.files_service = files_service if files_service is not None else FilesService()
+        self.files_service = files_service or FilesService()
 
         self.result.output_path = str(self.output_dir)
 

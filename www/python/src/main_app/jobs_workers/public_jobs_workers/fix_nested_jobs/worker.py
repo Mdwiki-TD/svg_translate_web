@@ -37,9 +37,9 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
 
         self.filename = self.args.get("filename") or ""
         self.file_path: Path | None = None
-        self.files_service = files_service if files_service is not None else FilesService()
-        self.upload_service = upload_service if upload_service is not None else UploadService(self._site)  # pyright: ignore[reportArgumentType]
-        self.fix_nested_processer = fix_nested_processer if fix_nested_processer is not None else NestedStructureService(
+        self.files_service = files_service or FilesService()
+        self.upload_service = upload_service or UploadService(self._site)  # pyright: ignore[reportArgumentType]
+        self.fix_nested_processer = fix_nested_processer or NestedStructureService(
             strategy="flatten",
         )
 

@@ -49,7 +49,7 @@ class OneFileProcessor:
         self.cropped_dir = cropped_dir or crop_main_files_path / "cropped"
 
         self.files_service = files_service if files_service is not None else FilesService()
-        self.charts_and_tmps_service = charts_and_tmps_service if charts_and_tmps_service is not None else ChartsAndTemplatesService()
+        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesService()
 
     # ------------------------------------------------------------------
     # Per-template orchestration

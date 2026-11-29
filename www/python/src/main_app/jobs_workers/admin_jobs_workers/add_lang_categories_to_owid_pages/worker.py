@@ -52,7 +52,7 @@ class AddLangCategoriesWorker(BaseObjectsJobWorker[AddLangCategoriesWorkerObject
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
-        self.files_service = files_service if files_service is not None else FilesService()
+        self.files_service = files_service or FilesService()
 
     def create_result(self) -> AddLangCategoriesWorkerObject:
         """Create and return the specific result object instance."""

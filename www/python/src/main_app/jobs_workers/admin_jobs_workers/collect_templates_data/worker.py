@@ -67,7 +67,7 @@ class OneFileProcessor:
         self.job_id = job_id
         self.site = site
         self.template_service = template_service
-        self.owid_charts_service = owid_charts_service if owid_charts_service is not None else OwidChartsService()
+        self.owid_charts_service = owid_charts_service or OwidChartsService()
 
     # ------------------------------------------------------------------
     # Per-template orchestration
@@ -284,7 +284,7 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
         super().__init__(data)
         self.template_service = template_service or TemplateService()
         self.views_service = views_service or ViewsService()
-        self.owid_charts_service = owid_charts_service if owid_charts_service is not None else OwidChartsService()
+        self.owid_charts_service = owid_charts_service or OwidChartsService()
 
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
         self.files_processor = OneFileProcessor(
