@@ -53,14 +53,14 @@ class SignedTokenService:
         try:
             data = self.uid_serializer.loads(token, max_age=self.max_age)
         except (BadSignature, BadTimeSignature):
-            logger.exception("Failed to extract user_id: invalid or expired token")
+            logger.error("Failed to extract user_id: invalid or expired token")
             return None
         try:
             uid = int(data.get("uid"))
             logger.debug("Extracted user_id: %s", uid)
             return uid
         except (TypeError, ValueError):
-            logger.exception("Failed to extract user_id: invalid uid in data")
+            logger.error("Failed to extract user_id: invalid uid in data")
             return None
 
     # ---- OAuth state tokens ----
