@@ -335,7 +335,7 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
 
         return self.result.to_json()
 
-    def update_status(self, info: UpdaterOutcome) -> None:
+    def update_status(self, info: UpdaterOutcome | type[UpdaterOutcome]) -> None:
         self.result.summary.processed += 1
 
         if info.status in ["pending", "running"]:

@@ -21,7 +21,7 @@ class TemplateService(CRUDService[TemplateRecord]):
     def __init__(self, session: Session | None = None) -> None:
         super().__init__(session=session or db.session)
 
-    def list(self, limit: int | None = None) -> list[TemplateRecord]:
+    def list_all(self, limit: int | None = None) -> list[TemplateRecord]:
         return super().list_all(
             limit=limit,
             order_by=[TemplateRecord.title],

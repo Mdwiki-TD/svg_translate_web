@@ -392,7 +392,7 @@ class TestDeleteJob(TestSetup):
         result = self.job_service.delete_job_by_id_and_type(job_id, "copy_svg_langs")
         assert result is True
         self.job_service.expire_all()
-        assert self.job_service.get(job_id) is None
+        assert self.job_service.get_record_by_id(job_id) is None
 
     def test_delete_non_existent_job(self) -> None:
         result = self.job_service.delete_job_by_id_and_type(99999, "copy_svg_langs")
@@ -405,7 +405,7 @@ class TestDeleteJob(TestSetup):
         result = self.job_service.delete_job_by_id_and_type(job_id, "wrong_type")
         assert result is False
         self.job_service.expire_all()
-        assert self.job_service.get(job_id) is not None
+        assert self.job_service.get_record_by_id(job_id) is not None
 
 
 class TestCreateJob(TestSetup):

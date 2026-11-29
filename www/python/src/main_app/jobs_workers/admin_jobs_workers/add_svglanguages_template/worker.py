@@ -107,7 +107,7 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     def _step_generate_template_text(self, info: TemplateInfo) -> bool:
         """ """
         generate_step = info.steps.generate_template_text
-        translate_link_file_name = extract_svg_file_name(info._text)
+        translate_link_file_name = extract_svg_file_name(info._text or "")
 
         if not translate_link_file_name:
             self._fail(info, generate_step, f"Could not load svgtranslate link for {info.template_title}")
@@ -122,7 +122,7 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
 
     def _step_add_template(self, info: TemplateInfo) -> bool:
         """ """
-        info._new_text = add_template_to_text(info._text, info._template_text)
+        info._new_text = add_template_to_text(info._text or "", info._template_text)
 
         if info._text and (info._text.strip() == info._new_text.strip()):
             info.steps.add_template_text.msg = "Skipped - page content is already identical"

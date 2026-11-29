@@ -34,7 +34,7 @@ class OwidSlugRedirectsService(CRUDService[OwidSlugRedirectRecord]):
     def count_slug_redirects(self) -> int:
         return self.session.query(OwidSlugRedirectRecord).count()
 
-    def add_new_slug_redirect(self, slug: str, redirect_to: str) -> None:
+    def add_new_slug_redirect(self, slug: str, redirect_to: str) -> None | OwidSlugRedirectRecord:
         """
         Add a new slug redirect record if it doesn't already exist.
         """
@@ -76,7 +76,7 @@ class OwidSlugRedirectsService(CRUDService[OwidSlugRedirectRecord]):
                 self.session.query(OwidSlugRedirectRecord).filter(
                     OwidSlugRedirectRecord.id.in_(redirect_ids),
                 ).update(
-                    update_data,
+                    values=update_data,
                     synchronize_session=False,
                 )
                 self.session.commit()

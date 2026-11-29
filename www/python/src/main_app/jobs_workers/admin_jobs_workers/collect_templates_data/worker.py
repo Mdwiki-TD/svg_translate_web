@@ -418,7 +418,7 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
 
         logger.debug(f"Job {self.job_id}: Processing single template {template.title}")
 
-        _updated = self._process_one_item(template)
+        _updated = self._process_one_item(TemplateData.from_template(template))
         if _updated:
             logger.debug(f"Job {self.job_id}: Template {template.title} updated")
 
