@@ -41,8 +41,7 @@ class NavigationBar:
         )
 
     def create_collapsible_nav(self) -> Markup:
-        return Markup(
-            """
+        return Markup("""
             <div class="d-flex align-items-center order-lg-last">
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                     aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,8 +52,7 @@ class NavigationBar:
                     <i class="bi bi-moon-stars-fill"></i>
                 </button>
             </div>
-        """
-        )
+        """)
 
     # ---------- main links (replaces nav_link / nav_link_with_args) ----------
     def render_main_links(
@@ -141,8 +139,7 @@ class NavigationBar:
         )
         user_links = self.render_user_links(current_username)
 
-        navbar_markup = Markup(
-            """
+        navbar_markup = Markup("""
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto flex-row flex-wrap bd-navbar-nav">
                     {main_links}
@@ -152,8 +149,7 @@ class NavigationBar:
                     {user_links}
                 </ul>
             </div>
-        """
-        ).format(
+        """).format(
             main_links=main_links,
             user_links=user_links,
         )

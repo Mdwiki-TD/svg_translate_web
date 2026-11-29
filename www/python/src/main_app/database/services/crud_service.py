@@ -67,12 +67,12 @@ class CRUDService[ModelT]:
         order_by: Iterable[Any] | None = None,
     ) -> list[ModelT]:
         try:
-            stmt = self.session.query(self.model)
+            stmt = select(self.model)
 
             if order_by:
                 stmt = stmt.order_by(*order_by)
 
-            return list(stmt.all())
+            return list(self.session.scalars(stmt).all())
         except Exception as exc:
             logger.error("Error listing %s records: %s", self.model_name, exc)
             return []
@@ -296,7 +296,7 @@ class CRUDService[ModelT]:
             self.commit_or_rollback()
             return True
         except Exception as e:
-            logger.error(f"Error deleting {self.model_name} {e}")
+            logger.error("Error deleting %s %s", self.model_name, e)
             return False
 
     # ------------------------------------------------------------------ #
@@ -409,9 +409,10 @@ class CRUDService[ModelT]:
         self.session.expire_all()
 
     @staticmethod
-    def validate_or_raise(**kwargs) -> None:
+    def validate_or_raise(_match_empty: bool = True, **kwargs) -> None:
         for x, v in kwargs.items():
-            if not v:
+            # (if not v) will catch (None, 0, [], {}, etc.)
+            if (_match_empty and not v) or v is None:
                 raise ValueError(f"{x.capitalize()} is required")
 
     # ------------------------------------------------------------------

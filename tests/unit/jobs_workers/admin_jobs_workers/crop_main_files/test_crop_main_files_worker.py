@@ -655,7 +655,9 @@ class TestCropMainFilesProcessorSteps:
         """Test _step_update_original when update fails."""
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Original file text"
         mock_crop_services["update_original_file_text"].return_value = "Updated file text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=False, error="Edit conflict")
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(
+            success=False, error="Edit conflict"
+        )
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -746,7 +748,9 @@ class TestCropMainFilesProcessorSteps:
     def test_step_update_cropped_edit_failure(self, mock_crop_services):
         """Test that a failed cropped-file edit is recorded in the final step."""
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Cropped file text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=False, error="Edit conflict")
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(
+            success=False, error="Edit conflict"
+        )
         mock_crop_services["update_information_author"].side_effect = None
         mock_crop_services["update_information_author"].return_value = "Updated cropped file text"
         mock_crop_services["charts_and_tmps_service"].get_author_citation.return_value = "Stored citation"

@@ -459,7 +459,9 @@ class TestUpdateStep:
     def test_step_update_update_fails(self, mock_owid_pages_services):
         """Test _step_update when update fails."""
         mock_owid_pages_services["MwClientPage"].return_value.get_text.return_value = "Old content"
-        mock_owid_pages_services["page_instance"].edit.return_value = EditPageResult(success=False, error="Edit conflict")
+        mock_owid_pages_services["page_instance"].edit.return_value = EditPageResult(
+            success=False, error="Edit conflict"
+        )
 
         worker = CreateOwidPagesWorker(
             JobsRunner(
@@ -505,7 +507,9 @@ class TestCreateNewPageStep:
 
     def test_step_create_new_page_failure(self, mock_owid_pages_services):
         """Test _step_create_new_page when creation fails."""
-        mock_owid_pages_services["page_instance"].create.return_value = EditPageResult(success=False, error="Permission denied")
+        mock_owid_pages_services["page_instance"].create.return_value = EditPageResult(
+            success=False, error="Permission denied"
+        )
 
         worker = CreateOwidPagesWorker(
             JobsRunner(

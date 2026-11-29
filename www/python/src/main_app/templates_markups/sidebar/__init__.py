@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from .sidebar import Sidebar, generate_list_item
 from .mapping import (
-    SidebarGroup,
     AdminSidebarItem,
     CoordinatorSidebarItem,
+    SidebarGroup,
     SidebarItem,
 )
+from .sidebar import Sidebar, generate_list_item
 
 __all__ = [
     "AdminSidebarItem",
