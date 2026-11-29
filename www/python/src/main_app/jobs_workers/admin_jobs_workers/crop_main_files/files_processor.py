@@ -48,7 +48,7 @@ class OneFileProcessor:
         self.original_dir = original_dir or crop_main_files_path / "original"
         self.cropped_dir = cropped_dir or crop_main_files_path / "cropped"
 
-        self.files_service = files_service if files_service is not None else FilesService()
+        self.files_service = files_service or FilesService()
         self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesService()
 
     # ------------------------------------------------------------------
