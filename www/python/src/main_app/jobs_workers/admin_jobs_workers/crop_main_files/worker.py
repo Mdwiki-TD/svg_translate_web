@@ -9,7 +9,7 @@ from typing import Any
 
 from ....api_services import MediaWikiQueryService
 from ....database.models import TemplateRecord
-from ....database.services import TemplateService
+from ....database.services import ChartsAndTemplatesService, TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
 from .files_processor import OneFileProcessor
@@ -38,6 +38,7 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
         self,
         data: JobsRunner,
         template_service: TemplateService | None = None,
+        charts_and_tmps_service: ChartsAndTemplatesService | None = None,
     ) -> None:
         super().__init__(data)
         self.upload_limit = self.args.get("upload_limit") or 0
@@ -50,6 +51,7 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
             self.job_id,
             self._site,  # pyright: ignore[reportArgumentType]
             self.args,
+            charts_and_tmps_service=charts_and_tmps_service,
         )
 
     def create_result(self) -> CropMainFilesWorkerObject:

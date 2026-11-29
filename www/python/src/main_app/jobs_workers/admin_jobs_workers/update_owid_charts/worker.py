@@ -90,10 +90,11 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
     def __init__(
         self,
         data: JobsRunner,
+        owid_charts_service: OwidChartsService | None = None,
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
-        self.owid_charts_service = OwidChartsService()
+        self.owid_charts_service = owid_charts_service if owid_charts_service is not None else OwidChartsService()
 
     def create_result(self) -> UpdateOwidChartsWorkerObject:
         """Create and return the specific result object instance."""

@@ -28,11 +28,14 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
         self,
         data: JobsRunner,
         template_service: TemplateService | None = None,
+        files_service: FilesService | None = None,
+        upload_service: UploadService | None = None,
+        fix_nested_processer: NestedStructureService | None = None,
     ) -> None:
         super().__init__(data)
-        self.files_service = FilesService()
-        self.upload_service = UploadService(self._site)  # pyright: ignore[reportArgumentType]
-        self.fix_nested_processer = NestedStructureService(
+        self.files_service = files_service if files_service is not None else FilesService()
+        self.upload_service = upload_service if upload_service is not None else UploadService(self._site)  # pyright: ignore[reportArgumentType]
+        self.fix_nested_processer = fix_nested_processer if fix_nested_processer is not None else NestedStructureService(
             strategy="flatten",
         )
         self.template_service = template_service or TemplateService()
