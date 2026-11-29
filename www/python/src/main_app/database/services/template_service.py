@@ -22,7 +22,7 @@ class TemplateService(CRUDService[TemplateRecord]):
         super().__init__(session=session or db.session)
 
     def list(self, limit: int | None = None) -> list[TemplateRecord]:
-        return super().list(
+        return super().list_all(
             limit=limit,
             order_by=[TemplateRecord.title],
         )
@@ -40,7 +40,8 @@ class TemplateService(CRUDService[TemplateRecord]):
             TemplateRecord.last_world_year.is_not(None),
             TemplateRecord.last_world_file.not_like(func.concat("%", year_text, "%")),
         )
-        return list(self.session.scalars(stmt).all())
+        result = self.session.execute(stmt).scalars().all()
+        return list(result)
 
     def get_template(self, template_id: int) -> TemplateRecord | None:
         return self.get_record_by_id(template_id)

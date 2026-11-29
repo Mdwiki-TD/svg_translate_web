@@ -27,6 +27,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
     ) -> None:
         super().__init__(data)
         self.files_service = FilesService()
@@ -34,6 +35,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
         self.fix_nested_processer = NestedStructureService(
             strategy="flatten",
         )
+        self.template_service = template_service or TemplateService()
 
     def create_result(self) -> FixNestedMainFilesWorkerObject:
         """Create and return the specific result object instance."""
@@ -88,7 +90,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
 
         self.upload_service.site = self.site
 
-        templates = TemplateService().list()
+        templates = self.template_service.list_all()
         self.result.summary.total = len(templates)
 
         logger.info("Job %s: Found %d templates", self.job_id, len(templates))

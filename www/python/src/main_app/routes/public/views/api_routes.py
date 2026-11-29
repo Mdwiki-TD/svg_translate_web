@@ -30,7 +30,7 @@ class TemplatesListView(MethodView):
 
     def get(self, filter: str = "") -> str:
         """Return templates and summary counts as JSON."""
-        templates: list[TemplateRecord] = self.templates_service.list()
+        templates: list[TemplateRecord] = self.templates_service.list_all()
 
         data: list[dict[str, Any]] = []
         with_main_file = 0

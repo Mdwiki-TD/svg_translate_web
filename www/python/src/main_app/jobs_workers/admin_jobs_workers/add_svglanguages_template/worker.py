@@ -33,9 +33,12 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
+
+        self.template_service = template_service or TemplateService()
 
     def create_result(self) -> AddSvgLanguagesWorkerObject:
         """Create and return the specific result object instance."""
@@ -49,7 +52,7 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     # ------------------------------------------------------------------
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = TemplateService().list()
+        templates = self.template_service.list_all()
         templates = [t for t in templates if t.title.startswith("Template:OWID/")]
         return self._apply_limits(templates, self.limit_items)
 

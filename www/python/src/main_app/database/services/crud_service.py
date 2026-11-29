@@ -42,7 +42,7 @@ class CRUDService[ModelT]:
     # Read
     # ------------------------------------------------------------------ #
 
-    def get(self, pk: PKT) -> ModelT | None:  # pyright: ignore[reportInvalidTypeVarUse]
+    def _get(self, pk: PKT) -> ModelT | None:  # pyright: ignore[reportInvalidTypeVarUse]
         return self.get_record_by_id(pk)
 
     def get_record_by_id(self, pk: PKT) -> ModelT | None:  # pyright: ignore[reportInvalidTypeVarUse]
@@ -56,28 +56,13 @@ class CRUDService[ModelT]:
     def get_by(self, **filters: Any) -> ModelT | None:
         """Fetch a single row matching the given column=value filters."""
         try:
-            stmt = self._base_select().filter_by(**filters)
+            stmt = select(self.model).filter_by(**filters)
             return self.session.execute(stmt).scalars().first()  # pyright: ignore[reportReturnType]
         except Exception as exc:
             logger.error("Error getting %s by filters: %s", self.model_name, exc)
             return None
 
     def list_all(
-        self,
-        order_by: Iterable[Any] | None = None,
-    ) -> list[ModelT]:
-        try:
-            stmt = select(self.model)
-
-            if order_by:
-                stmt = stmt.order_by(*order_by)
-
-            return list(self.session.scalars(stmt).all())
-        except Exception as exc:
-            logger.error("Error listing %s records: %s", self.model_name, exc)
-            return []
-
-    def list(
         self,
         *,
         filters: dict[str, Any] | None = None,
@@ -93,7 +78,8 @@ class CRUDService[ModelT]:
         pass it to `list_by_statement` instead.
         """
         try:
-            stmt = self._base_select()
+            # Build a SQLAlchemy 2.0 select statement with optional filters, ordering, and pagination
+            stmt = select(self.model)
             if filters:
                 stmt = stmt.filter_by(**filters)
             if order_by:

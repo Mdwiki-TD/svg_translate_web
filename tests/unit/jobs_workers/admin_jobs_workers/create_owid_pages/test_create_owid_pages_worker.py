@@ -46,7 +46,7 @@ def mock_owid_pages_services(monkeypatch: pytest.MonkeyPatch, mock_base_worker):
         mocks["is_cancel_file_exist"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.create_owid_pages.worker.TemplateService.list",
+        "src.main_app.jobs_workers.admin_jobs_workers.create_owid_pages.worker.TemplateService.list_all",
         mocks["list"],
     )
     monkeypatch.setattr(

@@ -17,7 +17,7 @@ class TestListTemplates(TestSetup):
     """Test list function."""
 
     def test_list_templates_empty(self):
-        templates = self.service.list()
+        templates = self.service.list_all()
         assert templates == []
 
     def test_list_templates_returns_all(self):
@@ -28,7 +28,7 @@ class TestListTemplates(TestSetup):
         self.service.add_template_data(data2)
         self.service.add_template_data(data3)
 
-        templates = self.service.list()
+        templates = self.service.list_all()
 
         assert len(templates) == 3
         assert templates[0].title == "Template 1"
@@ -40,7 +40,7 @@ class TestListTemplates(TestSetup):
         self.service.add_template_data({"title": "B", "main_file": "b.svg"})
         self.service.add_template_data({"title": "C", "main_file": "c.svg"})
 
-        result = self.service.list(limit=2)
+        result = self.service.list_all(limit=2)
 
         assert len(result) == 2
 
@@ -56,7 +56,7 @@ class TestDeleteTemplate(TestSetup):
         result = self.service.delete(record.id)
 
         assert result is True
-        assert len(self.service.list()) == 0
+        assert len(self.service.list_all()) == 0
 
     def test_delete_template_not_found_raises_lookup_error(self):
         result = self.service.delete(999)

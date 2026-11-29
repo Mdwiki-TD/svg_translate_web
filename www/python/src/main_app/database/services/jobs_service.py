@@ -125,7 +125,7 @@ class JobsService(CRUDService[JobRecord]):
         if job_type:
             filters["job_type"] = job_type
 
-        return self.list(
+        return self.list_all(
             limit=limit,
             filters=filters,
             order_by=[JobRecord.created_at.desc()],

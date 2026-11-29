@@ -34,10 +34,13 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
+
+        self.template_service = template_service or TemplateService()
 
     def create_result(self) -> CreateOwidPagesWorkerObject:
         """Create and return the specific result object instance."""
@@ -114,7 +117,7 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
         return templates
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = TemplateService().list()
+        templates = self.template_service.list_all()
         _templates = [t for t in templates if t.title.startswith("Template:OWID/")]
         return self._apply_limits(_templates, self.limit_items)
 

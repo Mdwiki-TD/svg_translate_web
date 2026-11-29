@@ -68,7 +68,7 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
         mocks["update_template_data"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService.list",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService.list_all",
         mocks["list"],
     )
     monkeypatch.setattr(

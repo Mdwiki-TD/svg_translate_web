@@ -32,7 +32,7 @@ def mock_fix_nested_admin_services(mock_before_run, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobFilesService.save_result", mocks["save_result"])
 
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.TemplateService.list",
+        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.TemplateService.list_all",
         mocks["list"],
     )
     monkeypatch.setattr(

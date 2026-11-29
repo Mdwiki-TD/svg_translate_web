@@ -142,7 +142,7 @@ class TestCreateSetting(TestSetup):
         assert result.title == "Test Title"
         assert result.value == "test_value"
         assert result.value_type == "string"
-        assert self.service.get(result.id) is not None
+        assert self.service.get_record_by_id(result.id) is not None
 
     def test_handles_exception_rollback(self) -> None:
         setting_record = self.service.create(

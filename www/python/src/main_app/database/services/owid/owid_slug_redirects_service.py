@@ -19,7 +19,7 @@ class OwidSlugRedirectsService(CRUDService[OwidSlugRedirectRecord]):
         super().__init__(session=session or db.session)
 
     def list_slug_redirects(self, limit: int | None = None, offset: int | None = None) -> list[OwidSlugRedirectRecord]:
-        return self.list(
+        return self.list_all(
             limit=limit,
             offset=offset,
             order_by=[OwidSlugRedirectRecord.created_at.desc()],
