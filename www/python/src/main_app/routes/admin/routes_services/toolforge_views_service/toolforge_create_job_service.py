@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
 
-logger = logging.getLogger(__name__)
+from .toolforge_jobs_service import JobsPageService
 
-# Job name rules from the OpenAPI spec.
-JOB_NAME_PATTERN = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$")
-JOB_NAME_MAX_LENGTH = 52
+logger = logging.getLogger(__name__)
 
 
 class CreateJobService:
@@ -44,7 +41,9 @@ class CreateJobService:
             return None, "Select a valid job type."
 
         name = (form.get("name") or ("webservice" if job_type == "webservice" else "")).strip()
-        if not name or len(name) > JOB_NAME_MAX_LENGTH or not JOB_NAME_PATTERN.fullmatch(name):
+
+        invalid = JobsPageService.invalid_name_message(name)
+        if invalid:
             return None, "Enter a valid job name (lowercase letters, digits, dots and hyphens; up to 52 characters)."
 
         imagename = (form.get("imagename") or "").strip()
@@ -54,6 +53,7 @@ class CreateJobService:
         mount = form.get("mount", "all")
         if mount not in {"all", "none"}:
             return None, "Select a valid NFS mount option."
+
         emails = form.get("emails", "none")
         if emails not in {"none", "all", "onfinish", "onfailure"}:
             return None, "Select a valid email notification option."

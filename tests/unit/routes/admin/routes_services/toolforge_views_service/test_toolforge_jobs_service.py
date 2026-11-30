@@ -1,16 +1,21 @@
+
+from __future__ import annotations
+
 from unittest.mock import MagicMock
 
+from src.main_app.api_services.clients.toolforge.toolforge_api_jobs_types import (
+    ToolForgeJob,
+    JobResponse,
+    JobStatus,
+)
 from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     Image,
     ImagesResponse,
-    JobResponse,
-    JobStatus,
     Quota,
     QuotaCategory,
     QuotaItem,
     QuotaResponse,
     ResponseMessages,
-    ToolForgeJob,
 )
 from src.main_app.routes.admin.routes_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
 

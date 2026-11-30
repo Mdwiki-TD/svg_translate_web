@@ -24,10 +24,12 @@ from dacite import DaciteError
 
 from ..http_client import HttpClient
 from .toolforge_api_service import ToolforgeApiService
-from .toolforge_api_types import (
-    ImagesResponse,
+from .toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
+)
+from .toolforge_api_types import (
+    ImagesResponse,
     MessagesResponse,
     QuotaResponse,
     ResponseMessages,

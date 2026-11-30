@@ -1,3 +1,7 @@
+""" """
+
+from __future__ import annotations
+
 from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     Image,
 )

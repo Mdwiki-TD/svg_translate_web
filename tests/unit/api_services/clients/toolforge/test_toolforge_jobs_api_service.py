@@ -15,10 +15,12 @@ from src.main_app.api_services.clients.toolforge.toolforge_api_service import (
     REQUEST_TIMEOUT,
     TOKEN_ENV,
 )
-from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
-    ImagesResponse,
+from src.main_app.api_services.clients.toolforge.toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
+)
+from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
+    ImagesResponse,
     MessagesResponse,
     QuotaResponse,
     ResponseMessages,
