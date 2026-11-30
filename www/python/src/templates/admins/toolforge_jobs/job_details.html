@@ -1,7 +1,7 @@
 {% extends "admins/base1.html" %}
 
 {% block admin_contents %}
-{% from "admins/tf_jobs/_job_actions.html" import job_actions, status_badge %}
+{% from "admins/toolforge_jobs/_job_actions.html" import job_actions, status_badge %}
 
 <div class="container-fluid py-3">
   <p class="mb-2"><a href="{{ url_for(jobs_list_endpoint) }}">&larr; Back to jobs</a></p>

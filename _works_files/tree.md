@@ -443,7 +443,7 @@ src/
 │   │   │
 │   │   ├── slug_redirects/
 │   │   │
-│   │   └── tf_jobs/
+│   │   └── toolforge_jobs/
 │   │
 │   ├── explorer/
 │   │

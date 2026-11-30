@@ -1,6 +1,6 @@
 {#
   Shared macros for the job action icons.
-  Usage: {% from "admins/tf_jobs/_job_actions.html" import job_actions, status_badge %}
+  Usage: {% from "admins/toolforge_jobs/_job_actions.html" import job_actions, status_badge %}
          {{ job_actions(job.name) }}  {{ status_badge(job.status_key) }}
   Endpoints are relative to the current blueprint (".job_detail", ".job_logs", ...).
 #}
