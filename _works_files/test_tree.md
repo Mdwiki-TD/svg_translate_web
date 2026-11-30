@@ -88,10 +88,11 @@ tests/
 │   │   ├── clients/
 │   │   │   │
 │   │   │   ├── toolforge/
+│   │   │   │   ├── test_toolforge_api_jobs_types.py
 │   │   │   │   ├── test_toolforge_api_service.py
+│   │   │   │   ├── test_toolforge_api_types.py
 │   │   │   │   ├── test_toolforge_jobs_api_service.py
-│   │   │   │   ├── test_toolforge_jobs_api_service2.py
-│   │   │   │   └── test_toolforge_jobs_types.py
+│   │   │   │   └── test_toolforge_jobs_api_service2.py
 │   │   │   │
 │   │   │   ├── test_category_members_api.py
 │   │   │   ├── test_commons_client.py
@@ -285,7 +286,8 @@ tests/
 │   │   │   │   │
 │   │   │   │   ├── steps/
 │   │   │   │   │   ├── test_extract_text.py
-│   │   │   │   │   └── test_extract_titles.py
+│   │   │   │   │   ├── test_extract_titles.py
+│   │   │   │   │   └── test_extract_titles_more.py
 │   │   │   │   │
 │   │   │   │   ├── test_copy_svg_langs_objects.py
 │   │   │   │   ├── test_copy_svg_langs_worker.py
@@ -318,6 +320,12 @@ tests/
 │   ├── routes/
 │   │   │
 │   │   ├── admin/
+│   │   │   │
+│   │   │   ├── routes_services/
+│   │   │   │   │
+│   │   │   │   └── toolforge_views_service/
+│   │   │   │       ├── test_toolforge_create_job_service.py
+│   │   │   │       └── test_toolforge_jobs_service.py
 │   │   │   │
 │   │   │   ├── views/
 │   │   │   │   ├── test_admins.py

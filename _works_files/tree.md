@@ -9,9 +9,10 @@ src/
 │   │   │   │
 │   │   │   ├── toolforge/
 │   │   │   │   ├── __init__.py
+│   │   │   │   ├── toolforge_api_jobs_types.py
 │   │   │   │   ├── toolforge_api_service.py
-│   │   │   │   ├── toolforge_jobs_api_service.py
-│   │   │   │   └── toolforge_jobs_types.py
+│   │   │   │   ├── toolforge_api_types.py
+│   │   │   │   └── toolforge_jobs_api_service.py
 │   │   │   │
 │   │   │   ├── __init__.py
 │   │   │   ├── category_members_api.py
@@ -273,8 +274,15 @@ src/
 │   │   ├── admin/
 │   │   │   │
 │   │   │   ├── routes_services/
-│   │   │   │   ├── toolforge_jobs_mapping.py
-│   │   │   │   └── toolforge_jobs_service.py
+│   │   │   │   │
+│   │   │   │   ├── toolforge_views_service/
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── toolforge_create_job_service.py
+│   │   │   │   │   ├── toolforge_jobs_mapping.py
+│   │   │   │   │   ├── toolforge_jobs_service.py
+│   │   │   │   │   └── toolforge_mapping.py
+│   │   │   │   │
+│   │   │   │   └── __init__.py
 │   │   │   │
 │   │   │   ├── views/
 │   │   │   │   ├── __init__.py
