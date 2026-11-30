@@ -17,7 +17,7 @@ from flask import (
 from flask.views import MethodView
 
 from ....api_services import FilesService
-from ....services.copysvg_wrapper import (
+from ....app_services.copysvg_wrapper import (
     ExtractResult,
     SvgTranslationExtractor,
 )

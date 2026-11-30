@@ -12,11 +12,11 @@ from pathlib import Path
 from ....api_services.files_service import DownloadAndSaveData, FilesService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
-from ....services.copysvg_wrapper import (
+from ....app_services.copysvg_wrapper import (
     ExtractResult,
     SvgTranslationExtractor,
 )
-from ....services.copysvg_wrapper.mapping import TranslationMapping
+from ....app_services.copysvg_wrapper.mapping import TranslationMapping
 from ..copy_svg_langs.steps import (
     ExtractSteps,
 )

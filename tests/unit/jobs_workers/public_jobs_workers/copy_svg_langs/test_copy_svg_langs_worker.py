@@ -16,7 +16,7 @@ from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs import (
     FilesProcessedItem,
 )
 from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.steps import ExtractText, ExtractTitles
-from src.main_app.services.copysvg_wrapper import ExtractResult, InjectResult
+from src.main_app.app_services.copysvg_wrapper import ExtractResult, InjectResult
 
 
 @dataclass

@@ -9,7 +9,7 @@ import pytest
 from pytest_mock import MockerFixture
 from src.main_app.api_services.files_service import DownloadAndSaveData
 from src.main_app.routes.public.views.extract_routes import EXTRACT_FILENAME_KEY
-from src.main_app.services.copysvg_wrapper.extract_translations import TranslationMapping
+from src.main_app.app_services.copysvg_wrapper.extract_translations import TranslationMapping
 
 
 @pytest.fixture(autouse=True)
@@ -131,7 +131,7 @@ class TestExtractRender:
         mock_download.return_value = DownloadAndSaveData(result="success", path=str(tmp_path / "test_dir/test.svg"))
 
         mock_extract = mocker.patch(
-            "src.main_app.services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations"
+            "src.main_app.app_services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations"
         )
         mock_extract.return_value = TranslationMapping(new={})
 
@@ -195,7 +195,7 @@ class TestExtractRender:
             "src.main_app.routes.public.views.extract_routes.FilesService.download_and_save", mock_download
         )
         monkeypatch.setattr(
-            "src.main_app.services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
+            "src.main_app.app_services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
             mock_extract,
         )
 

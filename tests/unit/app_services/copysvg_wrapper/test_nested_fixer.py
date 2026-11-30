@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.main_app.services.copysvg_wrapper.nested_fixer import NestedStructureService
+from src.main_app.app_services.copysvg_wrapper.nested_fixer import NestedStructureService
 
 
 def test_nested_structure_service_analyze_and_repair(tmp_path: Path):

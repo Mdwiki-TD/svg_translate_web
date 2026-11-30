@@ -5,10 +5,10 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.services.copysvg_wrapper.inject_one_file import (
+from src.main_app.app_services.copysvg_wrapper.inject_one_file import (
     SvgInjector,
 )
-from src.main_app.services.copysvg_wrapper.mapping import InjectorData
+from src.main_app.app_services.copysvg_wrapper.mapping import InjectorData
 
 
 @dataclass
@@ -28,7 +28,7 @@ def mock_tree():
 def mock_write_svg_file(monkeypatch: pytest.MonkeyPatch):
     mock = MagicMock(return_value=True)
     monkeypatch.setattr(
-        "src.main_app.services.copysvg_wrapper.inject_one_file.SvgInjector.write_svg_file",
+        "src.main_app.app_services.copysvg_wrapper.inject_one_file.SvgInjector.write_svg_file",
         mock,
     )
     return mock
@@ -38,7 +38,7 @@ def mock_write_svg_file(monkeypatch: pytest.MonkeyPatch):
 def mock_inject(monkeypatch: pytest.MonkeyPatch):
     mock = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.services.copysvg_wrapper.inject_one_file.SvgInjector.start_svg_injection",
+        "src.main_app.app_services.copysvg_wrapper.inject_one_file.SvgInjector.start_svg_injection",
         mock,
     )
     return mock

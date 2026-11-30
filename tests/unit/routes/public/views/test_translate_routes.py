@@ -13,7 +13,7 @@ from src.main_app.api_services.files_service.objects import (
     UploadResult,
 )
 from src.main_app.routes.public.views.translate_routes import get_session_dir
-from src.main_app.services.copysvg_wrapper.mapping import (
+from src.main_app.app_services.copysvg_wrapper.mapping import (
     ExtractResult,
     InjectResult,
     TranslationMapping,

@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import pytest
-from src.main_app.services.copysvg_wrapper.extract_translations import SvgTranslationExtractor
-from src.main_app.services.copysvg_wrapper.mapping import TranslationMapping
+from src.main_app.app_services.copysvg_wrapper.extract_translations import SvgTranslationExtractor
+from src.main_app.app_services.copysvg_wrapper.mapping import TranslationMapping
 
 
 class TestExtractFromPath:
@@ -25,7 +25,7 @@ class TestExtractFromPath:
             return TranslationMapping.from_any(extract_return)
 
         monkeypatch.setattr(
-            "src.main_app.services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
+            "src.main_app.app_services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
             fake_extract,
         )
 
@@ -54,7 +54,7 @@ class TestExtractFromPath:
             return TranslationMapping(new={"en": {"text": "Hello"}, "fr": {"text": "Bonjour"}})
 
         monkeypatch.setattr(
-            "src.main_app.services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
+            "src.main_app.app_services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
             fake_extract,
         )
 
@@ -75,7 +75,7 @@ class TestExtractFromPath:
             return TranslationMapping(error="parse-error")
 
         monkeypatch.setattr(
-            "src.main_app.services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
+            "src.main_app.app_services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
             fake_extract,
         )
 

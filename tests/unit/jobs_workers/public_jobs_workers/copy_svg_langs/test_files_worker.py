@@ -16,7 +16,7 @@ from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs import (
     OneFileProcessor,
     SvgLangsConfig,
 )
-from src.main_app.services.copysvg_wrapper import InjectResult, RepairResult
+from src.main_app.app_services.copysvg_wrapper import InjectResult, RepairResult
 
 
 @pytest.fixture

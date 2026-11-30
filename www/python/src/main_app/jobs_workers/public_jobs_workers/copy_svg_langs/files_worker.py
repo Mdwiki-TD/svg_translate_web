@@ -16,7 +16,7 @@ from mwclient.client import Site
 
 from ....api_services import MwClientPage, UploadService
 from ....api_services.files_service import DownloadAndSaveData, FilesService
-from ....services.copysvg_wrapper import (
+from ....app_services.copysvg_wrapper import (
     ExtractResult,
     InjectResult,
     NestedStructureService,
