@@ -92,33 +92,6 @@ class CRUDService[ModelT]:
         result = self.session.execute(stmt).scalars().all()
         return list(result)  # pyright: ignore[reportReturnType]
 
-    def list_all(
-        self,
-        *,
-        filters: dict[str, Any] | None = None,
-        order_by: Iterable[Any] | None = None,
-        limit: int | None = None,
-        offset: int | None = None,
-    ) -> list[ModelT]:
-        """
-        Fetch multiple rows.
-
-        `filters` is a simple column=value equality mapping. For anything
-        more complex (OR, LIKE, joins, etc.), build your own `Select` and
-        pass it to `list_by_statement` instead.
-        """
-        # Build a SQLAlchemy 2.0 select statement with optional filters, ordering, and pagination
-        try:
-            return self.list_items(
-                filters=filters,
-                order_by=order_by,
-                limit=limit,
-                offset=offset,
-            )
-        except Exception as exc:
-            logger.error("Error listing %s records: %s", self.model_name, exc)
-            return []
-
     def list_by_statement(self, stmt: Select[tuple[ModelT]] | Select[ModelT]) -> Sequence[ModelT]:
         """Escape hatch: run a caller-built Select and return scalar results."""
         return self.session.execute(stmt).scalars().all()  # pyright: ignore[reportReturnType]
