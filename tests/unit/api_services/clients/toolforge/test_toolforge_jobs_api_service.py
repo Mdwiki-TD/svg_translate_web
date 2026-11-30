@@ -513,7 +513,7 @@ class TestAuthentication:
             "/home/tester/.toolskube/client.crt",
             "/home/tester/.toolskube/client.key",
         )
-        assert kwargs["verify"] is False
+        assert kwargs["verify"] is True
         assert kwargs["timeout"] == REQUEST_TIMEOUT
 
     def test_internal_request_has_no_token_in_the_url(
