@@ -11,35 +11,34 @@ from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data import worker
 
 
-@pytest.fixture(autouse=True)
-def mock_collect_services(monkeypatch: pytest.MonkeyPatch):
-    """Mock services common to both workers."""
+@pytest.fixture
+def mock_template_service():
+    """Mock get_template_by_title and update_template_data."""
+
+    _mock = MagicMock()
+    _mock.all_templates = MagicMock()
+    _mock.add_template_data = MagicMock()
+    _mock.update_template_data = MagicMock()
+    _mock.get_template_by_title = MagicMock()
 
     cancel_event = threading.Event()
-    mocks = {
-        "cancel_event": cancel_event,
-        "list": MagicMock(),
-    }
-
-    # Mock update_template_data to set the cancel event
-    mock_update_template = MagicMock()
 
     def side_effect(*args, **kwargs):
         cancel_event.set()
 
-    mock_update_template.side_effect = side_effect
+    # Mock update_template_data to set the cancel event
+    _mock.update_template_data.side_effect = side_effect
+    _mock.cancel_event = cancel_event
 
-    mock_template_service = MagicMock()
-    mock_template_service.list = mocks["list"]
-    mock_template_service.add_template_data = MagicMock()
-    mock_template_service.update_template_data = mock_update_template
-    mock_template_service.get_template_by_title = MagicMock()
+    return _mock
 
-    monkeypatch.setattr(
-        worker,
-        "TemplateService",
-        MagicMock(return_value=mock_template_service),
-    )
+
+@pytest.fixture(autouse=True)
+def mock_collect_services(monkeypatch: pytest.MonkeyPatch):
+    """Mock services common to both workers."""
+
+    mocks = {}
+
     monkeypatch.setattr(
         worker,
         "MwClientPage",
@@ -60,16 +59,22 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch):
     return mocks
 
 
-def test_collect_templates_data_worker_cancellation(monkeypatch, mock_collect_services):
+def test_collect_templates_data_worker_cancellation(
+    monkeypatch,
+    mock_template_service,
+) -> None:
     """Test that collect_templates_data_worker stops when cancelled."""
     templates = [
         TemplateRecord(id=1, title="T1", main_file=None, last_world_file=None),
         TemplateRecord(id=2, title="T2", main_file=None, last_world_file=None),
     ]
-    mock_collect_services["list"].return_value = templates
+    mock_template_service.all_templates.return_value = templates
 
     mock_save_job_result_by_name = MagicMock()
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobFilesService.save_result", mock_save_job_result_by_name)
+
+    category_client = MagicMock()
+    category_client.get_category_members = MagicMock(return_value=[])
 
     mock_jobs_service = MagicMock()
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobsService", MagicMock(return_value=mock_jobs_service))
@@ -83,8 +88,12 @@ def test_collect_templates_data_worker_cancellation(monkeypatch, mock_collect_se
         JobsRunner(
             job_id=1,
             user={"username": "test"},
-            cancel_event=mock_collect_services["cancel_event"],
-        )
+            cancel_event=mock_template_service.cancel_event,
+        ),
+        template_service=mock_template_service,
+        views_service=None,
+        category_client=category_client,
+        owid_charts_service=None,
     )
     w.run()
 

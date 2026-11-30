@@ -91,7 +91,7 @@ class TestInit:
 
         assert service.internal is True
         assert service.api_url == API_URL
-        assert service.verify is False
+        assert service.verify is True
 
     def test_with_token_runs_in_external_mode(self, make_service) -> None:
         service = make_service(token="secret")
@@ -120,7 +120,7 @@ class TestInit:
 
         assert service.internal is True
         assert service.api_url == API_URL
-        assert service.verify is False
+        assert service.verify is True
 
     def test_internal_false_forces_external_mode_without_token(self, make_service) -> None:
         service = make_service(internal=False)
@@ -131,7 +131,7 @@ class TestInit:
     @pytest.mark.parametrize(
         ("kwargs", "expected"),
         [
-            ({}, False),
+            ({}, True),
             ({"verify": True}, True),
             ({"token": "secret"}, True),
             ({"token": "secret", "verify": False}, False),
@@ -282,7 +282,7 @@ class TestRequest:
     """Low-level request sending."""
 
     def test_internal_request_sends_cert_and_skips_verification(self, make_service, mock_http_client) -> None:
-        service = make_service()
+        service = make_service(verify=False)
 
         service.request("GET", "/jobs/v1/healthz")
 

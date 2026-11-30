@@ -24,7 +24,8 @@ class ExplorerDataService:
             template_service: Template service instance. Falls back to default if None.
         """
         self._svg_data_path = svg_data_path or self.load_svg_data_path()
-        self._template_service = template_service
+        # template_service: TemplateService | None = None,
+        self.template_service = template_service or TemplateService()
 
     def load_svg_data_path(self) -> Path:
         # return Path("I:/TOOLFORGE_TOOLS/copy-svg-langs.toolforge.org/data/svg_data")
@@ -118,7 +119,7 @@ class ExplorerDataService:
 
         full_title = f"Template:OWID/{title}" if not title.startswith("Template:OWID/") else title
         full_title = full_title.replace("_", " ")
-        template = TemplateService().get_template_by_title(full_title)
+        template = self.template_service.get_template_by_title(full_title)
         if not template:
             logger.info(f"Template {full_title} not found")
 

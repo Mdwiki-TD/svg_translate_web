@@ -154,7 +154,7 @@ class TestToggleCanRunJobs(TestSetup):
         result = self.service.update_by_id(user_record.user_id, {"can_run_jobs": True})
         assert bool(result.can_run_jobs) is True
 
-        refreshed = self.service.get(user_record.user_id)
+        refreshed = self.service.get_record_by_id(user_record.user_id)
         assert refreshed is not None
         assert bool(refreshed.can_run_jobs) is True
 
@@ -165,7 +165,7 @@ class TestToggleCanRunJobs(TestSetup):
         result = self.service.update_by_id(user_record.user_id, {"can_run_jobs": False})
         assert bool(result.can_run_jobs) is False
 
-        refreshed = self.service.get(user_record.user_id)
+        refreshed = self.service.get_record_by_id(user_record.user_id)
         assert refreshed is not None
         assert bool(refreshed.can_run_jobs) is False
 
@@ -184,7 +184,7 @@ class TestToggleCanRunBgJobs(TestSetup):
         result = self.service.update_by_id(user_record.user_id, {"can_run_bg_jobs": True})
         assert bool(result.can_run_bg_jobs) is True
 
-        refreshed = self.service.get(user_record.user_id)
+        refreshed = self.service.get_record_by_id(user_record.user_id)
         assert refreshed is not None
         assert bool(refreshed.can_run_bg_jobs) is True
 
@@ -195,7 +195,7 @@ class TestToggleCanRunBgJobs(TestSetup):
         result = self.service.update_by_id(user_record.user_id, {"can_run_bg_jobs": False})
         assert bool(result.can_run_bg_jobs) is False
 
-        refreshed = self.service.get(user_record.user_id)
+        refreshed = self.service.get_record_by_id(user_record.user_id)
         assert refreshed is not None
         assert bool(refreshed.can_run_bg_jobs) is False
 

@@ -189,7 +189,11 @@ class TemplatesRoutesFuncs:
             response object for file download (status 200) or an error message
             string with appropriate status code (404 for no templates, 500 for errors).
         """
-        templates: list[TemplateRecord] = self.service.list()
+        try:
+            templates: list[TemplateRecord] = self.service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
 
         if not templates:
             return "No templates found to export.", 404

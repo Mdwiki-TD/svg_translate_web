@@ -42,9 +42,6 @@ class CRUDService[ModelT]:
     # Read
     # ------------------------------------------------------------------ #
 
-    def get(self, pk: PKT) -> ModelT | None:  # pyright: ignore[reportInvalidTypeVarUse]
-        return self.get_record_by_id(pk)
-
     def get_record_by_id(self, pk: PKT) -> ModelT | None:  # pyright: ignore[reportInvalidTypeVarUse]
         """Fetch a single row by primary key, or None if it doesn't exist."""
         try:
@@ -56,28 +53,13 @@ class CRUDService[ModelT]:
     def get_by(self, **filters: Any) -> ModelT | None:
         """Fetch a single row matching the given column=value filters."""
         try:
-            stmt = self._base_select().filter_by(**filters)
+            stmt = select(self.model).filter_by(**filters)
             return self.session.execute(stmt).scalars().first()  # pyright: ignore[reportReturnType]
         except Exception as exc:
             logger.error("Error getting %s by filters: %s", self.model_name, exc)
             return None
 
-    def list_all(
-        self,
-        order_by: Iterable[Any] | None = None,
-    ) -> list[ModelT]:
-        try:
-            stmt = self.session.query(self.model)
-
-            if order_by:
-                stmt = stmt.order_by(*order_by)
-
-            return list(stmt.all())
-        except Exception as exc:
-            logger.error("Error listing %s records: %s", self.model_name, exc)
-            return []
-
-    def list(
+    def list_items(
         self,
         *,
         filters: dict[str, Any] | None = None,
@@ -92,23 +74,25 @@ class CRUDService[ModelT]:
         more complex (OR, LIKE, joins, etc.), build your own `Select` and
         pass it to `list_by_statement` instead.
         """
-        try:
-            stmt = self._base_select()
-            if filters:
-                stmt = stmt.filter_by(**filters)
-            if order_by:
-                stmt = stmt.order_by(*order_by)
-            if limit is not None:
-                stmt = stmt.limit(limit)
-            if offset is not None:
-                stmt = stmt.offset(offset)
-            result = self.session.execute(stmt).scalars().all()
-            return list(result)  # pyright: ignore[reportReturnType]
-        except Exception as exc:
-            logger.error("Error listing %s records: %s", self.model_name, exc)
-            return []
+        # Build a SQLAlchemy 2.0 select statement with optional filters, ordering, and pagination
+        stmt = select(self.model)
 
-    def list_by_statement(self, stmt: Select[tuple[ModelT]]) -> Sequence[ModelT]:
+        if filters:
+            stmt = stmt.filter_by(**filters)
+
+        if order_by:
+            stmt = stmt.order_by(*order_by)
+
+        if limit is not None:
+            stmt = stmt.limit(limit)
+
+        if offset is not None:
+            stmt = stmt.offset(offset)
+
+        result = self.session.execute(stmt).scalars().all()
+        return list(result)  # pyright: ignore[reportReturnType]
+
+    def list_by_statement(self, stmt: Select[tuple[ModelT]] | Select[ModelT]) -> Sequence[ModelT]:
         """Escape hatch: run a caller-built Select and return scalar results."""
         return self.session.execute(stmt).scalars().all()  # pyright: ignore[reportReturnType]
 
@@ -296,7 +280,7 @@ class CRUDService[ModelT]:
             self.commit_or_rollback()
             return True
         except Exception as e:
-            logger.error(f"Error deleting {self.model_name} {e}")
+            logger.error("Error deleting %s %s", self.model_name, e)
             return False
 
     # ------------------------------------------------------------------ #
@@ -409,9 +393,10 @@ class CRUDService[ModelT]:
         self.session.expire_all()
 
     @staticmethod
-    def validate_or_raise(**kwargs) -> None:
+    def validate_or_raise(_match_empty: bool = True, **kwargs) -> None:
         for x, v in kwargs.items():
-            if not v:
+            # (if not v) will catch (None, 0, [], {}, etc.)
+            if (_match_empty and not v) or v is None:
                 raise ValueError(f"{x.capitalize()} is required")
 
     # ------------------------------------------------------------------

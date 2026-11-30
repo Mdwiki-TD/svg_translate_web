@@ -32,13 +32,20 @@ class UpdateFilesWikiTextWorker(BaseObjectsJobWorker[UpdateFilesWikiTextObject])
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
+        charts_and_tmps_service: ChartsAndTemplatesService | None = None,
+        files_processor: UpdateWikiTextProcessor | None = None,
     ) -> None:
         super().__init__(data)
         self.title = self.args.get("template_name") or ""
         self.titles: list[str] = []
-        self.files_processor = UpdateWikiTextProcessor(self._site)  # pyright: ignore[reportArgumentType]
-        self.template_service = TemplateService()
-        self.charts_and_tmps_service = ChartsAndTemplatesService()
+
+        self.files_processor = files_processor or UpdateWikiTextProcessor(
+            site=self._site,  # pyright: ignore[reportArgumentType]
+        )
+
+        self.template_service = template_service or TemplateService()
+        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesService()
 
     def create_result(self) -> UpdateFilesWikiTextObject:
         """Create and return the specific result object instance."""

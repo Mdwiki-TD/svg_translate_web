@@ -45,7 +45,12 @@ class SettingsFuncs:
 
     def settings_update_form(self, request_form: ImmutableMultiDict) -> tuple[list[str], list[str]]:
         """Apply the submitted settings form, returning ``(failed_keys, deleted_keys)``."""
-        all_settings = self.service.get_all_settings_raw()
+        try:
+            all_settings = self.service.get_all_settings_raw()
+        except Exception as e:
+            logger.exception("Failed to get settings list.", exc_info=e)
+            all_settings = []
+
         failed_keys: list[str] = []
         deleted_keys: list[str] = []
 
@@ -88,7 +93,13 @@ class SettingsDashboardView(SettingsFuncs, MethodView):
 
     def get(self) -> str:
         """List every stored setting as a raw table."""
-        settings_list = self.service.get_all_settings_raw()
+        try:
+            settings_list = self.service.get_all_settings_raw()
+        except Exception as e:
+            logger.exception("Failed to get settings list.", exc_info=e)
+            flash("Failed to get settings list.", "danger")
+            settings_list = []
+
         return render_template(
             "admins/settings.html",
             settings_list=settings_list,

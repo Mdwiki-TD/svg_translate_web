@@ -28,15 +28,18 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        files_service: FilesService | None = None,
+        upload_service: UploadService | None = None,
+        fix_nested_processer: NestedStructureService | None = None,
     ) -> None:
         super().__init__(data)
         self.upload_limit = self.args.get("upload_limit") or 0
 
         self.filename = self.args.get("filename") or ""
         self.file_path: Path | None = None
-        self.files_service = FilesService()
-        self.upload_service = UploadService(self._site)  # pyright: ignore[reportArgumentType]
-        self.fix_nested_processer = NestedStructureService(
+        self.files_service = files_service or FilesService()
+        self.upload_service = upload_service or UploadService(self._site)  # pyright: ignore[reportArgumentType]
+        self.fix_nested_processer = fix_nested_processer or NestedStructureService(
             strategy="flatten",
         )
 

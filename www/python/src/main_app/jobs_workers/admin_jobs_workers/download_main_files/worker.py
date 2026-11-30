@@ -28,14 +28,18 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
         self,
         data: JobsRunner,
         output_dir: Path | None = None,
+        template_service: TemplateService | None = None,
+        files_service: FilesService | None = None,
     ) -> None:
         super().__init__(data)
         self.output_dir = output_dir or Path(self.app_settings.paths.flask_data_dir) / "main_files"
         self.main_files_zip_name = self.args.get("main_files_zip_name", "main_files.zip")
         self.limit_items = self.args.get("limit_items") or 0
-        self.files_service = FilesService()
+        self.files_service = files_service or FilesService()
 
         self.result.output_path = str(self.output_dir)
+
+        self.template_service = template_service or TemplateService()
 
     def create_result(self) -> DownloadMainFilesWorkerObject:
         """Create and return the specific result object instance."""
@@ -46,7 +50,12 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
 
     def _load_templates(self) -> list[TemplateRecord]:
         # Get all templates with main files
-        templates = TemplateService().list()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
+
         templates_with_files = [t for t in templates if t.main_file]
         return self._apply_limits(templates_with_files, self.limit_items)
 

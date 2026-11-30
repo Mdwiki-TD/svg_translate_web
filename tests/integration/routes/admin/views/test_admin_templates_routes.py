@@ -24,7 +24,7 @@ def snapshot(records: Iterable[TemplateRecord]) -> list[tuple[int, str, str | No
 def test_add_template_persists_record_and_flashes_success(admin_jobs_client, jobs_db):
     client = admin_jobs_client
 
-    before = len(jobs_db.list())
+    before = len(jobs_db.list_items())
     response = client.post(
         "/admin_panel/templates/add",
         data={"title": "New Template", "main_file": "new.svg"},
@@ -35,14 +35,14 @@ def test_add_template_persists_record_and_flashes_success(admin_jobs_client, job
     page = unescape(response.get_data(as_text=True))
     assert "Template 'New Template' added." in page
 
-    records = jobs_db.list()
+    records = jobs_db.list_items()
     assert len(records) == before + 1
     assert any(record.title == "New Template" and record.main_file == "new.svg" for record in records)
 
 
 def test_update_template_mutates_store_and_flashes_success(admin_jobs_client, jobs_db):
     client = admin_jobs_client
-    template_id = jobs_db.list()[0].id
+    template_id = jobs_db.list_items()[0].id
 
     response = client.post(
         "/admin_panel/templates/update",
@@ -54,13 +54,13 @@ def test_update_template_mutates_store_and_flashes_success(admin_jobs_client, jo
     page = unescape(response.get_data(as_text=True))
     assert "Template 'Existing Template' main file: updated.svg updated." in page
 
-    record = next(record for record in jobs_db.list() if record.id == template_id)
+    record = next(record for record in jobs_db.list_items() if record.id == template_id)
     assert record.main_file == "updated.svg"
 
 
 def test_delete_template_removes_record_and_flashes_success(admin_jobs_client, jobs_db):
     client = admin_jobs_client
-    template_id = jobs_db.list()[0].id
+    template_id = jobs_db.list_items()[0].id
 
     response = client.post(
         f"/admin_panel/templates/{template_id}/delete",
@@ -70,12 +70,12 @@ def test_delete_template_removes_record_and_flashes_success(admin_jobs_client, j
     assert response.status_code == 200
     page = unescape(response.get_data(as_text=True))
     assert "Template 'Existing Template' removed." in page
-    assert not any(record.id == template_id for record in jobs_db.list())
+    assert not any(record.id == template_id for record in jobs_db.list_items())
 
 
 def test_add_template_requires_title_and_preserves_store(admin_jobs_client, jobs_db):
     client = admin_jobs_client
-    before = snapshot(jobs_db.list())
+    before = snapshot(jobs_db.list_items())
 
     response = client.post(
         "/admin_panel/templates/add",
@@ -86,12 +86,12 @@ def test_add_template_requires_title_and_preserves_store(admin_jobs_client, jobs
     assert response.status_code == 200
     page = unescape(response.get_data(as_text=True))
     assert "Title is required to add a template." in page
-    assert snapshot(jobs_db.list()) == before
+    assert snapshot(jobs_db.list_items()) == before
 
 
 def test_update_template_requires_identifier(admin_jobs_client, jobs_db):
     client = admin_jobs_client
-    before = snapshot(jobs_db.list())
+    before = snapshot(jobs_db.list_items())
 
     response = client.post(
         "/admin_panel/templates/update",
@@ -102,13 +102,13 @@ def test_update_template_requires_identifier(admin_jobs_client, jobs_db):
     assert response.status_code == 200
     page = unescape(response.get_data(as_text=True))
     assert "Template ID is required to update a template." in page
-    assert snapshot(jobs_db.list()) == before
+    assert snapshot(jobs_db.list_items()) == before
 
 
 def test_update_template_requires_title(admin_jobs_client, jobs_db):
     client = admin_jobs_client
-    template_id = jobs_db.list()[0].id
-    before = snapshot(jobs_db.list())
+    template_id = jobs_db.list_items()[0].id
+    before = snapshot(jobs_db.list_items())
 
     response = client.post(
         "/admin_panel/templates/update",
@@ -119,4 +119,4 @@ def test_update_template_requires_title(admin_jobs_client, jobs_db):
     assert response.status_code == 200
     page = unescape(response.get_data(as_text=True))
     assert "Title is required to update a template." in page
-    assert snapshot(jobs_db.list()) == before
+    assert snapshot(jobs_db.list_items()) == before

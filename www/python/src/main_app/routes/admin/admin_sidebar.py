@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from ...templates_markups.sidebar import Sidebar, SidebarGroup, AdminSidebarItem
+from ...templates_markups.sidebar import AdminSidebarItem, Sidebar, SidebarGroup
 
 logger = logging.getLogger(__name__)
 

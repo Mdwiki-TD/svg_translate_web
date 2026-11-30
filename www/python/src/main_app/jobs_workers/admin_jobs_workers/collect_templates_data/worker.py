@@ -57,11 +57,17 @@ def slugify_title(title: str) -> str:
 
 
 class OneFileProcessor:
-    def __init__(self, job_id: int, site: Site, template_service: TemplateService) -> None:
+    def __init__(
+        self,
+        job_id: int,
+        site: Site,
+        template_service: TemplateService,
+        owid_charts_service: OwidChartsService | None = None,
+    ) -> None:
         self.job_id = job_id
         self.site = site
         self.template_service = template_service
-        self.owid_charts_service = OwidChartsService()
+        self.owid_charts_service = owid_charts_service or OwidChartsService()
 
     # ------------------------------------------------------------------
     # Per-template orchestration
@@ -270,18 +276,24 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
+        views_service: ViewsService | None = None,
+        category_client: CategoryMembersService | None = None,
+        owid_charts_service: OwidChartsService | None = None,
     ) -> None:
         super().__init__(data)
-        self.template_service = TemplateService()
-        self.views_service = ViewsService()
+        self.template_service = template_service or TemplateService()
+        self.views_service = views_service or ViewsService()
+        self.owid_charts_service = owid_charts_service or OwidChartsService()
 
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
         self.files_processor = OneFileProcessor(
             self.job_id,
             self.site,
             self.template_service,
+            self.owid_charts_service,
         )
-        self.category_client = CategoryMembersService(self.site)
+        self.category_client = category_client or CategoryMembersService(self.site)
 
     def create_result(self) -> CollectTemplatesDataMapping:
         """Create and return the specific result object instance."""
@@ -301,8 +313,12 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             Number of new templates added
         """
         logger.info(f"Job {self.job_id}: Fetching templates from category")
+        try:
+            templates: list[TemplateRecord] = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception(f"Job {self.job_id}: Failed to fetch templates from database: {e}")
+            templates = []
 
-        templates: list[TemplateRecord] = self.template_service.list()
         existing_titles = {t.title for t in templates}
 
         # Get templates from category
@@ -409,7 +425,7 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
 
         logger.debug(f"Job {self.job_id}: Processing single template {template.title}")
 
-        _updated = self._process_one_item(template)
+        _updated = self._process_one_item(TemplateData.from_template(template))
         if _updated:
             logger.debug(f"Job {self.job_id}: Template {template.title} updated")
 
@@ -427,7 +443,13 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             return self.result
 
         # Step 2: Re-fetch all templates (including newly added)
-        templates: list[TemplateRecord] = self.template_service.list()
+
+        try:
+            templates: list[TemplateRecord] = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception(f"Job {self.job_id}: Failed to fetch templates: {e}")
+            templates = []
+
         self.result.summary.total = len(templates)
 
         if self.update_all:
@@ -491,7 +513,8 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             templates_to_update = self.views_service.list_templates_need_update()
             templates_to_update_titles = {x.template_title for x in templates_to_update}
 
-            templates: list[TemplateRecord] = self.template_service.list()
+            templates: list[TemplateRecord] = self.template_service.all_templates()
+
             tmps_to_process = [x for x in templates if x.title in templates_to_update_titles]
             self.result.summary.total = len(tmps_to_process)
             return self.start_process(tmps_to_process)

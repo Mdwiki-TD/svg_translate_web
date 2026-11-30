@@ -34,10 +34,13 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
+
+        self.template_service = template_service or TemplateService()
 
     def create_result(self) -> CreateOwidPagesWorkerObject:
         """Create and return the specific result object instance."""
@@ -114,7 +117,12 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
         return templates
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = TemplateService().list()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
+
         _templates = [t for t in templates if t.title.startswith("Template:OWID/")]
         return self._apply_limits(_templates, self.limit_items)
 
@@ -229,17 +237,17 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
             f"Updating OWID page from [[{info.template_title}]]",
         )
 
-        if res["success"]:
+        if res.success:
             info.steps.update_text = OneStep(
                 result=True,
                 msg=f"Updated page: {new_title}",
-                newrevid=res.get("newrevid", 0),
+                newrevid=res.newrevid,
             )
             info.new_page_title = new_title
             info.status = "updated"
             return True
 
-        err = res.get("error", "Unknown error")
+        err = res.error or "Unknown error"
         self._fail(info, info.steps.update_text, err)
         return False
 
@@ -255,15 +263,15 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
             summary=f"Creating OWID page from [[{info.template_title}]]",
         )
 
-        if not res["success"]:
-            err = res.get("error", "Unknown error")
+        if not res.success:
+            err = res.error or "Unknown error"
             self._fail(info, info.steps.create_new_page, err)
             return False
 
         info.steps.create_new_page = OneStep(
             result=True,
             msg=f"Created: {new_title}",
-            newrevid=res.get("newrevid", 0),
+            newrevid=res.newrevid,
         )
         info.new_page_title = new_title
         info.status = "created"

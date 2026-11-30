@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from src.main_app.api_services.mwclient_page.mwclient_wraper import EditPageResult
 from src.main_app.database.models import TemplateRecord
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.worker import (
@@ -27,7 +28,7 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
     mocks = {
         "charts_and_tmps_service": MagicMock(),
         "create_cropped_file_text": MagicMock(return_value="Cropped file wikitext"),
-        "crop_svg_file": MagicMock(),
+        "crop": MagicMock(),
         "download_file_for_cropping": MagicMock(),
         "get_user_site": mock_base_worker["get_user_site"],
         "is_job_cancelled": MagicMock(return_value=False),
@@ -44,7 +45,7 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
 
     CropMainFilesSteps = MagicMock()
     CropMainFilesSteps.upload_cropped_file = MagicMock()
-    CropMainFilesSteps.crop_svg_file = MagicMock()
+    CropMainFilesSteps.crop = MagicMock()
     CropMainFilesSteps.download_file_for_cropping = MagicMock()
 
     mocks["CropMainFilesSteps"] = MagicMock(return_value=CropMainFilesSteps)
@@ -69,7 +70,7 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
         mocks["is_job_cancelled"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.worker.TemplateService.list",
+        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.worker.TemplateService.list_items",
         mocks["template_service_list"],
     )
     monkeypatch.setattr(
@@ -426,7 +427,7 @@ class TestCropMainFilesProcessorSteps:
 
     def test_step_crop_success(self, mock_crop_services, tmp_path):
         """Test _step_crop with successful crop."""
-        mock_crop_services["CropMainFilesSteps"].crop_svg_file.return_value = {"success": True}
+        mock_crop_services["CropMainFilesSteps"].crop.return_value = {"success": True}
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -453,7 +454,7 @@ class TestCropMainFilesProcessorSteps:
 
     def test_step_crop_failure(self, mock_crop_services, tmp_path):
         """Test _step_crop when crop fails."""
-        mock_crop_services["CropMainFilesSteps"].crop_svg_file.return_value = {"success": False, "error": "Invalid SVG"}
+        mock_crop_services["CropMainFilesSteps"].crop.return_value = {"success": False, "error": "Invalid SVG"}
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -628,7 +629,7 @@ class TestCropMainFilesProcessorSteps:
         """Test _step_update_original when update is performed."""
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Original file text"
         mock_crop_services["update_original_file_text"].return_value = "Updated file text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": True}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=True)
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -654,7 +655,9 @@ class TestCropMainFilesProcessorSteps:
         """Test _step_update_original when update fails."""
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Original file text"
         mock_crop_services["update_original_file_text"].return_value = "Updated file text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": False, "error": "Edit conflict"}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(
+            success=False, error="Edit conflict"
+        )
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -712,7 +715,7 @@ class TestCropMainFilesProcessorSteps:
         """Test that changed cropped-file text is saved to Commons."""
         citation = "Food and Agriculture Organization of the United Nations (2025) – with major processing by Our World in Data"
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Cropped file text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": True, "newrevid": 42}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=True, newrevid=42)
         mock_crop_services["update_information_author"].side_effect = None
         mock_crop_services["update_information_author"].return_value = "Updated cropped file text"
         mock_crop_services["charts_and_tmps_service"].get_author_citation.return_value = citation
@@ -745,7 +748,9 @@ class TestCropMainFilesProcessorSteps:
     def test_step_update_cropped_edit_failure(self, mock_crop_services):
         """Test that a failed cropped-file edit is recorded in the final step."""
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Cropped file text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": False, "error": "Edit conflict"}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(
+            success=False, error="Edit conflict"
+        )
         mock_crop_services["update_information_author"].side_effect = None
         mock_crop_services["update_information_author"].return_value = "Updated cropped file text"
         mock_crop_services["charts_and_tmps_service"].get_author_citation.return_value = "Stored citation"
@@ -805,7 +810,7 @@ class TestCropMainFilesProcessorSteps:
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Some text"
         mock_crop_services["MwClientPage"].return_value.exists.return_value = True
         mock_crop_services["update_template_page_file_reference"].return_value = "Updated text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": True}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=True)
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -941,10 +946,10 @@ class TestCropMainFilesProcessorProcessTemplate:
         mock_crop_services["get_user_site"].return_value = _site
         mock_crop_services["MwClientPage"].return_value.exists.return_value = True
         mock_crop_services["update_original_file_text"].return_value = "Updated original"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": True}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=True)
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Some text"
         mock_crop_services["update_template_page_file_reference"].return_value = "Updated text"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": True}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=True)
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -978,13 +983,13 @@ class TestCropMainFilesProcessorProcessTemplate:
             "success": True,
             "path": str(tmp_path / "test.svg"),
         }
-        mock_crop_services["CropMainFilesSteps"].crop_svg_file.return_value = {"success": True}
+        mock_crop_services["CropMainFilesSteps"].crop.return_value = {"success": True}
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Original file text"
         mock_crop_services["CropMainFilesSteps"].upload_cropped_file.return_value = {"success": True}
         mock_crop_services["update_original_file_text"].return_value = "Updated original"
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Template text"
         mock_crop_services["update_template_page_file_reference"].return_value = "Updated template"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": True}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=True)
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -1016,7 +1021,7 @@ class TestCropMainFilesProcessorProcessTemplate:
             "success": True,
             "path": str(tmp_path / "test.svg"),
         }
-        mock_crop_services["CropMainFilesSteps"].crop_svg_file.return_value = {"success": True}
+        mock_crop_services["CropMainFilesSteps"].crop.return_value = {"success": True}
 
         processor = CropMainFilesWorker(
             JobsRunner(
@@ -1062,12 +1067,12 @@ class TestCropMainFilesProcessorRun:
             "success": True,
             "path": str(tmp_path / "test.svg"),
         }
-        mock_crop_services["CropMainFilesSteps"].crop_svg_file.return_value = {"success": True}
+        mock_crop_services["CropMainFilesSteps"].crop.return_value = {"success": True}
         mock_crop_services["CropMainFilesSteps"].upload_cropped_file.return_value = {"success": True}
         mock_crop_services["update_original_file_text"].return_value = "Updated original"
         mock_crop_services["MwClientPage"].return_value.get_text.return_value = "Template text"
         mock_crop_services["update_template_page_file_reference"].return_value = "Updated template"
-        mock_crop_services["MwClientPage"].return_value.edit.return_value = {"success": True}
+        mock_crop_services["MwClientPage"].return_value.edit.return_value = EditPageResult(success=True)
 
         processor = CropMainFilesWorker(
             JobsRunner(

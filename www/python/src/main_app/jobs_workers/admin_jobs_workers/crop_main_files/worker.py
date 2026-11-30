@@ -9,7 +9,7 @@ from typing import Any
 
 from ....api_services import MediaWikiQueryService
 from ....database.models import TemplateRecord
-from ....database.services import TemplateService
+from ....database.services import ChartsAndTemplatesService, TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
 from .files_processor import OneFileProcessor
@@ -37,10 +37,13 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
+        charts_and_tmps_service: ChartsAndTemplatesService | None = None,
     ) -> None:
         super().__init__(data)
         self.upload_limit = self.args.get("upload_limit") or 0
-        self.template_service = TemplateService()
+
+        self.template_service = template_service or TemplateService()
 
         self.exists: dict[str, Any] = {}
 
@@ -48,6 +51,7 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
             self.job_id,
             self._site,  # pyright: ignore[reportArgumentType]
             self.args,
+            charts_and_tmps_service=charts_and_tmps_service,
         )
 
     def create_result(self) -> CropMainFilesWorkerObject:
@@ -99,7 +103,10 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
 
     def _check_exists(self, templates: list[TemplateRecord]) -> None:
         cropped_filenames = [
-            CropMainFilesSteps.generate_cropped_filename(template.last_world_file) for template in templates
+            CropMainFilesSteps.generate_cropped_filename(
+                filename=template.last_world_file,  # pyright: ignore[reportArgumentType]
+            )
+            for template in templates
         ]
 
         exists_files = MediaWikiQueryService(self.site).is_pages_exists(cropped_filenames)
@@ -112,7 +119,12 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
         self.files_processor.exists = self.exists
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = self.template_service.list()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
+
         _templates = [t for t in templates if t.last_world_file]
         return self._apply_limits(_templates, self.upload_limit)
 

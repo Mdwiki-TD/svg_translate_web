@@ -33,9 +33,12 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     def __init__(
         self,
         data: JobsRunner,
+        template_service: TemplateService | None = None,
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
+
+        self.template_service = template_service or TemplateService()
 
     def create_result(self) -> AddSvgLanguagesWorkerObject:
         """Create and return the specific result object instance."""
@@ -49,7 +52,11 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     # ------------------------------------------------------------------
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = TemplateService().list()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.error("Error loading templates %s", str(e))
+            return []
         templates = [t for t in templates if t.title.startswith("Template:OWID/")]
         return self._apply_limits(templates, self.limit_items)
 
@@ -104,7 +111,7 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     def _step_generate_template_text(self, info: TemplateInfo) -> bool:
         """ """
         generate_step = info.steps.generate_template_text
-        translate_link_file_name = extract_svg_file_name(info._text)
+        translate_link_file_name = extract_svg_file_name(info._text or "")
 
         if not translate_link_file_name:
             self._fail(info, generate_step, f"Could not load svgtranslate link for {info.template_title}")
@@ -119,7 +126,7 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
 
     def _step_add_template(self, info: TemplateInfo) -> bool:
         """ """
-        info._new_text = add_template_to_text(info._text, info._template_text)
+        info._new_text = add_template_to_text(info._text or "", info._template_text)
 
         if info._text and (info._text.strip() == info._new_text.strip()):
             info.steps.add_template_text.msg = "Skipped - page content is already identical"
@@ -138,15 +145,15 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
             summary=f"Adding {info._template_text}",
         )
 
-        if update_result["success"]:
+        if update_result.success:
             info.steps.save_new_text = OneStep(
                 result=True,
                 msg="Template page updated.",
-                newrevid=update_result.get("newrevid", 0),
+                newrevid=update_result.newrevid,
             )
             return True
 
-        err = update_result.get("error", "Unknown error")
+        err = update_result.error or "Unknown error"
         self._fail(info, info.steps.save_new_text, err)
         return False
 

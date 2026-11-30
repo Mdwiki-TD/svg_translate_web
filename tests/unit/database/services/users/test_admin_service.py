@@ -80,7 +80,7 @@ class TestAddAdmin(TestSetup):
         assert result.username == user_record.username
         assert result.is_active is True
 
-        persisted = self.service.get(result.id)
+        persisted = self.service.get_record_by_id(result.id)
         assert persisted is not None
         assert persisted.username == user_record.username
 
@@ -98,7 +98,7 @@ class TestSetAdminActive(TestSetup):
         assert result is not None
         assert result.is_active is True
 
-        persisted = self.service.get(self.admin_record.id)
+        persisted = self.service.get_record_by_id(self.admin_record.id)
         assert persisted is not None
         assert persisted.is_active is True
 
@@ -107,7 +107,7 @@ class TestSetAdminActive(TestSetup):
         assert result is not None
         assert result.is_active is False
 
-        persisted = self.service.get(self.admin_record.id)
+        persisted = self.service.get_record_by_id(self.admin_record.id)
         assert persisted is not None
         assert persisted.is_active is False
 
@@ -121,7 +121,7 @@ class TestDeleteAdmin(TestSetup):
         result = self.service.delete(self.admin_record.id)
         assert result is True
         self.service.expire_all()
-        assert self.service.get(self.admin_record.id) is None
+        assert self.service.get_record_by_id(self.admin_record.id) is None
 
     def test_delete_non_existent_admin(self) -> None:
         result = self.service.delete(99999)

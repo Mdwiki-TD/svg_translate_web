@@ -43,11 +43,13 @@ class SharedJobRoutes:
         bp_name: str,
         jobs_dir: Path,
         details_layout: str = "",
+        jobs_service: JobsService | None = None,
+        settings_service: SettingsService | None = None,
     ) -> None:
         self.bp_name = bp_name
         self.details_layout = details_layout
-        self.job_service = JobsService()
-        self.settings_service = SettingsService()
+        self.job_service = jobs_service or JobsService()
+        self.settings_service = settings_service or SettingsService()
         self.jobs_files_service = JobFilesService(jobs_dir=jobs_dir)
         self.jobs_canceller = JobCanceller(
             jobs_files_service=self.jobs_files_service,
@@ -306,7 +308,11 @@ class BaseJobView(MethodView):
 
         all_settings = {}
         if template_data.load_settings:
-            all_settings = self.settings_service.get_all_settings_ready()
+            try:
+                all_settings = self.settings_service.get_all_settings_ready()
+            except Exception:  # pragma: no cover - defensive guard
+                logger.exception("Unable to load settings.")
+                all_settings = {}
 
         return template_data.form_class(
             all_settings=all_settings,

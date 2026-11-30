@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from .navbar import NavigationBar, NavLink, NavDropdown
+from .navbar import NavDropdown, NavigationBar, NavLink
 from .sidebar import (
+    AdminSidebarItem,
+    CoordinatorSidebarItem,
     Sidebar,
     SidebarGroup,
     SidebarItem,
-    AdminSidebarItem,
-    CoordinatorSidebarItem,
     generate_list_item,
 )
 

@@ -5,8 +5,8 @@ Step for extracting SVG titles from wikitext.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 from mwclient.client import Site

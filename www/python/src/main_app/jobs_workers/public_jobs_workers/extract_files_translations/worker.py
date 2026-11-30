@@ -38,6 +38,7 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
     def __init__(
         self,
         data: JobsRunner,
+        files_service: FilesService | None = None,
     ) -> None:
         super().__init__(data)
         self.title = self.args["title"].strip() if self.args.get("title") else None
@@ -48,7 +49,7 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
         self.overwrite_download = True
         self.text: str = ""
         self.titles: list[str] = []
-        self.files_service = FilesService()
+        self.files_service = files_service or FilesService()
         self.mapping: TranslationMapping = TranslationMapping()
 
         self.svg_data_path = Path(self.app_settings.paths.flask_data_dir / "svg_data")

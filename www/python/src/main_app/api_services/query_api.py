@@ -105,8 +105,8 @@ class MediaWikiQueryService:
         for _ in range(self.MAX_CONTINUATION_ROUNDS):
             try:
                 response = fetch(request_params) or {}
-            except REQUEST_ERRORS:
-                logger.exception("%s: API request failed", label)
+            except REQUEST_ERRORS as exc:
+                logger.error("%s: API request failed. error: %s", label, str(exc))
                 if raise_on_error:
                     raise
                 return

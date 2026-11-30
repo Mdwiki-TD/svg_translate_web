@@ -154,6 +154,7 @@ class TestSearch(TestSetup):
         self._make_log(path="/x")
         self._make_log(path="/y")
         result = self.service.search()
+        assert result.total is not None
         assert result.total >= 2
 
     def test_filters_by_status_code(self):
@@ -167,6 +168,7 @@ class TestSearch(TestSetup):
         self._make_log(path="/api/data")
         self._make_log(path="/home")
         result = self.service.search(path="api")
+        assert result.total is not None
         assert result.total >= 1
         assert all("api" in item.path for item in result.items)
 
@@ -231,7 +233,7 @@ class TestLogRequest(TestSetup):
 
         # Verify a row was written
         assert self.service.count() >= 1
-        record = self.service.list_all()[0]
+        record = self.service.list_items()[0]
         assert record.status_code == 500
         assert record.path == "/broken"
         assert record.ip == "1.2.3.4"

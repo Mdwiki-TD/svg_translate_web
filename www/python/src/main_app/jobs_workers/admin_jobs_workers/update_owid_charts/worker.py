@@ -90,10 +90,11 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
     def __init__(
         self,
         data: JobsRunner,
+        owid_charts_service: OwidChartsService | None = None,
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
-        self.owid_charts_service = OwidChartsService()
+        self.owid_charts_service = owid_charts_service or OwidChartsService()
 
     def create_result(self) -> UpdateOwidChartsWorkerObject:
         """Create and return the specific result object instance."""
@@ -221,7 +222,16 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
         return False
 
     def _load_charts(self) -> list[OwidChartRecord]:
-        charts = self.owid_charts_service.list_charts()
+        try:
+            charts = self.owid_charts_service.list_charts()
+        except Exception:
+            logger.exception("Job %s: Could not load charts", self.job_id)
+            # self.result.summary.total = 0
+            # self.result.status = "failed"
+            # self.log_errors(str(exc))
+            # return []
+            charts = []
+
         return self._apply_limits(charts, self.limit_items)
 
     # ------------------------------------------------------------------

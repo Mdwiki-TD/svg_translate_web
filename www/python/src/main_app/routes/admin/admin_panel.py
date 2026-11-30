@@ -7,6 +7,7 @@ from typing import Any
 
 from flask import (
     Blueprint,
+    flash,
     render_template,
     url_for,
 )
@@ -32,7 +33,12 @@ class AdminDashboardView(MethodView):
 
     def get(self) -> str:
         """List the most recent jobs with display names and detail URLs."""
-        jobs = JobsService().list_jobs(limit=100)
+        try:
+            jobs = JobsService().list_jobs(limit=100)
+        except Exception as e:
+            logger.error("Failed to list jobs: %s", str(e))
+            flash("Failed to list jobs", "error")
+            jobs = []
 
         # Enhance jobs with display names and detail URLs
         enhanced_jobs: list[Any] = []

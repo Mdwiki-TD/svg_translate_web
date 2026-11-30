@@ -3,12 +3,42 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 import mwclient
 import mwclient.errors
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class MwClientWrapperError:
+    error: str
+    details: str
+    success: bool = False
+    newrevid: int = 0
+
+    @classmethod
+    def load(cls, data: dict[str, Any]) -> MwClientWrapperError:
+        return cls(
+            error=data.get("error", ""),
+            details=data.get("details", ""),
+        )
+
+    @classmethod
+    def from_exc(cls, exc: Exception) -> MwClientWrapperError:
+        data = handle_mwclient_error(exc)
+        if data is None:
+            return cls(
+                error="unknownerror",
+                details=str(exc),
+            )
+
+        return cls(
+            error=data.get("error", ""),
+            details=data.get("details", ""),
+        )
 
 
 def handle_mwclient_error(exc: Exception) -> dict[str, Any] | None:

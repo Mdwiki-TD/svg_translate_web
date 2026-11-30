@@ -48,10 +48,11 @@ class AddLangCategoriesWorker(BaseObjectsJobWorker[AddLangCategoriesWorkerObject
     def __init__(
         self,
         data: JobsRunner,
+        files_service: FilesService | None = None,
     ) -> None:
         super().__init__(data)
         self.limit_items = self.args.get("limit_items") or 0
-        self.files_service = FilesService()
+        self.files_service = files_service or FilesService()
 
     def create_result(self) -> AddLangCategoriesWorkerObject:
         """Create and return the specific result object instance."""
@@ -272,16 +273,16 @@ class AddLangCategoriesWorker(BaseObjectsJobWorker[AddLangCategoriesWorkerObject
             summary=f"Adding language categories: {cat_summary}",
         )
 
-        if res.get("success"):
+        if res.success:
             info.steps.save_page = OneStep(
                 result=True,
                 msg=f"Saved {info.title}",
-                newrevid=res.get("newrevid", 0),
+                newrevid=res.newrevid,
             )
             info.status = "success"
             return True
 
-        err = res.get("error", "Unknown error")
+        err = res.error or "Unknown error"
         self._fail(info, info.steps.save_page, err)
         return False
 
