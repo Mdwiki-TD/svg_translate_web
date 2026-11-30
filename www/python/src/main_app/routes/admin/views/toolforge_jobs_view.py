@@ -8,6 +8,7 @@ Endpoint names are relative to the blueprint (``url_for(".jobs")``).
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.views import MethodView
