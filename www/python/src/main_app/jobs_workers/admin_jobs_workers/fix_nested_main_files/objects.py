@@ -33,7 +33,7 @@ class TitleInfo(SharedMapToJson):
         return cls(
             id=template.id,
             title=template.title,
-            main_file=template.main_file,
+            main_file=template.main_file or "",
             timestamp=datetime.now().isoformat(),
         )
 

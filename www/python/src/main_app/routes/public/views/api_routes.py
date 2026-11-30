@@ -28,7 +28,7 @@ class TemplatesListView(MethodView):
     def __init__(self) -> None:
         self.templates_service = TemplateService()
 
-    def get(self, filter: str = "") -> str:
+    def get(self, filter: str = ""):
         """Return templates and summary counts as JSON."""
         try:
             templates: list[TemplateRecord] = self.templates_service.all_templates()
@@ -79,7 +79,7 @@ class TemplatesMismatchedYearsView(MethodView):
     def __init__(self) -> None:
         self.templates_service = TemplateService()
 
-    def get(self) -> str:
+    def get(self):
         """Return mismatched-year templates as JSON."""
         try:
             templates = self.templates_service.list_templates_mismatched_years()
@@ -97,7 +97,7 @@ class TemplatesNeedUpdateListView(MethodView):
     def __init__(self) -> None:
         self.views_service = ViewsService()
 
-    def get(self) -> str:
+    def get(self):
         """Return templates needing an update as JSON."""
         templates = self.views_service.list_templates_need_update()
 
@@ -109,7 +109,7 @@ class TemplatesNeedUpdateListView(MethodView):
 class FileLanguagesView(MethodView):
     """View to return the languages available for a single file."""
 
-    def get(self, file_name: str) -> str:
+    def get(self, file_name: str):
         """Return the language list for ``file_name`` as JSON."""
         files_service = FilesService()
         result = files_service.get_file_languages(file_name)
@@ -127,7 +127,7 @@ class OwidChartsListView(MethodView):
         self.owid_charts_service = OwidChartsService()
         self.charts_and_tmps_service = ChartsAndTemplatesService()
 
-    def get(self, template_filter: str = "") -> str:
+    def get(self, template_filter: str = ""):
         """Return charts and summary counts as JSON."""
         charts_with_templates = []
         try:

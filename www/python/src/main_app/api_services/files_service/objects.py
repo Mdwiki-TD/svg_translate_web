@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -22,7 +24,7 @@ class FileData(SharedMapToJson):
             self.file_name = self.fix_file_name(self.file_name)
 
     @classmethod
-    def from_dict(cls, **data) -> "FileData":
+    def from_dict(cls, **data) -> FileData:
         return cls(
             file_name=data["file_name"],
             file_path=data["file_path"],

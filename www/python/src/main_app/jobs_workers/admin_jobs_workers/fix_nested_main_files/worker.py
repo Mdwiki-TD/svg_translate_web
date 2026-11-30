@@ -166,7 +166,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
                 "details": download,
             }
 
-        file_path = download.path
+        file_path = download.path if download.path else ""
 
         detect_before = self.fix_nested_processer.analyze_file(file_path)
 
@@ -209,7 +209,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
 
         upload = self.upload_service.upload_svg(
             filename,
-            file_path,
+            Path(file_path),
             summary,
         )
 

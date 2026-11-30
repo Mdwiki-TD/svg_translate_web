@@ -260,6 +260,7 @@ class TestStepGetLanguages:
 
         assert result is False
         assert info.status == "failed"
+        assert info.error is not None
         assert "API error" in info.error
 
     def test_failure_on_empty_langs(self, mock_lang_worker: AddLangCategoriesWorker, mock_lang_categories_services):

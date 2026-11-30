@@ -67,7 +67,7 @@ class InjectDashboardView(MethodView):
         """Display the inject form."""
         return render_template("inject/form.html")
 
-    def post(self) -> str:
+    def post(self):
         """Validate form inputs and redirect to the GET endpoint."""
         source = request.form.get("source_filename", "").strip()
         target = request.form.get("target_filename", "").strip()

@@ -246,13 +246,7 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
             self.result.summary.total = 0
             self.result.status = "failed"
             self.log_errors(f"Chart '{chart_id}' not found")
-            self.result.failed_charts.append(
-                {
-                    "status": "failed",
-                    "slug": chart_id,
-                    "error": "Chart not found",
-                }
-            )
+            self.result.failed_charts.append(ChartNewInfo.no_chart(chart_id))
             return self.result
 
         self.result.summary.total = 1

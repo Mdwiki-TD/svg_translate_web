@@ -54,6 +54,15 @@ class ChartNewInfo(SharedMapToJson):
             variable_id=StepInfo(before=chart.owid_variable_id),
         )
 
+    @classmethod
+    def no_chart(cls, chart_id: int) -> ChartNewInfo:
+        return cls(
+            chart_id=chart_id,
+            slug="",
+            status="failed",
+            error="Chart not found",
+        )
+
 
 @dataclass
 class UpdateOwidChartsSummary:

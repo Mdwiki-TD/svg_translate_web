@@ -53,15 +53,16 @@ class SvgInjector:
     def write_msg(self, stats: InjectorStats) -> str:
         """Format injection result message."""
         if stats.new_languages_count > 0:
-            msg = f"{stats.new_languages_count} languages injected"
+            return f"{stats.new_languages_count} languages injected"
 
-        elif stats.updated_translations > 0:
-            msg = f"{stats.updated_translations} translations Updated"
+        if stats.updated_translations > 0:
+            return f"{stats.updated_translations} translations Updated"
 
-        elif stats.inserted_translations > 0:
-            msg = f"{stats.inserted_translations} translations inserted"
+        if stats.inserted_translations > 0:
+            return f"{stats.inserted_translations} translations inserted"
 
-        return msg
+        # TODO: Add default messages
+        return ""
 
     def _inject(
         self,

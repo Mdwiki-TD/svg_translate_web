@@ -142,7 +142,7 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
         fix_stage.status = "running"
         self.save_progress()
 
-        if self.file_path is None:
+        if not self.file_path:
             fix_stage.failed("File not found")
             return False
 
@@ -220,7 +220,7 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
 
         summary = f"Fixed {tags_fixed} nested tag(s)"
 
-        if self.file_path is None:
+        if not self.file_path:
             upload_stage.failed("File not found")
             return False
 

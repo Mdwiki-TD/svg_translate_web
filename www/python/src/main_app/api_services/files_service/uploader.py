@@ -86,7 +86,7 @@ class FileUploader:
         if not file_data.file_name:
             return self._err("File name is required")
 
-        if file_data.file_path is None or not file_data.file_path:
+        if not file_data.file_path:
             return self._err("File path is None")
 
         file_path = Path(file_data.file_path)

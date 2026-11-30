@@ -359,6 +359,7 @@ class TestStepGenerateTemplateText:
 
         assert result is False
         assert info.status == "failed"
+        assert info.error is not None
         assert "Could not load svgtranslate link" in info.error
 
 

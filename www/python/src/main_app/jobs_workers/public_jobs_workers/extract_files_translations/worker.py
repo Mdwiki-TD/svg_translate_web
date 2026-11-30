@@ -204,6 +204,13 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
         langs_step = title_info.steps.languages
         mapping_step = title_info.steps.load_mapping
 
+        if not title_info.file_path:
+            _error = "File path in (title_info.file_path) is not set"
+            logger.error(_error)
+            mapping_step._update(result=False, details={"error": _error}, msg=_error)
+            langs_step._update(result=None)  # skipped
+            return
+
         file_path = Path(title_info.file_path)
         try:
             result: ExtractResult = SvgTranslationExtractor().extract(file_path, fast_return_false=False)
@@ -220,9 +227,10 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
             title_info.error = "File doesn't contain any translations"
             return
 
+        valod_titles = {x for x in mapping.title_new.values() if x}  # pyright: ignore[reportUnhashable]
         data = {
             "new": len(mapping.new),
-            "title_new": len({x for x in mapping.title_new.values() if x}),
+            "title_new": len(valod_titles),
         }
 
         mapping_step._update(result=True, msg="extract translations success", details=data)
@@ -246,7 +254,7 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
         try:
             file_data: DownloadAndSaveData = self.files_service.download_and_save(
                 title=title_info.title,
-                out_dir=self.output_dir_files,
+                out_dir=self.output_dir_files,  # pyright: ignore[reportArgumentType]
                 overwrite_download=self.overwrite_download,
             )
         except Exception as e:
@@ -267,12 +275,14 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
 
             return None
 
-        file_path: str | None = file_data.path
+        file_path = str(file_data.path) if file_data.path else None
+
         if file_path:
             down_step._update(result=True, msg="Downloaded successfully", details={"path": file_path})
-            return file_path
+            return str(file_path)
 
         down_step._update(result=False, msg="Failed to get file path", details={"path": file_path})
+
         title_info.status = "failed"
         title_info.error = "Failed to get file path"
         return None

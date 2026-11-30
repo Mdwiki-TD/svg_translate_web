@@ -412,6 +412,7 @@ class TestCreateNewTextStep:
         assert result is False
         assert info.status == "failed"
         assert info.steps.create_new_text.result is False
+        assert info.steps.create_new_text.msg is not None
         assert "Invalid template format" in info.steps.create_new_text.msg
 
 
