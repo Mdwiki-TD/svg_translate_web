@@ -421,7 +421,28 @@ class JobsPageService(JobsPageServiceHelpers):
 class CreateJobService:
 
     @staticmethod
-    def build_payload(form: Any, images: list[Any]) -> tuple[dict[str, Any] | None, str | None]:
+    def optional_integer(
+        form,
+        field: str,
+        minimum: int,
+        maximum: int | None = None,
+    ) -> tuple[int | None, str | None]:
+        raw = (form.get(field) or "").strip()
+        if not raw:
+            return None, None
+        try:
+            value = int(raw)
+        except ValueError:
+            return None, f"{field.replace('_', ' ').capitalize()} must be a whole number."
+        if value < minimum or (maximum is not None and value > maximum):
+            return (
+                None,
+                f"{field.replace('_', ' ').capitalize()} must be between {minimum} and {maximum or 'the supported limit'}.",
+            )
+        return value, None
+
+    @classmethod
+    def build_payload(cls, form: Any, images: list[Any]) -> tuple[dict[str, Any] | None, str | None]:
         """Validate submitted fields and build the API request body."""
         job_type = form.get("job_type", "one-off")
         allowed_types = {"one-off", "scheduled", "continuous", "webservice"}
@@ -464,23 +485,8 @@ class CreateJobService:
         elif command:
             data["cmd"] = command
 
-        def optional_integer(field: str, minimum: int, maximum: int | None = None) -> tuple[int | None, str | None]:
-            raw = (form.get(field) or "").strip()
-            if not raw:
-                return None, None
-            try:
-                value = int(raw)
-            except ValueError:
-                return None, f"{field.replace('_', ' ').capitalize()} must be a whole number."
-            if value < minimum or (maximum is not None and value > maximum):
-                return (
-                    None,
-                    f"{field.replace('_', ' ').capitalize()} must be between {minimum} and {maximum or 'the supported limit'}.",
-                )
-            return value, None
-
         if job_type in {"one-off", "scheduled"}:
-            retry, error = optional_integer("retry", 0, 5)
+            retry, error = cls.optional_integer(form, "retry", 0, 5)
             if error:
                 return None, error
             data["retry"] = retry if retry is not None else 0
@@ -490,20 +496,20 @@ class CreateJobService:
             if not schedule:
                 return None, "A schedule is required for scheduled jobs."
             data["schedule"] = schedule
-            timeout, error = optional_integer("timeout", 0)
+            timeout, error = cls.optional_integer(form, "timeout", 0)
             if error:
                 return None, error
             if timeout is not None:
                 data["timeout"] = timeout
 
         if job_type in {"continuous", "webservice"}:
-            replicas, error = optional_integer("replicas", 1)
+            replicas, error = cls.optional_integer(form, "replicas", 1)
             if error:
                 return None, error
             if replicas is not None:
                 data["replicas"] = replicas
 
-            port, error = optional_integer("port", 1, 65535)
+            port, error = cls.optional_integer(form, "port", 1, 65535)
             if error:
                 return None, error
             if port is not None:
