@@ -24,10 +24,13 @@ from ....api_services.clients.toolforge.toolforge_jobs_api_service import Toolfo
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
+    CreateJobPage,
+    ImagesPage,
     JobActionResult,
     JobDetailPage,
     JobLogsPage,
     JobsPage,
+    QuotasPage,
     Message,
 )
 
@@ -148,6 +151,64 @@ class JobsPageService(JobsPageServiceHelpers):
             jobs=jobs,
             status_summary=dict(summary),
             messages=self._convert_messages(self._extract_messages(payload)),
+        )
+
+
+    def build_images_page(self) -> ImagesPage:
+        """Fetch the container images available for new Toolforge jobs."""
+        try:
+            payload = self.toolforge.images()
+        except _API_ERRORS as exc:
+            return ImagesPage(messages=self._failure_messages("load Toolforge images", exc), error=True)
+
+        return ImagesPage(
+            images=payload.images or [],
+            messages=self._convert_messages(self._extract_messages(payload)),
+        )
+
+    def build_quotas_page(self) -> QuotasPage:
+        """Fetch the current Toolforge resource quotas."""
+        try:
+            payload = self.toolforge.quotas()
+        except _API_ERRORS as exc:
+            return QuotasPage(messages=self._failure_messages("load Toolforge quotas", exc), error=True)
+
+        return QuotasPage(
+            quota=payload.quota,
+            messages=self._convert_messages(self._extract_messages(payload)),
+        )
+
+    def build_create_job_page(self) -> CreateJobPage:
+        """Fetch the images needed by the create-job form."""
+        page = self.build_images_page()
+        return CreateJobPage(images=page.images, messages=page.messages, error=page.error)
+
+    def create_job(self, data: dict[str, Any]) -> JobActionResult:
+        """Create a job and retain its name for the post-creation redirect."""
+        action = f"create job '{data.get('name', 'webservice')}'"
+        try:
+            payload = self.toolforge.create_job(data)
+        except _API_ERRORS as exc:
+            return JobActionResult(messages=self._failure_messages(action, exc), ok=False)
+
+        messages_data = self._extract_messages(payload)
+        messages = self._convert_messages(messages_data)
+        if messages_data.get("error"):
+            return JobActionResult(messages=messages, ok=False)
+
+        job = getattr(payload, "job", None)
+        if job is None and isinstance(payload, dict):
+            job = payload.get("job")
+        job_id = getattr(job, "name", None) if job is not None else None
+        if job_id is None and isinstance(job, dict):
+            job_id = job.get("name")
+
+        messages.insert(0, (f"Job '{job_id or data.get('name', 'webservice')}' created.", "success"))
+        return JobActionResult(
+            messages=messages,
+            ok=True,
+            redirect_endpoint="job_detail" if job_id else "jobs",
+            redirect_job_id=str(job_id) if job_id else None,
         )
 
     def build_job_page(self, job_id: str) -> JobDetailPage:
