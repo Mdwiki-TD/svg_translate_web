@@ -14,7 +14,6 @@ JOB_NAME_MAX_LENGTH = 52
 
 
 class CreateJobService:
-
     @staticmethod
     def optional_integer(
         form,

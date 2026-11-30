@@ -14,9 +14,13 @@ from flask.views import MethodView
 from werkzeug.wrappers import Response
 
 from ....decorators import admin_required
-from ..routes_services.toolforge_views_service import DEFAULT_LOG_LINES, JobDetailPage, JobsPage
-from ..routes_services.toolforge_views_service import CreateJobService
-from ..routes_services.toolforge_views_service import JobsPageService
+from ..routes_services.toolforge_views_service import (
+    DEFAULT_LOG_LINES,
+    CreateJobService,
+    JobDetailPage,
+    JobsPage,
+    JobsPageService,
+)
 
 logger = logging.getLogger(__name__)
 

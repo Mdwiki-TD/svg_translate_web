@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 # (text, category) pair, ready to be passed to flask.flash by the view.
 Message = tuple[str, str]
 
+
 @dataclass
 class ImagesPage:
     """Available container images returned by the Toolforge API."""

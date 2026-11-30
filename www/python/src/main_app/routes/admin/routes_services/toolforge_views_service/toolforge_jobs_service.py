@@ -32,8 +32,8 @@ from .toolforge_jobs_mapping import (
 )
 from .toolforge_mapping import (
     ImagesPage,
-    QuotasPage,
     Message,
+    QuotasPage,
 )
 
 logger = logging.getLogger(__name__)

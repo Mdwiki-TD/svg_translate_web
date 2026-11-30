@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from ....jobs.shared_objects import STATUS_LITERAL, OneStep, OneItem, SharedworkerObject
+from ....jobs.shared_objects import STATUS_LITERAL, OneItem, OneStep, SharedworkerObject
 
 
 @dataclass

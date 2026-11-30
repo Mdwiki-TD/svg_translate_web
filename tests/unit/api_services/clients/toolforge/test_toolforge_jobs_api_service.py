@@ -15,10 +15,6 @@ from src.main_app.api_services.clients.toolforge.toolforge_api_service import (
     REQUEST_TIMEOUT,
     TOKEN_ENV,
 )
-from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service import (
-    ToolforgeApiError,
-    ToolforgeJobsService,
-)
 from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     ImagesResponse,
     JobListResponse,
@@ -27,6 +23,10 @@ from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     QuotaResponse,
     ResponseMessages,
     UpdateResponse,
+)
+from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service import (
+    ToolforgeApiError,
+    ToolforgeJobsService,
 )
 
 HTTP_METHODS = ["get", "post", "put", "patch", "delete"]
