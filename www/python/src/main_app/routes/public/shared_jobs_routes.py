@@ -26,7 +26,7 @@ from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
 from ...database.services import JobsService, SettingsService
 from ...decorators import admin_required, oauth_required
-from ...io.jobs_files_service import JobFilesService
+from ...jobs.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from ...jobs.objects import JobData
