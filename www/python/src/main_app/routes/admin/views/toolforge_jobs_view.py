@@ -15,9 +15,8 @@ from flask.views import MethodView
 from werkzeug.wrappers import Response
 
 from ....decorators import admin_required
-from ..routes_services.toolforge_jobs_service import JOB_NAME_MAX_LENGTH, JOB_NAME_PATTERN
 from ..routes_services.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobDetailPage, JobsPage
-from ..routes_services.toolforge_jobs_service import JobsPageService
+from ..routes_services.toolforge_jobs_service import JOB_NAME_MAX_LENGTH, JOB_NAME_PATTERN, JobsPageService
 
 logger = logging.getLogger(__name__)
 
@@ -85,12 +84,19 @@ class CreateJobView(BaseJobsView):
         if not imagename or not any(image.shortname == imagename for image in images):
             return None, "Select one of the available container images."
 
+        mount = form.get("mount", "all")
+        if mount not in {"all", "none"}:
+            return None, "Select a valid NFS mount option."
+        emails = form.get("emails", "none")
+        if emails not in {"none", "all", "onfinish", "onfailure"}:
+            return None, "Select a valid email notification option."
+
         data: dict[str, Any] = {
             "name": name,
             "imagename": imagename,
             "job_type": job_type,
-            "mount": form.get("mount", "all"),
-            "emails": form.get("emails", "none"),
+            "mount": mount,
+            "emails": emails,
         }
 
         for field in ("memory", "cpu"):
@@ -165,6 +171,8 @@ class CreateJobView(BaseJobsView):
             data["port_protocol"] = protocol
             publish = (form.get("publish") or "").strip()
             if publish:
+                if publish != "/":
+                    return None, "The Toolforge Jobs API currently supports only the root publish path (/)."
                 data["publish"] = publish
 
         if job_type in {"one-off", "scheduled", "continuous"}:
