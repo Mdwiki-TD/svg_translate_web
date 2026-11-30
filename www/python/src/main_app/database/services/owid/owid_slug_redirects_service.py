@@ -76,7 +76,7 @@ class OwidSlugRedirectsService(CRUDService[OwidSlugRedirectRecord]):
                 self.session.query(OwidSlugRedirectRecord).filter(
                     OwidSlugRedirectRecord.id.in_(redirect_ids),
                 ).update(
-                    values=update_data,
+                    values=update_data,  # pyright: ignore[reportArgumentType]
                     synchronize_session=False,
                 )
                 self.session.commit()

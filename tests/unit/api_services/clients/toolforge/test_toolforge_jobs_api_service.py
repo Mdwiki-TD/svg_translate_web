@@ -19,7 +19,7 @@ from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service impo
     ToolforgeApiError,
     ToolforgeJobsService,
 )
-from src.main_app.api_services.clients.toolforge.toolforge_jobs_types import (
+from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     ImagesResponse,
     JobListResponse,
     JobResponse,

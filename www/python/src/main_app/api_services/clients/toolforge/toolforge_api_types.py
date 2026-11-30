@@ -1,4 +1,4 @@
-"""Response and request shapes of the Toolforge Jobs API.
+"""Response and request shapes of the Toolforge API.
 
 Taken from the OpenAPI spec (Toolforge API 8.37.3). They are dataclasses; each one
 has a ``load`` classmethod that builds it (and nested ones) from a plain dict

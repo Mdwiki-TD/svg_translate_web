@@ -1,11 +1,11 @@
-"""Tests for the ``load`` classmethods of toolforge_jobs_types (they use dacite)."""
+"""Tests for the ``load`` classmethods of toolforge_api_types (they use dacite)."""
 
 from __future__ import annotations
 
 import dataclasses
 
 import pytest
-import src.main_app.api_services.clients.toolforge.toolforge_jobs_types as t
+import src.main_app.api_services.clients.toolforge.toolforge_api_types as t
 from dacite import DaciteError
 
 # Helper is the shared base class, not one of the API shapes.

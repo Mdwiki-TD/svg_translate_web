@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from .toolforge_api_service import ToolforgeApiService
 from .toolforge_jobs_api_service import ToolforgeJobsService
-from .toolforge_jobs_types import ToolForgeJob
+from .toolforge_api_types import ToolForgeJob
 
 __all__ = [
     "ToolforgeApiService",

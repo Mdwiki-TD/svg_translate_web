@@ -1,4 +1,4 @@
-"""Toolforge Jobs API backend: runs jobs as Kubernetes pods."""
+"""Toolforge API backend: runs jobs as Kubernetes pods."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def tf_job_name(job_type: str, job_id: int) -> str:
 
 
 class ToolforgeBackend(JobBackend):
-    """Runs jobs as one-off Kubernetes pods via the Toolforge Jobs API."""
+    """Runs jobs as one-off Kubernetes pods via the Toolforge API."""
 
     def __init__(
         self,

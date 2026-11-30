@@ -31,13 +31,13 @@ class TemplateProcessingInfo(SharedMapToJson):
     steps: InfoSteps = field(default_factory=InfoSteps)
 
     # Internal temporary state
-    _template_text: str | None = None
-    _new_text: str | None = None
+    _template_text: str = field(default_factory=str)
+    _new_text: str = field(default_factory=str)
+
+    new_page_title: str = field(default_factory=str)
+    slug: str = field(default_factory=str)
 
     error: str | None = None
-
-    new_page_title: str | None = None
-    slug: str | None = None
 
     @classmethod
     def from_template(cls, template: TemplateRecord) -> TemplateProcessingInfo:
