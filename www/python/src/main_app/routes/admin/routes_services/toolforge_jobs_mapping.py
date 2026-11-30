@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from ....api_services.clients.toolforge.toolforge_jobs_types import ToolForgeJob
+from ....api_services.clients.toolforge.toolforge_jobs_types import Image, Quota, ToolForgeJob
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +41,33 @@ class JobsPage:
             "error": self.error,
         }
 
+
+
+@dataclass
+class ImagesPage:
+    """Available container images returned by the Toolforge Jobs API."""
+
+    images: list[Image] = field(default_factory=list)
+    messages: list[Message] = field(default_factory=list)
+    error: bool = False
+
+
+@dataclass
+class QuotasPage:
+    """Quota categories returned by the Toolforge Jobs API."""
+
+    quota: Quota | None = None
+    messages: list[Message] = field(default_factory=list)
+    error: bool = False
+
+
+@dataclass
+class CreateJobPage:
+    """Data required to render the create-job form."""
+
+    images: list[Image] = field(default_factory=list)
+    messages: list[Message] = field(default_factory=list)
+    error: bool = False
 
 @dataclass
 class JobDetailPage:
@@ -105,11 +132,15 @@ class JobActionResult:
     messages: list[Message] = field(default_factory=list)
     ok: bool = True
     redirect_endpoint: str = "jobs"
+    redirect_job_id: str | None = None
 
 
 __all__ = [
+    "CreateJobPage",
     "DEFAULT_LOG_LINES",
+    "ImagesPage",
     "MAX_LOG_LINES",
+    "QuotasPage",
     "JobActionResult",
     "JobDetailPage",
     "JobLogsPage",
