@@ -37,7 +37,7 @@ def mock_path(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 def mock_download_main_services(monkeypatch: pytest.MonkeyPatch, mock_before_run) -> MockServices:
     mock_list_templates = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.download_main_files.worker.TemplateService.list_all",
+        "src.main_app.jobs_workers.admin_jobs_workers.download_main_files.worker.TemplateService.list_items",
         mock_list_templates,
     )
 
@@ -291,7 +291,10 @@ def test_download_main_files_fatal_error_handling(
     worker.run()
 
     mock_base_worker["update_job_status_with_retry"].assert_called_with(
-        1, "failed", "download_main_files_job_1.json", job_type="download_main_files"
+        1,
+        "failed",
+        "download_main_files_job_1.json",
+        job_type="download_main_files",
     )
 
 

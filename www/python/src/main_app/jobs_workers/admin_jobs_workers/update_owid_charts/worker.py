@@ -222,7 +222,16 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
         return False
 
     def _load_charts(self) -> list[OwidChartRecord]:
-        charts = self.owid_charts_service.list_charts()
+        try:
+            charts = self.owid_charts_service.list_charts()
+        except Exception:
+            logger.exception("Job %s: Could not load charts", self.job_id)
+            # self.result.summary.total = 0
+            # self.result.status = "failed"
+            # self.log_errors(str(exc))
+            # return []
+            charts = []
+
         return self._apply_limits(charts, self.limit_items)
 
     # ------------------------------------------------------------------

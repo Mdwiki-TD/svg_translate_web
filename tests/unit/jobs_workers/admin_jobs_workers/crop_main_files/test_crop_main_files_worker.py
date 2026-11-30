@@ -70,7 +70,7 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
         mocks["is_job_cancelled"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.worker.TemplateService.list_all",
+        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.worker.TemplateService.list_items",
         mocks["template_service_list"],
     )
     monkeypatch.setattr(

@@ -314,7 +314,7 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
         """
         logger.info(f"Job {self.job_id}: Fetching templates from category")
 
-        templates: list[TemplateRecord] = self.template_service.list_all()
+        templates: list[TemplateRecord] = self.template_service.all_templates()
         existing_titles = {t.title for t in templates}
 
         # Get templates from category
@@ -439,7 +439,7 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             return self.result
 
         # Step 2: Re-fetch all templates (including newly added)
-        templates: list[TemplateRecord] = self.template_service.list_all()
+        templates: list[TemplateRecord] = self.template_service.all_templates()
         self.result.summary.total = len(templates)
 
         if self.update_all:
@@ -503,7 +503,7 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             templates_to_update = self.views_service.list_templates_need_update()
             templates_to_update_titles = {x.template_title for x in templates_to_update}
 
-            templates: list[TemplateRecord] = self.template_service.list_all()
+            templates: list[TemplateRecord] = self.template_service.all_templates()
             tmps_to_process = [x for x in templates if x.title in templates_to_update_titles]
             self.result.summary.total = len(tmps_to_process)
             return self.start_process(tmps_to_process)

@@ -30,7 +30,8 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch):
     mock_update_template.side_effect = side_effect
 
     mock_template_service = MagicMock()
-    mock_template_service.list_all = mocks["list_all"]
+    mock_template_service.all_templates = mocks["list_all"]
+    mock_template_service.list_items = mocks["list_all"]
     mock_template_service.add_template_data = MagicMock()
     mock_template_service.update_template_data = mock_update_template
     mock_template_service.get_template_by_title = MagicMock()

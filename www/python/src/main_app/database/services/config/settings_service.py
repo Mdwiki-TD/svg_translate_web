@@ -64,7 +64,7 @@ class SettingsService(CRUDService[SettingRecord]):
         return data
 
     def list_settings(self) -> list[SettingRecord]:
-        return self.list_all()
+        return self.list_items()
 
     def get_all_settings_raw(self) -> list[dict[str, Any]]:
         """Fetch a setting by key."""

@@ -119,7 +119,7 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
         self.files_processor.exists = self.exists
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = self.template_service.list_all()
+        templates = self.template_service.all_templates()
         _templates = [t for t in templates if t.last_world_file]
         return self._apply_limits(_templates, self.upload_limit)
 

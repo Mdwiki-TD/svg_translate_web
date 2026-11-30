@@ -93,7 +93,12 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
 
         self.upload_service.site = self.site
 
-        templates = self.template_service.list_all()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
+
         self.result.summary.total = len(templates)
 
         logger.info("Job %s: Found %d templates", self.job_id, len(templates))

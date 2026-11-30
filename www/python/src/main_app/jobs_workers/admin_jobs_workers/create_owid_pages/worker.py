@@ -117,7 +117,7 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
         return templates
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = self.template_service.list_all()
+        templates = self.template_service.all_templates()
         _templates = [t for t in templates if t.title.startswith("Template:OWID/")]
         return self._apply_limits(_templates, self.limit_items)
 

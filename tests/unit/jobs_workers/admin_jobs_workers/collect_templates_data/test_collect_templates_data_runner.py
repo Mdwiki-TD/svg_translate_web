@@ -58,7 +58,8 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
     )
 
     mock_template_service = MagicMock()
-    mock_template_service.list_all = mocks["list"]
+    mock_template_service.all_templates = mocks["list"]
+    mock_template_service.list_items = mocks["list"]
     mock_template_service.add_template_data = mocks["add_template_data"]
     mock_template_service.update_template_data = mocks["update_template_data"]
     mock_template_service.get_template_by_title = MagicMock()
@@ -68,7 +69,7 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
         mocks["update_template_data"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService.list_all",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService.list_items",
         mocks["list"],
     )
     monkeypatch.setattr(
