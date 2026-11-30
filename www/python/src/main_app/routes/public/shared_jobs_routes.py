@@ -21,6 +21,7 @@ from flask.wrappers import Response
 from flask_wtf import FlaskForm
 
 from ...config import get_settings
+from ...core.auth.current_user_resolver import CurrentUserResolver
 from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
 from ...database.services import JobsService, SettingsService
@@ -29,7 +30,6 @@ from ...io.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from ...jobs.objects import JobData
-from ...core.auth.current_user_resolver import CurrentUserResolver
 from .routes_utils import RequestContextHelper
 
 logger = logging.getLogger(__name__)

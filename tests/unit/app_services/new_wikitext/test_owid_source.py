@@ -213,7 +213,9 @@ class TestFindTemplateSource3:
         """Test when check_url returns False in find_from_source_line (line 73)."""
         # Mock check_url to return False to test the guard clause
         wikitext = "*'''Source''': https://ourworldindata.org/grapher/test"
-        with mock.patch("src.main_app.app_services.new_wikitext.owid_source.OwidSourceFinder.check_url", return_value=False):
+        with mock.patch(
+            "src.main_app.app_services.new_wikitext.owid_source.OwidSourceFinder.check_url", return_value=False
+        ):
             result = OwidSourceFinder.find_from_source_line(wikitext)
             assert result == ""
 
@@ -221,12 +223,16 @@ class TestFindTemplateSource3:
         """Test when check_url returns False in find_from_bullet_line (line 42)."""
         # Mock check_url to return False to test the guard clause
         wikitext = "* https://ourworldindata.org/grapher/test"
-        with mock.patch("src.main_app.app_services.new_wikitext.owid_source.OwidSourceFinder.check_url", return_value=False):
+        with mock.patch(
+            "src.main_app.app_services.new_wikitext.owid_source.OwidSourceFinder.check_url", return_value=False
+        ):
             result = OwidSourceFinder.find_from_bullet_line(wikitext)
             assert result == ""
 
     def test_urlparse_value_error_in_check_url(self):
         """Test that urlparse ValueError is handled in check_url (lines 10-11)."""
-        with mock.patch("src.main_app.app_services.new_wikitext.owid_source.urlparse", side_effect=ValueError("Invalid URL")):
+        with mock.patch(
+            "src.main_app.app_services.new_wikitext.owid_source.urlparse", side_effect=ValueError("Invalid URL")
+        ):
             result = OwidSourceFinder.check_url("http://[invalid-url")
             assert result is False

@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import ForeignKey, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+
 from ..db_base import Model, db
 from .base import TimestampMixin
 

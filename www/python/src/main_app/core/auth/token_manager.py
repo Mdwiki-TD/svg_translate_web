@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import logging
 
-from ..crypto import CryptoService
 from ...database.services import (
     UsersService,
     UserTokenService,
 )
+from ..crypto import CryptoService
 from .current_user import CurrentUser, UserTokenRecord
 
 logger = logging.getLogger(__name__)

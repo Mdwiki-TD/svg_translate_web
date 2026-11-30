@@ -10,7 +10,7 @@ from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service impo
     ToolforgeApiError,
     ToolforgeJobsService,
 )
-from src.main_app.routes.admin.routes_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
+from src.main_app.app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
 
 
 def test_json_raises_with_the_parsed_body_on_a_400():

@@ -13,14 +13,14 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.views import MethodView
 from werkzeug.wrappers import Response
 
-from ....decorators import admin_required
-from ..routes_services.toolforge_views_service import (
+from ....app_services.toolforge_views_service import (
     DEFAULT_LOG_LINES,
     CreateJobService,
     JobDetailPage,
     JobsPage,
     JobsPageService,
 )
+from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
 

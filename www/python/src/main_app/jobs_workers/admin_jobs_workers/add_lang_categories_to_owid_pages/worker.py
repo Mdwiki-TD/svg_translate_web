@@ -15,9 +15,9 @@ from collections.abc import Iterable
 
 from ....api_services import MwClientPage
 from ....api_services.files_service import FilesService
+from ....app_services.new_wikitext import CategoryMerger
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
-from ....app_services.new_wikitext import CategoryMerger
 from .objects import AddLangCategoriesWorkerObject, OneStep, PageInfo
 from .utils import (
     build_category_names,

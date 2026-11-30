@@ -12,9 +12,7 @@ Endpoints that are not JSON return ``str`` instead:
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-
-from typing import get_args
+from dataclasses import asdict, dataclass
 from typing import Any, Literal, TypeVar
 
 from dacite import Config, from_dict
@@ -25,6 +23,7 @@ MountOption = Literal["all", "none"]
 _CONFIG = Config(check_types=True, strict=False)  # unknown API fields are ignored
 
 HelperType = TypeVar("HelperType", bound="Helper")
+
 
 @dataclass(kw_only=True)
 class Helper:
@@ -57,6 +56,7 @@ class HealthCheck(Helper):
     type: Literal["script", "http"] | None = None
     script: str | None = None
     path: str | None = None
+
 
 @dataclass(kw_only=True)
 class MessagesResponse(Helper):

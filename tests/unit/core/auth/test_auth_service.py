@@ -82,9 +82,7 @@ class TestAuthService:
                 assert callback == "https://host/callback?state=signed-state"
                 return "https://auth", RequestToken("token", "secret")
 
-        monkeypatch.setattr(
-            "src.main_app.core.auth.auth_service.Handshaker", lambda *args, **kwargs: DummyHandshaker()
-        )
+        monkeypatch.setattr("src.main_app.core.auth.auth_service.Handshaker", lambda *args, **kwargs: DummyHandshaker())
 
         redirect_url, request_token, request_secret = self.service.create_authorization_url(
             "https://host/callback?state=signed-state"
@@ -109,9 +107,7 @@ class TestAuthService:
                 assert token.key == "k"
                 return {"sub": "123", "username": "Tester"}
 
-        monkeypatch.setattr(
-            "src.main_app.core.auth.auth_service.Handshaker", lambda *args, **kwargs: DummyHandshaker()
-        )
+        monkeypatch.setattr("src.main_app.core.auth.auth_service.Handshaker", lambda *args, **kwargs: DummyHandshaker())
 
         access_token = self.service.fetch_access_token("oauth=1", "request-token", "request-secret")
         identity = self.service.identify(access_token)
@@ -130,9 +126,7 @@ class TestAuthService:
             def identify(self, token) -> dict[str, Any]:
                 raise ValueError("bad")
 
-        monkeypatch.setattr(
-            "src.main_app.core.auth.auth_service.Handshaker", lambda *args, **kwargs: DummyHandshaker()
-        )
+        monkeypatch.setattr("src.main_app.core.auth.auth_service.Handshaker", lambda *args, **kwargs: DummyHandshaker())
 
         with pytest.raises(auth_service.OAuthIdentityError) as excinfo:
             self.service.identify("token")  # pyright: ignore[reportArgumentType]

@@ -12,6 +12,7 @@ from mwclient.client import Site
 
 from ....api_services import MwClientPage, OwidClient
 from ....api_services.clients import CategoryMembersService
+from ....app_services.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
 from ....database.exceptions import DuplicateRecordError
 from ....database.models import TemplateRecord
 from ....database.services import (
@@ -22,7 +23,6 @@ from ....database.services import (
 from ....database.templates_utils import extract_slug
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
-from ....app_services.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
 from ..slugs_helpers import check_slugs
 from .objects import (
     CollectStepResult,

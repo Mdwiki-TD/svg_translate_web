@@ -64,6 +64,13 @@ src/
 │   │   │   ├── owid_source.py
 │   │   │   └── svg_files.py
 │   │   │
+│   │   ├── toolforge_views_service/
+│   │   │   ├── __init__.py
+│   │   │   ├── toolforge_create_job_service.py
+│   │   │   ├── toolforge_jobs_mapping.py
+│   │   │   ├── toolforge_jobs_service.py
+│   │   │   └── toolforge_mapping.py
+│   │   │
 │   │   └── __init__.py
 │   │
 │   ├── cli/
@@ -307,17 +314,6 @@ src/
 │   │   │
 │   │   ├── admin/
 │   │   │   │
-│   │   │   ├── routes_services/
-│   │   │   │   │
-│   │   │   │   ├── toolforge_views_service/
-│   │   │   │   │   ├── __init__.py
-│   │   │   │   │   ├── toolforge_create_job_service.py
-│   │   │   │   │   ├── toolforge_jobs_mapping.py
-│   │   │   │   │   ├── toolforge_jobs_service.py
-│   │   │   │   │   └── toolforge_mapping.py
-│   │   │   │   │
-│   │   │   │   └── __init__.py
-│   │   │   │
 │   │   │   ├── views/
 │   │   │   │   ├── __init__.py
 │   │   │   │   ├── admins.py
@@ -370,9 +366,6 @@ src/
 │   │   ├── error_pages.py
 │   │   ├── objects.py
 │   │   └── routes_factory.py
-│   │
-│   ├── services/
-│   │   └── __init__.py
 │   │
 │   ├── templates_markups/
 │   │   │

@@ -7,8 +7,8 @@ main template) and delegates the template logic to :class:`TemplateEditor`.
 from __future__ import annotations
 
 import pytest
-from src.main_app.parsers.template_editor import TemplateEditor
 from src.main_app.app_services.new_wikitext.other_versions import OtherVersionsUpdater
+from src.main_app.parsers.template_editor import TemplateEditor
 
 
 @pytest.fixture

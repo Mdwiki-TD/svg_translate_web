@@ -8,12 +8,12 @@ import logging
 from typing import Any
 
 from ....api_services.files_service import FilesService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
 from ....app_services.copysvg_wrapper import (
     ExtractResult,
     SvgTranslationExtractor,
 )
+from ....jobs.base_worker import BaseObjectsJobWorker
+from ....jobs.objects import JobsRunner
 from .files_worker import OneFileProcessor
 from .objects import (
     CopySvgLangsWorkerObject,

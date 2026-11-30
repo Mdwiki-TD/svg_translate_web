@@ -5,7 +5,7 @@ from __future__ import annotations
 from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     Image,
 )
-from src.main_app.routes.admin.routes_services.toolforge_views_service.toolforge_create_job_service import (
+from src.main_app.app_services.toolforge_views_service.toolforge_create_job_service import (
     CreateJobService,
 )
 

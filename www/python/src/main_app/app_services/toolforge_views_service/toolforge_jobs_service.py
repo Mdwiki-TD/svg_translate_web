@@ -19,8 +19,8 @@ from typing import Any
 import requests
 from dacite import DaciteError
 
-from .....api_services.clients import ToolforgeJobsService
-from .....api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
+from ...api_services.clients import ToolforgeJobsService
+from ...api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
@@ -113,7 +113,7 @@ class JobsPageService(JobsPageServiceHelpers):
         # Initialize empty list for messages
         if isinstance(exc, requests.HTTPError) and exc.response is not None:
             if isinstance(exc, ToolforgeApiError):
-        # Handle HTTP errors and API errors specifically
+                # Handle HTTP errors and API errors specifically
                 # The client already parsed the bare error body (ResponseMessages).
                 messages = self._convert_messages(self._extract_messages(exc.messages))
             else:

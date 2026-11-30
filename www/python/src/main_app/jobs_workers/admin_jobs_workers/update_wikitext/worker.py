@@ -7,10 +7,10 @@ from __future__ import annotations
 import logging
 
 from ....api_services import MwClientPage
+from ....app_services.new_wikitext import SvgFilesCollector
 from ....database.services import ChartsAndTemplatesService, TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
-from ....app_services.new_wikitext import SvgFilesCollector
 from .files_processor import UpdateWikiTextProcessor
 from .objects import ProcessingFileInfo, UpdateFilesWikiTextObject
 
