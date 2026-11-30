@@ -17,7 +17,7 @@ from ..database.services import JobsService
 from ..io.jobs_files_service import JobFilesService
 from .jobs_lifetime.jobs_canceller import JobCanceller
 from .objects import JobsRunner
-from .shared_objects import SharedworkerObject, UpdaterOutcome
+from .shared_objects import OneItem, SharedworkerObject, UpdaterOutcome
 from .utils import generate_cancelled_file_name, generate_result_file_name
 
 logger = logging.getLogger(__name__)
@@ -335,7 +335,7 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
 
         return self.result.to_json()
 
-    def update_status(self, info: UpdaterOutcome | type[UpdaterOutcome]) -> None:
+    def update_status(self, info: UpdaterOutcome | OneItem) -> None:
         self.result.summary.processed += 1
 
         if info.status in ["pending", "running"]:

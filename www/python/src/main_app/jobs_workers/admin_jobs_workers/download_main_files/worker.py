@@ -74,9 +74,9 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
             return False
 
         # =================
-        if file_data.result == "success":
+        if file_data.result == "success" and file_data.path:
             file_info.status = "downloaded"
-            file_info.path = file_data.path
+            file_info.path = str(file_data.path)
             file_info.size_bytes = file_data.size_bytes
             return True
 

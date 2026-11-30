@@ -1,0 +1,36 @@
+{% extends "admins/base1.html" %}
+
+{% block admin_contents %}
+<div class="container-fluid py-3">
+    <p class="mb-1"><a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a></p>
+    <h2 class="mb-3">Toolforge quotas</h2>
+
+    {% if not page.error and page.quota %}
+        {% for category in page.quota.categories or [] %}
+        <section class="card mb-3">
+            <div class="card-header fw-semibold">{{ category.name or "Quota category" }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0 align-middle">
+                    <thead><tr><th>Resource</th><th>Used</th><th>Limit</th></tr></thead>
+                    <tbody>
+                        {% for item in category.items or [] %}
+                        <tr>
+                            <td>{{ item.name or "—" }}</td>
+                            <td><strong>{{ item.used or "—" }}</strong></td>
+                            <td>{{ item.limit or "—" }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-muted">No quota items in this category.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% else %}
+        <p class="text-muted">The API returned no quota categories.</p>
+        {% endfor %}
+    {% elif not page.error %}
+        <p class="text-muted">No quota information was returned by the API.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -6,12 +6,13 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from ....api_services.clients.toolforge.toolforge_jobs_types import ToolForgeJob
+from .....api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
+from .....api_services.clients.toolforge.toolforge_api_types import Image
+from .toolforge_mapping import (
+    Message,
+)
 
 logger = logging.getLogger(__name__)
-
-# (text, category) pair, ready to be passed to flask.flash by the view.
-Message = tuple[str, str]
 
 DEFAULT_LOG_LINES = 200
 MAX_LOG_LINES = 2000
@@ -40,6 +41,15 @@ class JobsPage:
             "total_jobs": self.total_jobs,
             "error": self.error,
         }
+
+
+@dataclass
+class CreateJobPage:
+    """Data required to render the create-job form."""
+
+    images: list[Image] = field(default_factory=list)
+    messages: list[Message] = field(default_factory=list)
+    error: bool = False
 
 
 @dataclass
@@ -105,13 +115,15 @@ class JobActionResult:
     messages: list[Message] = field(default_factory=list)
     ok: bool = True
     redirect_endpoint: str = "jobs"
+    redirect_job_id: str | None = None
 
 
 __all__ = [
-    "DEFAULT_LOG_LINES",
-    "MAX_LOG_LINES",
+    "CreateJobPage",
     "JobActionResult",
     "JobDetailPage",
     "JobLogsPage",
     "JobsPage",
+    "MAX_LOG_LINES",
+    "DEFAULT_LOG_LINES",
 ]

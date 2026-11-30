@@ -1,7 +1,7 @@
-"""Standalone client for the Toolforge Jobs API. Flask-free.
+"""Standalone client for the Toolforge API. Flask-free.
 
 Every method maps to one endpoint of ``/jobs/v1`` and returns what the
-OpenAPI spec says it returns (see toolforge_jobs_types.py): a dataclass for the
+OpenAPI spec says it returns (see toolforge_api_types.py): a dataclass for the
 JSON endpoints and a plain string for the logs.
 
 The shape of the body depends on the HTTP status code:
@@ -24,10 +24,12 @@ from dacite import DaciteError
 
 from ..http_client import HttpClient
 from .toolforge_api_service import ToolforgeApiService
-from .toolforge_jobs_types import (
-    ImagesResponse,
+from .toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
+)
+from .toolforge_api_types import (
+    ImagesResponse,
     MessagesResponse,
     QuotaResponse,
     ResponseMessages,
@@ -53,13 +55,13 @@ class ToolforgeApiError(requests.HTTPError):
 
 
 class ToolforgeJobsService:
-    """Thin client for the Toolforge Jobs API."""
+    """Thin client for the Toolforge API."""
 
     def __init__(
         self,
         tool_name: str | None = None,
         home_dir: str | None = None,
-        verify: bool | None = True,
+        verify: bool | None = None,
         timeout: int | None = None,
         http_client: HttpClient | None = None,
         token: str | None = None,

@@ -37,7 +37,7 @@ class ExtractDashboardView(MethodView):
         filename = session.pop(EXTRACT_FILENAME_KEY, "")
         return render_template("extract/form.html", filename=filename)
 
-    def post(self) -> str:
+    def post(self):
         """Validate form input and redirect to the GET extract view."""
         filename = (request.form.get("filename", "") or request.form.get("file_name", "")).strip()
         if not filename:

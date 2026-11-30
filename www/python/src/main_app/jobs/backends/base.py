@@ -14,7 +14,7 @@ class JobBackend(ABC):
 
     Two implementations exist:
     - ``ThreadBackend``: runs jobs in threads inside the Flask process (dev/tests).
-    - ``ToolforgeBackend``: runs jobs as Kubernetes pods via Toolforge Jobs API.
+    - ``ToolforgeBackend``: runs jobs as Kubernetes pods via Toolforge API.
     """
 
     @abstractmethod

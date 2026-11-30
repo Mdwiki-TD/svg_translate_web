@@ -32,7 +32,7 @@ class PageInfo(OneItem):
     steps: InfoSteps = field(default_factory=InfoSteps)
 
     # Internal temporary state
-    _text: str | None = None
+    _text: str = field(default_factory=str)
     _categories: list[str] = field(default_factory=list)
 
 

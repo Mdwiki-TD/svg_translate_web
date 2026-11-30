@@ -2,7 +2,7 @@
 
 The HTTP calls live in ToolforgeJobsService; this module only shapes the
 results for the pages and the job actions (show, logs, restart, delete).
-Response shapes follow the Toolforge OpenAPI spec (see toolforge_jobs_types.py).
+Response shapes follow the Toolforge OpenAPI spec (see toolforge_api_types.py).
 """
 
 from __future__ import annotations
@@ -19,22 +19,27 @@ from typing import Any
 import requests
 from dacite import DaciteError
 
-from ....api_services.clients import ToolforgeJobsService
-from ....api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
+from .....api_services.clients import ToolforgeJobsService
+from .....api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
+    CreateJobPage,
     JobActionResult,
     JobDetailPage,
     JobLogsPage,
     JobsPage,
+)
+from .toolforge_mapping import (
+    ImagesPage,
     Message,
+    QuotasPage,
 )
 
 logger = logging.getLogger(__name__)
 
 # Failures a page turns into flash messages instead of raising. DaciteError is raised when
-# the API answers with a shape that toolforge_jobs_types does not expect.
+# the API answers with a shape that toolforge_api_types does not expect.
 _API_ERRORS = (requests.RequestException, ValueError, OSError, DaciteError)
 
 # Toolforge API message levels mapped to flash categories.
@@ -71,7 +76,7 @@ class JobsPageServiceHelpers:
         return messages
 
     @staticmethod
-    def _invalid_name_message(job_id: str) -> Message | None:
+    def invalid_name_message(job_id: str) -> Message | None:
         """Return an error message when ``job_id`` cannot be a job name, else None."""
         if len(job_id) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(job_id):
             return None
@@ -79,7 +84,7 @@ class JobsPageServiceHelpers:
 
 
 class JobsPageService(JobsPageServiceHelpers):
-    """Build the data of the jobs pages from the Toolforge Jobs API."""
+    """Build the data of the jobs pages from the Toolforge API."""
 
     def __init__(self, toolforge: ToolforgeJobsService | None = None) -> None:
         self.toolforge = toolforge or ToolforgeJobsService()
@@ -105,8 +110,10 @@ class JobsPageService(JobsPageServiceHelpers):
         """Log an API failure and return the flash messages for it."""
         messages: list[Message] = []
 
+        # Initialize empty list for messages
         if isinstance(exc, requests.HTTPError) and exc.response is not None:
             if isinstance(exc, ToolforgeApiError):
+        # Handle HTTP errors and API errors specifically
                 # The client already parsed the bare error body (ResponseMessages).
                 messages = self._convert_messages(self._extract_messages(exc.messages))
             else:
@@ -150,9 +157,66 @@ class JobsPageService(JobsPageServiceHelpers):
             messages=self._convert_messages(self._extract_messages(payload)),
         )
 
+    def build_images_page(self) -> ImagesPage:
+        """Fetch the container images available for new Toolforge jobs."""
+        try:
+            payload = self.toolforge.images()
+        except _API_ERRORS as exc:
+            return ImagesPage(messages=self._failure_messages("load Toolforge images", exc), error=True)
+
+        return ImagesPage(
+            images=payload.images or [],
+            messages=self._convert_messages(self._extract_messages(payload)),
+        )
+
+    def build_quotas_page(self) -> QuotasPage:
+        """Fetch the current Toolforge resource quotas."""
+        try:
+            payload = self.toolforge.quotas()
+        except _API_ERRORS as exc:
+            return QuotasPage(messages=self._failure_messages("load Toolforge quotas", exc), error=True)
+
+        return QuotasPage(
+            quota=payload.quota,
+            messages=self._convert_messages(self._extract_messages(payload)),
+        )
+
+    def build_create_job_page(self) -> CreateJobPage:
+        """Fetch the images needed by the create-job form."""
+        page = self.build_images_page()
+        return CreateJobPage(images=page.images, messages=page.messages, error=page.error)
+
+    def create_job(self, data: dict[str, Any]) -> JobActionResult:
+        """Create a job and retain its name for the post-creation redirect."""
+        action = f"create job '{data.get('name', 'webservice')}'"
+        try:
+            payload = self.toolforge.create_job(data)
+        except _API_ERRORS as exc:
+            return JobActionResult(messages=self._failure_messages(action, exc), ok=False)
+
+        messages_data = self._extract_messages(payload)
+        messages = self._convert_messages(messages_data)
+        if messages_data.get("error"):
+            return JobActionResult(messages=messages, ok=False)
+
+        job = getattr(payload, "job", None)
+        if job is None and isinstance(payload, dict):
+            job = payload.get("job")
+        job_id = getattr(job, "name", None) if job is not None else None
+        if job_id is None and isinstance(job, dict):
+            job_id = job.get("name")
+
+        messages.insert(0, (f"Job '{job_id or data.get('name', 'webservice')}' created.", "success"))
+        return JobActionResult(
+            messages=messages,
+            ok=True,
+            redirect_endpoint="job_detail" if job_id else "jobs",
+            redirect_job_id=str(job_id) if job_id else None,
+        )
+
     def build_job_page(self, job_id: str) -> JobDetailPage:
         """Fetch one job and build the page data, never raising."""
-        invalid = self._invalid_name_message(job_id)
+        invalid = self.invalid_name_message(job_id)
         if invalid:
             return JobDetailPage(job_id=job_id, messages=[invalid], error=True)
 
@@ -177,7 +241,7 @@ class JobsPageService(JobsPageServiceHelpers):
     def build_logs_page(self, job_id: str, lines: int = DEFAULT_LOG_LINES) -> JobLogsPage:
         """Fetch the logs (plain text) of one job and keep the last ``lines`` lines, never raising."""
         lines = min(max(lines, 1), MAX_LOG_LINES)
-        invalid = self._invalid_name_message(job_id)
+        invalid = self.invalid_name_message(job_id)
         if invalid:
             return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
 
@@ -228,7 +292,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def restart_job(self, job_id: str) -> JobActionResult:
         """Restart one job (a cronjob runs right now)."""
-        invalid = self._invalid_name_message(job_id)
+        invalid = self.invalid_name_message(job_id)
         if invalid:
             return JobActionResult(messages=[invalid], ok=False)
 
@@ -242,7 +306,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def delete_job(self, job_id: str) -> JobActionResult:
         """Delete one job."""
-        invalid = self._invalid_name_message(job_id)
+        invalid = self.invalid_name_message(job_id)
         if invalid:
             return JobActionResult(messages=[invalid], ok=False)
 
@@ -290,7 +354,7 @@ class JobsPageService(JobsPageServiceHelpers):
                 error=True,
                 messages=[(f"Unknown log file: {filelog[:20]!r}", "danger")],
             )
-        invalid = self._invalid_name_message(job_id)
+        invalid = self.invalid_name_message(job_id)
         if invalid:
             return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
 
@@ -359,14 +423,6 @@ class JobsPageService(JobsPageServiceHelpers):
 
 
 __all__ = [
-    "DEFAULT_LOG_LINES",
-    "JOB_NAME_MAX_LENGTH",
-    "JOB_NAME_PATTERN",
-    "MAX_LOG_LINES",
-    "JobActionResult",
-    "JobDetailPage",
-    "JobLogsPage",
-    "JobsPage",
     "JobsPageService",
-    "Message",
+    "JOB_NAME_MAX_LENGTH",
 ]

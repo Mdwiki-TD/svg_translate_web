@@ -3,3 +3,4 @@ pytest_socket>=0.8.0
 pytest-cov
 pytest-mock
 pytest-xdist
+pydantic

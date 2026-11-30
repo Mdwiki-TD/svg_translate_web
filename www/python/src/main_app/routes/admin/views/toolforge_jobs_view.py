@@ -14,8 +14,13 @@ from flask.views import MethodView
 from werkzeug.wrappers import Response
 
 from ....decorators import admin_required
-from ..routes_services.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobDetailPage, JobsPage
-from ..routes_services.toolforge_jobs_service import JobsPageService
+from ..routes_services.toolforge_views_service import (
+    DEFAULT_LOG_LINES,
+    CreateJobService,
+    JobDetailPage,
+    JobsPage,
+    JobsPageService,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +66,52 @@ class JobsTestView(BaseJobsView):
             page=page,
             job_detail_endpoint=".testjobs_detail",
         )
+
+
+class CreateJobView(BaseJobsView):
+    """Render and submit a new Toolforge job."""
+
+    def get(self) -> str:
+        page = self.service.build_create_job_page()
+        self._flash_all(page.messages)
+        return render_template("admins/tf_jobs/create_job.html", page=page)
+
+    def post(self) -> Response | str:
+        page = self.service.build_create_job_page()
+        self._flash_all(page.messages)
+        if page.error:
+            return render_template("admins/tf_jobs/create_job.html", page=page)
+
+        data, error = CreateJobService.build_payload(request.form, page.images)
+        if error:
+            flash(error, "danger")
+            return render_template("admins/tf_jobs/create_job.html", page=page)
+
+        result = self.service.create_job(data or {})
+        self._flash_all(result.messages)
+        if result.ok:
+            if result.redirect_job_id:
+                return redirect(url_for(".job_detail", job_id=result.redirect_job_id))
+            return redirect(url_for(".jobs"))
+        return render_template("admins/tf_jobs/create_job.html", page=page)
+
+
+class ImagesView(BaseJobsView):
+    """Show container images available to Toolforge jobs."""
+
+    def get(self) -> str:
+        page = self.service.build_images_page()
+        self._flash_all(page.messages)
+        return render_template("admins/tf_jobs/images.html", page=page)
+
+
+class QuotasView(BaseJobsView):
+    """Show current Toolforge resource quotas."""
+
+    def get(self) -> str:
+        page = self.service.build_quotas_page()
+        self._flash_all(page.messages)
+        return render_template("admins/tf_jobs/quotas.html", page=page)
 
 
 class JobDetailView(BaseJobsView):
@@ -155,6 +206,9 @@ class ToolforgeJobsView:
     def register(bp: Blueprint) -> None:
         """Register jobs URL rules on the provided blueprint."""
         bp.add_url_rule("/", view_func=JobsView.as_view("jobs"))
+        bp.add_url_rule("/create", view_func=CreateJobView.as_view("job_create"), methods=["GET", "POST"])
+        bp.add_url_rule("/images", view_func=ImagesView.as_view("images"))
+        bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas"))
         bp.add_url_rule("/<job_id>", view_func=JobDetailView.as_view("job_detail"))
         bp.add_url_rule("/<job_id>/logs", view_func=JobLogsView.as_view("job_logs"))
 

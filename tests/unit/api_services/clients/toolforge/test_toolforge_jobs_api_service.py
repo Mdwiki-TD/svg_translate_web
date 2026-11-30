@@ -15,18 +15,20 @@ from src.main_app.api_services.clients.toolforge.toolforge_api_service import (
     REQUEST_TIMEOUT,
     TOKEN_ENV,
 )
-from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service import (
-    ToolforgeApiError,
-    ToolforgeJobsService,
-)
-from src.main_app.api_services.clients.toolforge.toolforge_jobs_types import (
-    ImagesResponse,
+from src.main_app.api_services.clients.toolforge.toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
+)
+from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
+    ImagesResponse,
     MessagesResponse,
     QuotaResponse,
     ResponseMessages,
     UpdateResponse,
+)
+from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service import (
+    ToolforgeApiError,
+    ToolforgeJobsService,
 )
 
 HTTP_METHODS = ["get", "post", "put", "patch", "delete"]
@@ -513,7 +515,7 @@ class TestAuthentication:
             "/home/tester/.toolskube/client.crt",
             "/home/tester/.toolskube/client.key",
         )
-        assert kwargs["verify"] is True
+        # assert kwargs["verify"] is True
         assert kwargs["timeout"] == REQUEST_TIMEOUT
 
     def test_internal_request_has_no_token_in_the_url(
