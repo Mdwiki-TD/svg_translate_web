@@ -70,9 +70,9 @@ class TestTemplateInfo:
         assert info.template_title == "Template:OWID/test"
         assert info.status == "pending"
         assert info.error is None
-        assert info._text is None
-        assert info._template_text is None
-        assert info._new_text is None
+        assert info._text == ""
+        assert info._template_text == ""
+        assert info._new_text == ""
         assert isinstance(info.timestamp, str)
 
     def test_template_info_steps_initialized(self):

@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from ....jobs.shared_objects import STATUS_LITERAL, OneStep, SharedMapToJson, SharedworkerObject
+from ....jobs.shared_objects import STATUS_LITERAL, OneStep, OneItem, SharedworkerObject
 
 
 @dataclass
@@ -19,22 +19,21 @@ class InfoSteps:
 
 
 @dataclass
-class TemplateInfo(SharedMapToJson):
+class TemplateInfo(OneItem):
     """Holds all state for a single template being processed."""
 
-    template_id: int
-    template_title: str
+    template_id: int = field(default_factory=int)
+    template_title: str = field(default_factory=str)
     status: STATUS_LITERAL = "pending"
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     steps: InfoSteps = field(default_factory=InfoSteps)
 
     # Internal temporary state
-    _template_text: str | None = None
-    _new_text: str | None = None
+    _template_text: str = field(default_factory=str)
+    _new_text: str = field(default_factory=str)
+    _text: str = field(default_factory=str)
 
     error: str | None = None
-
-    _text: str | None = None
 
 
 @dataclass

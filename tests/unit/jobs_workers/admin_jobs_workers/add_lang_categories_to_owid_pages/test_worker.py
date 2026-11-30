@@ -62,7 +62,7 @@ class TestPageInfo:
         assert info.categories_added == []
         assert info.status == "pending"
         assert info.error is None
-        assert info._text is None
+        assert info._text == ""
         assert info._categories == []
 
     def test_page_info_steps_initialized(self):

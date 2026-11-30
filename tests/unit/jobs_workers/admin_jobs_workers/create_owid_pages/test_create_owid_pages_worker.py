@@ -82,11 +82,11 @@ class TestTemplateProcessingInfo:
 
         assert info.template_id == 1
         assert info.template_title == "Template:OWID/Test"
-        assert info.new_page_title is None
+        assert info.new_page_title == ""
         assert info.status == "pending"
         assert info.error is None
-        assert info._template_text is None
-        assert info._new_text is None
+        assert info._template_text == ""
+        assert info._new_text == ""
         assert hasattr(info.steps, "load_template_text")
         assert hasattr(info.steps, "create_new_text")
         assert hasattr(info.steps, "create_new_page")
