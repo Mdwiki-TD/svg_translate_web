@@ -52,7 +52,11 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     # ------------------------------------------------------------------
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = self.template_service.all_templates()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.error("Error loading templates %s", str(e))
+            return []
         templates = [t for t in templates if t.title.startswith("Template:OWID/")]
         return self._apply_limits(templates, self.limit_items)
 

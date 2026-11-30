@@ -119,7 +119,12 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
         self.files_processor.exists = self.exists
 
     def _load_templates(self) -> list[TemplateRecord]:
-        templates = self.template_service.all_templates()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
+
         _templates = [t for t in templates if t.last_world_file]
         return self._apply_limits(_templates, self.upload_limit)
 

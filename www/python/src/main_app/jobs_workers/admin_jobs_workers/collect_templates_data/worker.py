@@ -313,8 +313,12 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             Number of new templates added
         """
         logger.info(f"Job {self.job_id}: Fetching templates from category")
+        try:
+            templates: list[TemplateRecord] = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception(f"Job {self.job_id}: Failed to fetch templates from database: {e}")
+            templates = []
 
-        templates: list[TemplateRecord] = self.template_service.all_templates()
         existing_titles = {t.title for t in templates}
 
         # Get templates from category
@@ -439,7 +443,13 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             return self.result
 
         # Step 2: Re-fetch all templates (including newly added)
-        templates: list[TemplateRecord] = self.template_service.all_templates()
+
+        try:
+            templates: list[TemplateRecord] = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception(f"Job {self.job_id}: Failed to fetch templates: {e}")
+            templates = []
+
         self.result.summary.total = len(templates)
 
         if self.update_all:
@@ -504,6 +514,7 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
             templates_to_update_titles = {x.template_title for x in templates_to_update}
 
             templates: list[TemplateRecord] = self.template_service.all_templates()
+
             tmps_to_process = [x for x in templates if x.title in templates_to_update_titles]
             self.result.summary.total = len(tmps_to_process)
             return self.start_process(tmps_to_process)

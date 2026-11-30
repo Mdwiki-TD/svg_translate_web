@@ -50,7 +50,12 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
 
     def _load_templates(self) -> list[TemplateRecord]:
         # Get all templates with main files
-        templates = self.template_service.all_templates()
+        try:
+            templates = self.template_service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
+
         templates_with_files = [t for t in templates if t.main_file]
         return self._apply_limits(templates_with_files, self.limit_items)
 
