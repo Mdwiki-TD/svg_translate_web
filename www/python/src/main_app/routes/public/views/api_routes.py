@@ -30,7 +30,11 @@ class TemplatesListView(MethodView):
 
     def get(self, filter: str = "") -> str:
         """Return templates and summary counts as JSON."""
-        templates: list[TemplateRecord] = self.templates_service.list_all()
+        try:
+            templates: list[TemplateRecord] = self.templates_service.all_templates()
+        except Exception as e:
+            logger.exception("Failed to fetch templates: %s", str(e))
+            templates = []
 
         data: list[dict[str, Any]] = []
         with_main_file = 0

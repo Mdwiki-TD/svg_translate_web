@@ -27,7 +27,7 @@ class UsersService(CRUDService[UserRecord]):
 
     def list_users(self) -> list[UserRecord]:
         """Return all user identity records."""
-        return self.list_all()
+        return self.list_items()
 
     def get_user(self, user_id: int) -> UserRecord | None:
         """Fetch a user by user_id."""

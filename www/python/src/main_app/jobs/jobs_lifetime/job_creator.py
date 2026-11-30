@@ -23,7 +23,12 @@ def _load_job_args(job_args: list[dict[str, str]]) -> dict[str, Any]:
     if not job_args:
         return {}
 
-    settings_ready = SettingsService().get_all_settings_ready()
+    try:
+        settings_ready = SettingsService().get_all_settings_ready()
+    except Exception as e:
+        logger.error("Failed to load settings for job args: %s", str(e))
+        settings_ready = {}
+
     _args: dict[str, Any] = {}
 
     for item in job_args:

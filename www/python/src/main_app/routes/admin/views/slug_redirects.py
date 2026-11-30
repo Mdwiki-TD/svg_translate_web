@@ -31,7 +31,13 @@ class SlugDashboardView(MethodView):
 
     def get(self) -> str:
         """Render the slug redirects dashboard with summary counts."""
-        records = self.service.list_slug_redirects()
+        try:
+            records = self.service.list_slug_redirects()
+        except Exception as e:
+            logger.exception("Error listing slug redirects: %s", e)
+            flash("Error listing slug redirects", "danger")
+            records = []
+
         total = len(records)  # count_slug_redirects()
         total_should_be_replaced = len([r for r in records if r.should_be_replaced])
         total_should_not_be_replaced = total - total_should_be_replaced

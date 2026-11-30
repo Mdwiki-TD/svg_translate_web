@@ -59,6 +59,39 @@ class CRUDService[ModelT]:
             logger.error("Error getting %s by filters: %s", self.model_name, exc)
             return None
 
+    def list_items(
+        self,
+        *,
+        filters: dict[str, Any] | None = None,
+        order_by: Iterable[Any] | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> list[ModelT]:
+        """
+        Fetch multiple rows.
+
+        `filters` is a simple column=value equality mapping. For anything
+        more complex (OR, LIKE, joins, etc.), build your own `Select` and
+        pass it to `list_by_statement` instead.
+        """
+        # Build a SQLAlchemy 2.0 select statement with optional filters, ordering, and pagination
+        stmt = select(self.model)
+
+        if filters:
+            stmt = stmt.filter_by(**filters)
+
+        if order_by:
+            stmt = stmt.order_by(*order_by)
+
+        if limit is not None:
+            stmt = stmt.limit(limit)
+
+        if offset is not None:
+            stmt = stmt.offset(offset)
+
+        result = self.session.execute(stmt).scalars().all()
+        return list(result)  # pyright: ignore[reportReturnType]
+
     def list_all(
         self,
         *,
@@ -74,24 +107,19 @@ class CRUDService[ModelT]:
         more complex (OR, LIKE, joins, etc.), build your own `Select` and
         pass it to `list_by_statement` instead.
         """
+        # Build a SQLAlchemy 2.0 select statement with optional filters, ordering, and pagination
         try:
-            # Build a SQLAlchemy 2.0 select statement with optional filters, ordering, and pagination
-            stmt = select(self.model)
-            if filters:
-                stmt = stmt.filter_by(**filters)
-            if order_by:
-                stmt = stmt.order_by(*order_by)
-            if limit is not None:
-                stmt = stmt.limit(limit)
-            if offset is not None:
-                stmt = stmt.offset(offset)
-            result = self.session.execute(stmt).scalars().all()
-            return list(result)  # pyright: ignore[reportReturnType]
+            return self.list_items(
+                filters=filters,
+                order_by=order_by,
+                limit=limit,
+                offset=offset,
+            )
         except Exception as exc:
             logger.error("Error listing %s records: %s", self.model_name, exc)
             return []
 
-    def list_by_statement(self, stmt: Select[tuple[ModelT]]) -> Sequence[ModelT]:
+    def list_by_statement(self, stmt: Select[tuple[ModelT]] | Select[ModelT]) -> Sequence[ModelT]:
         """Escape hatch: run a caller-built Select and return scalar results."""
         return self.session.execute(stmt).scalars().all()  # pyright: ignore[reportReturnType]
 
@@ -324,7 +352,9 @@ class CRUDService[ModelT]:
             return 0
 
         mapper = inspect(self.model)
-        pk_names = [mapper.get_property_by_column(col).key for col in mapper.primary_key]  # pyright: ignore[reportOptionalMemberAccess]
+        pk_names = [
+            mapper.get_property_by_column(col).key for col in mapper.primary_key
+        ]  # pyright: ignore[reportOptionalMemberAccess]
 
         for row in rows:
             missing = [name for name in pk_names if name not in row]

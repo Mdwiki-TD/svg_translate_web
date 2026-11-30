@@ -308,7 +308,11 @@ class BaseJobView(MethodView):
 
         all_settings = {}
         if template_data.load_settings:
-            all_settings = self.settings_service.get_all_settings_ready()
+            try:
+                all_settings = self.settings_service.get_all_settings_ready()
+            except Exception:  # pragma: no cover - defensive guard
+                logger.exception("Unable to load settings.")
+                all_settings = {}
 
         return template_data.form_class(
             all_settings=all_settings,
