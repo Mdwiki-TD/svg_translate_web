@@ -23,7 +23,7 @@ from src.main_app.core.rate_limit import (
 )
 from src.main_app.database.services import UsersService, UserTokenService
 from src.main_app.routes.public.views.auth_route import OAuthCallbackView  # noqa: F401
-from src.main_app.services.auth import AuthFlowService
+from src.main_app.core.auth import AuthFlowService
 
 
 def _hits_allowed(limit: str) -> int:
@@ -62,7 +62,7 @@ class TestLogin:
 
         # Mock only external OAuth handshake and non-deterministic nonce
         monkeypatch.setattr(
-            "src.main_app.services.auth.flow.secrets",
+            "src.main_app.core.auth.flow.secrets",
             SimpleNamespace(token_urlsafe=lambda _: "nonce"),
         )
 
@@ -72,7 +72,7 @@ class TestLogin:
                 assert token
                 return ("https://auth.example", "a", "b")
 
-        monkeypatch.setattr("src.main_app.services.auth.flow.OAuthService.create_authorization_url", DummyStart())
+        monkeypatch.setattr("src.main_app.core.auth.flow.OAuthService.create_authorization_url", DummyStart())
 
         response = test_client.get("/login")
 
@@ -151,8 +151,8 @@ class TestCallback:
         def fake_identify(self, access_token):
             return {"sub": "123", "username": "Tester"}
 
-        monkeypatch.setattr("src.main_app.services.auth.auth_service.OAuthService.fetch_access_token", fake_complete)
-        monkeypatch.setattr("src.main_app.services.auth.auth_service.OAuthService.identify", fake_identify)
+        monkeypatch.setattr("src.main_app.core.auth.auth_service.OAuthService.fetch_access_token", fake_complete)
+        monkeypatch.setattr("src.main_app.core.auth.auth_service.OAuthService.identify", fake_identify)
 
         # Sign a state nonce using the real signing utility
         state_nonce = "test-nonce"

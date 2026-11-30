@@ -34,7 +34,7 @@ class TestShortUrl:
     def test_short_url_exception_handling(self):
         """Test short_url handles exceptions gracefully."""
         # Test with non-string input that might cause rsplit to fail
-        result = short_url(12345)  # integer input
+        result = short_url(12345)  # pyright: ignore[reportArgumentType] # integer input
         assert result == ""
 
 
@@ -50,7 +50,7 @@ class TestFormatLongDate:
         assert FormatTimestamps.format_long_date("") == ""
 
     def test_none_returns_default(self):
-        assert FormatTimestamps.format_long_date(None) == ""
+        assert FormatTimestamps.format_long_date(None) == ""  # pyright: ignore[reportArgumentType]
 
     def test_custom_default(self):
         assert FormatTimestamps.format_long_date("", default="N/A") == "N/A"
@@ -71,7 +71,7 @@ class TestFormatShortDate:
         assert FormatTimestamps.format_short_date("") == ""
 
     def test_none_returns_default(self):
-        assert FormatTimestamps.format_short_date(None) == ""
+        assert FormatTimestamps.format_short_date(None) == ""  # pyright: ignore[reportArgumentType]
 
 
 class TestGetStatusClass:

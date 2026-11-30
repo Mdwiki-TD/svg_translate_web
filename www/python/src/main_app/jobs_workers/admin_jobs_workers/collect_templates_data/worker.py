@@ -22,7 +22,7 @@ from ....database.services import (
 from ....database.templates_utils import extract_slug
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
-from ....utils.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
+from ....app_services.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
 from ..slugs_helpers import check_slugs
 from .objects import (
     CollectStepResult,

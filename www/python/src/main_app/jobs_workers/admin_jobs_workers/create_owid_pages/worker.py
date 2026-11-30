@@ -12,7 +12,7 @@ from ....database.models import TemplateRecord
 from ....database.services import TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
-from ....utils.new_wikitext import CategoryMerger
+from ....app_services.new_wikitext import CategoryMerger
 from .objects import CreateOwidPagesWorkerObject, OneStep, TemplateProcessingInfo
 from .owid_template_converter import create_new_text
 

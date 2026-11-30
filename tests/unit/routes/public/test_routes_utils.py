@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 from src.main_app.routes.public.routes_utils import (
     RequestContextHelper,
 )
-from src.main_app.services.auth.current_user import CurrentUser
+from src.main_app.core.auth.current_user import CurrentUser
 
 
 class TestLoadAuthPayload:

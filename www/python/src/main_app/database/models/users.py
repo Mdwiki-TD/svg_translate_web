@@ -2,13 +2,23 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import ForeignKey, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
-
-from ...services.utils.decode_bytes import coerce_bytes
 from ..db_base import Model, db
 from .base import TimestampMixin
+
+
+def coerce_bytes(value: Any) -> bytes:
+    if isinstance(value, bytes):
+        return value
+    if isinstance(value, bytearray):
+        return bytes(value)
+    if isinstance(value, memoryview):
+        return value.tobytes()
+    raise TypeError("Expected bytes-compatible value for encrypted token")
+
 
 logger = logging.getLogger(__name__)
 

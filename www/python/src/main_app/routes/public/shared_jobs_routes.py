@@ -29,7 +29,7 @@ from ...io.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from ...jobs.objects import JobData
-from ...services.auth.current_user_resolver import CurrentUserResolver
+from ...core.auth.current_user_resolver import CurrentUserResolver
 from .routes_utils import RequestContextHelper
 
 logger = logging.getLogger(__name__)

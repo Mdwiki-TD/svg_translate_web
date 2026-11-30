@@ -28,7 +28,7 @@ from werkzeug.wrappers import Response as WerkzeugResponse
 
 from ....config import get_settings
 from ....core.rate_limit import callback_limit, login_limit
-from ....services.auth import AuthFlowService, CurrentUserResolver
+from ....core.auth import AuthFlowService, CurrentUserResolver
 
 logger = logging.getLogger(__name__)
 

@@ -12,7 +12,7 @@ from typing import Any
 from mwclient.client import Site
 
 from ....api_services import MwClientPage
-from ....utils.new_wikitext import SvgFilesCollector
+from ....app_services.new_wikitext import SvgFilesCollector
 
 logger = logging.getLogger(__name__)
 

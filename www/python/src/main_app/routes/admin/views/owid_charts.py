@@ -22,7 +22,6 @@ from werkzeug.datastructures import ImmutableMultiDict
 
 from ....database.services import ChartAndTemplate, ChartsAndTemplatesService, OwidChartsService
 from ....decorators import admin_required
-from ....services.owid_charts_utils import make_charts_summary
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +73,7 @@ class OwidCharts:
         except Exception as e:
             logger.error(f"Error while querying charts and templates: {e}")
 
-        summary = make_charts_summary(charts_with_templates)
+        summary = ChartAndTemplate.make_charts_summary(charts_with_templates)
 
         charts_data: list[dict[str, Any]] = [x.to_dict_joined(template_filter) for x in charts_with_templates]
         rows = [x for x in charts_data if x]

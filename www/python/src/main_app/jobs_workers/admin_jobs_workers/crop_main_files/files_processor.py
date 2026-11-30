@@ -15,7 +15,7 @@ from ....api_services.files_service import FilesService
 from ....config import get_settings
 from ....database.models import TemplateRecord
 from ....database.services import ChartsAndTemplatesService
-from ....utils.new_wikitext import (
+from ....app_services.new_wikitext import (
     CroppedFileTextBuilder,
     FileReferenceUpdater,
     InformationAuthorUpdater,

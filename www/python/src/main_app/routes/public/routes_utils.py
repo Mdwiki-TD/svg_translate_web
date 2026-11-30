@@ -4,7 +4,7 @@ import logging
 from datetime import date, timedelta
 from typing import Any
 
-from ...services.auth.current_user_resolver import CurrentUserResolver
+from ...core.auth.current_user_resolver import CurrentUserResolver
 
 logger = logging.getLogger(__name__)
 
