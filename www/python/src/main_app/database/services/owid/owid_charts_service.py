@@ -21,7 +21,7 @@ class OwidChartsService(CRUDService[OwidChartRecord]):
         super().__init__(session=session or db.session)
 
     def list_charts(self, limit: int | None = None) -> list[OwidChartRecord]:
-        return self.list_all(
+        return self.list_items(
             limit=limit,
             order_by=[OwidChartRecord.chart_id.asc()],
         )

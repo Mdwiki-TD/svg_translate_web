@@ -40,7 +40,7 @@ class AdminService(CRUDService[AdminUserRecord]):
         return record is not None
 
     def list_admins(self) -> list[AdminUserRecord]:
-        return self.list_all()
+        return self.list_items()
 
     def get_admin_by_id(self, admin_id: int) -> AdminUserRecord:
         """
