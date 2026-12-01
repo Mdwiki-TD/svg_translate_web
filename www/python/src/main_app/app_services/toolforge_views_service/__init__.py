@@ -4,9 +4,9 @@ from .toolforge_create_job_service import CreateJobService
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
-    JobFormPage,
     JobActionResult,
     JobDetailPage,
+    JobFormPage,
     JobLogsPage,
     JobsPage,
 )

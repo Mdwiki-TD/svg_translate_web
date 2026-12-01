@@ -20,9 +20,9 @@ from ....app_services.toolforge_views_service import (
     JobsPage,
     JobsPageService,
 )
-from ....decorators import admin_required
 from ....app_services.toolforge_views_service.toolforge_jobs_forms import MAX_YAML_BYTES
 from ....app_services.toolforge_views_service.toolforge_jobs_mapping import JobsLoadPage
+from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
 
@@ -161,6 +161,25 @@ class CreateJobView1(BaseJobsView):
         self._flash_all(page.messages)
         if page.saved_job:
             return redirect(url_for(".job_detail", job_id=page.saved_job))
+
+        return render_template(self.template, page=page)
+
+    def _post(self) -> Response | str:
+        page = self.service.build_create_job_page()
+        self._flash_all(page.messages)
+        if page.error:
+            return render_template(self.template, page=page)
+
+        payload = CreateJobService.build_payload(request.form, page.images)
+        if payload.errors:
+            self._flash_all([(err, "danger") for err in payload.errors])
+            return render_template(self.template, page=page)
+
+        result = self.service.create_job(payload.payload or {})
+        self._flash_all(result.messages)
+        if result.ok:
+            if result.saved_job:
+                return redirect(url_for(".job_detail", job_id=result.saved_job))
 
         return render_template(self.template, page=page)
 

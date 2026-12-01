@@ -9,8 +9,6 @@ from urllib.parse import quote
 import requests
 from dacite import DaciteError
 
-from .toolforge_jobs_api_service import ToolforgeApiError
-
 from ..http_client import HttpClient
 from .toolforge_api_jobs_types import (
     JobListResponse,
@@ -24,6 +22,7 @@ from .toolforge_api_types import (
     ResponseMessages,
     UpdateResponse,
 )
+from .toolforge_jobs_api_service import ToolforgeApiError
 
 logger = logging.getLogger(__name__)
 

@@ -3,7 +3,7 @@
 Used by the "new / edit job" form and by the "load YAML" page, so both go through
 the same rules (taken from the OpenAPI spec, ``jobsNew*Job`` schemas):
 
-- ``build_job_payload``: raw values (HTML form or YAML entry) -> validated request body.
+- ``ValidatedJob.build_payload``: raw values (HTML form or YAML entry) -> validated request body.
 - ``parse_jobs_yaml``: text of a ``jobs.yaml`` file -> one ValidatedJob per entry.
 - ``jobs_to_yaml``: defined jobs -> text of a ``jobs.yaml`` file (inverse of the above).
 
@@ -14,6 +14,7 @@ The YAML format is the one of the ``toolforge jobs load`` command (``command``, 
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -21,9 +22,10 @@ from typing import Any
 
 import yaml
 
-
 from ...api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
+from .validated_job import ValidatedJob, _truthy
 
+logger = logging.getLogger(__name__)
 # Job name rules from the OpenAPI spec.
 JOB_NAME_PATTERN = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$")
 JOB_NAME_MAX_LENGTH = 52
@@ -61,7 +63,6 @@ _ENUMS: dict[str, tuple[str, ...]] = {
     "mount": MOUNT_OPTIONS,
     "port_protocol": PORT_PROTOCOLS,
 }
-_BOOL_FIELDS = {"filelog"}
 
 # ``jobs.yaml`` keys (after "-" -> "_") that map to an API field.
 _YAML_ALIASES = {"command": "cmd", "image": "imagename", "type": "job_type"}
@@ -71,26 +72,8 @@ _IGNORED_YAML_KEYS = {"wait"}
 _TRUE_VALUES = {"true", "yes", "on", "1"}
 
 
-@dataclass
-class ValidatedJob:
-    """A job definition checked against the spec. ``payload`` is ready for create/update."""
-
-    payload: dict[str, Any] = field(default_factory=dict)
-    errors: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
-    index: int = 0  # position in the YAML file, starting at 1
-
-    @property
-    def ok(self) -> bool:
-        return not self.errors
-
-    @property
-    def name(self) -> str:
-        return str(self.payload.get("name") or "")
-
-    @property
-    def label(self) -> str:
-        return self.name or f"#{self.index}"
+def _is_blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
 
 
 @dataclass
@@ -101,123 +84,6 @@ class YamlParseResult:
     @property
     def ok(self) -> bool:
         return not self.errors and all(job.ok for job in self.jobs)
-
-
-# ----------------------------------------------------------------------
-# Validation
-# ----------------------------------------------------------------------
-
-
-def _is_blank(value: Any) -> bool:
-    return value is None or (isinstance(value, str) and not value.strip())
-
-
-def _truthy(value: Any) -> bool:
-    if isinstance(value, bool):
-        return value
-    return str(value).strip().lower() in _TRUE_VALUES
-
-
-def _coerce_int(key: str, value: Any) -> int:
-    low, high = _INT_RANGES[key]
-    if isinstance(value, bool):
-        raise ValueError(f"{key} must be a number")
-    try:
-        number = int(str(value).strip())
-    except ValueError:
-        raise ValueError(f"{key} must be a whole number") from None
-    if number < low or (high is not None and number > high):
-        bound = f"between {low} and {high}" if high is not None else f"at least {low}"
-        raise ValueError(f"{key} must be {bound}")
-    return number
-
-
-def _coerce_enum(key: str, value: Any) -> str:
-    text = str(value).strip().lower()
-    if text not in _ENUMS[key]:
-        raise ValueError(f"{key} must be one of: {', '.join(_ENUMS[key])}")
-    return text
-
-
-def _coerce_health_check(value: Any) -> dict[str, str]:
-    if not isinstance(value, Mapping):
-        raise ValueError("health_check must have a type and a script or path")
-    kind = str(value.get("type", "")).strip().lower()
-    if kind not in HEALTH_CHECK_TYPES:
-        raise ValueError(f"health_check type must be one of: {', '.join(HEALTH_CHECK_TYPES)}")
-    target_key = "script" if kind == "script" else "path"
-    target = str(value.get(target_key) or "").strip()
-    if not target:
-        raise ValueError(f"health_check of type {kind} needs a {target_key}")
-    return {"type": kind, target_key: target}
-
-
-def build_job_payload(raw: Mapping[str, Any], *, warn_dropped: bool = True) -> ValidatedJob:
-    """Validate ``raw`` (API field names) and return the request body of create/update job.
-
-    Fields that do not apply to the job type are dropped, with a warning when
-    ``warn_dropped`` is true (the HTML form passes false: the browser may send them).
-    Unknown fields are errors, so a typo does not silently change the kind of job.
-    """
-    result = ValidatedJob()
-    data = {str(k): v for k, v in raw.items() if not _is_blank(v)}
-
-    job_type = str(data.get("job_type", "")).strip()
-    if job_type not in JOB_TYPES:
-        result.errors.append(f"job_type must be one of: {', '.join(JOB_TYPES)}")
-        return result
-
-    allowed = COMMON_FIELDS | TYPE_FIELDS[job_type]
-    payload: dict[str, Any] = {"job_type": job_type}
-
-    for key, value in data.items():
-        if key == "job_type":
-            continue
-        if key in allowed:
-            payload[key] = value
-        elif key not in ALL_FIELDS:
-            result.errors.append(f"Unknown field: {key}")
-        elif warn_dropped:
-            result.warnings.append(f"'{key}' does not apply to {job_type} jobs and is ignored")
-
-    for key, value in list(payload.items()):
-        if key == "job_type":
-            continue
-        try:
-            if key in _INT_RANGES:
-                payload[key] = _coerce_int(key, value)
-            elif key in _ENUMS:
-                payload[key] = _coerce_enum(key, value)
-            elif key in _BOOL_FIELDS:
-                payload[key] = _truthy(value)
-            elif key == "health_check":
-                payload[key] = _coerce_health_check(value)
-            else:
-                payload[key] = str(value).strip()
-        except ValueError as exc:
-            result.errors.append(str(exc))
-            del payload[key]
-
-    if job_type == "webservice":
-        payload.setdefault("name", "webservice")  # the API default, shown in the preview
-
-    name = payload.get("name")
-    if not name:
-        result.errors.append("name is required")
-    elif len(name) > JOB_NAME_MAX_LENGTH or not JOB_NAME_PATTERN.match(name):
-        result.errors.append(
-            f"Invalid name {name[:60]!r}: use lowercase letters, digits, '-' and '.' "
-            f"(at most {JOB_NAME_MAX_LENGTH} characters)"
-        )
-    if not payload.get("imagename"):
-        result.errors.append("image is required")
-    if job_type != "webservice" and not payload.get("cmd"):
-        result.errors.append("command is required")
-    if job_type == "scheduled" and not payload.get("schedule"):
-        result.errors.append("schedule is required for scheduled jobs")
-
-    result.payload = payload
-    return result
 
 
 # ----------------------------------------------------------------------
@@ -246,7 +112,7 @@ _FORM_TEXT_FIELDS = (
 
 
 def raw_from_form(form: Mapping[str, str]) -> dict[str, Any]:
-    """Turn the submitted form into the raw dict that ``build_job_payload`` expects."""
+    """Turn the submitted form into the raw dict that ``ValidatedJob.build_payload`` expects."""
     raw: dict[str, Any] = {key: form.get(key, "") for key in _FORM_TEXT_FIELDS}
     raw["filelog"] = form.get("filelog") in ("on", "true", "1")
 
@@ -346,7 +212,7 @@ def parse_jobs_yaml(text: str) -> YamlParseResult:
             job = ValidatedJob(index=index, errors=["The entry is not a mapping of fields"])
         else:
             raw, errors = _normalize_yaml_entry(entry)
-            job = build_job_payload(raw)
+            job = ValidatedJob.build_payload(raw)
             job.errors[:0] = errors
             job.index = index
             if job.name in seen:
@@ -421,7 +287,6 @@ __all__ = [
     "TYPE_FIELDS",
     "ValidatedJob",
     "YamlParseResult",
-    "build_job_payload",
     "job_to_form_values",
     "job_to_yaml_entry",
     "jobs_to_yaml",

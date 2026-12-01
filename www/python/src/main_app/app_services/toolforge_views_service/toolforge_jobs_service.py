@@ -19,21 +19,19 @@ import requests
 from dacite import DaciteError
 
 from ...api_services.clients import ToolforgeJobsService
-from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse
-from ...api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
+from ...api_services.clients.toolforge.toolforge_api_types import Image
+from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse, ToolforgeApiError
 from .toolforge_jobs_forms import (
     JOB_NAME_MAX_LENGTH,
     JOB_NAME_PATTERN,
-    build_job_payload,
+    ValidatedJob,
     jobs_to_yaml,
     parse_jobs_yaml,
     raw_from_form,
 )
-from ...api_services.clients.toolforge.toolforge_api_types import Image
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
-    JobFormPage,
     STATUS_RANK,
     JobActionResult,
     JobDetailPage,
@@ -365,13 +363,6 @@ class JobsPageService(JobsPageServiceHelpers):
         )
         return page
 
-    def post(self) -> Response | str:
-        page = self.service.build_create_job_page()
-        self._flash_all(page.messages)
-        if page.error:
-            return render_template(self.template, page=page)
-
-        data, error = CreateJobService.build_payload(request.form, page.images)
     def submit_new_job_form(self, form: Mapping[str, str]) -> JobFormPage:
         """Validate the submitted form and create the job.
 
@@ -379,7 +370,7 @@ class JobsPageService(JobsPageServiceHelpers):
         and the messages, ready to be shown again.
         """
         values = {key: value for key, value in form.items() if key != "csrf_token"}
-        validated = build_job_payload(raw_from_form(values), warn_dropped=False)
+        validated = ValidatedJob.build_payload(raw_from_form(values), warn_dropped=False)
         if not validated.ok:
             return self._form_again(
                 values,
@@ -419,7 +410,7 @@ class JobsPageService(JobsPageServiceHelpers):
             return JobFormPage(job_id=job_id, values=values, messages=[invalid], error=True)
         values["name"] = job_id  # the name of an existing job cannot change
 
-        validated = build_job_payload(raw_from_form(values), warn_dropped=False)
+        validated = ValidatedJob.build_payload(raw_from_form(values), warn_dropped=False)
         if not validated.ok:
             return self._form_again(
                 values,

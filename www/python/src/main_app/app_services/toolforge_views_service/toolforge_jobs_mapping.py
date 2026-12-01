@@ -8,11 +8,10 @@ from typing import Any
 
 from ...api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
 from ...api_services.clients.toolforge.toolforge_api_types import Image
+from .toolforge_jobs_forms import job_to_form_values
 from .toolforge_mapping import (
     Message,
 )
-
-from .toolforge_jobs_forms import job_to_form_values
 
 logger = logging.getLogger(__name__)
 

@@ -3,14 +3,46 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 from .toolforge_jobs_service import JobsPageService
 
 logger = logging.getLogger(__name__)
 
+JOB_TYPES = ("one-off", "scheduled", "continuous", "webservice")
+EMAIL_OPTIONS = ("none", "all", "onfinish", "onfailure")
+MOUNT_OPTIONS = ("all", "none")
+PORT_PROTOCOLS = ("tcp", "udp")
+HEALTH_CHECK_TYPES = ("script", "http")
 
+COMMON_FIELDS = frozenset({"name", "imagename", "job_type", "memory", "cpu", "emails", "mount"})
+
+
+def _is_blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+@dataclass
 class CreateJobService:
+    payload: dict[str, Any] = field(default_factory=dict)
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    index: int = 0  # position in the YAML file, starting at 1
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    @property
+    def name(self) -> str:
+        return str(self.payload.get("name") or "")
+
+    @property
+    def label(self) -> str:
+        return self.name or f"#{self.index}"
+
     @staticmethod
     def optional_integer(
         form,
@@ -33,32 +65,41 @@ class CreateJobService:
         return value, None
 
     @classmethod
-    def build_payload(cls, form: Any, images: list[Any]) -> tuple[dict[str, Any] | None, str | None]:
-        """Validate submitted fields and build the API request body."""
-        job_type = form.get("job_type", "one-off")
-        allowed_types = {"one-off", "scheduled", "continuous", "webservice"}
-        if job_type not in allowed_types:
-            return None, "Select a valid job type."
+    def build_payload(cls, raw: Mapping[str, Any], images: list[Any]) -> CreateJobService:
+        """ """
+        result = CreateJobService()
+        data = {str(k): v for k, v in raw.items() if not _is_blank(v)}
 
-        name = (form.get("name") or ("webservice" if job_type == "webservice" else "")).strip()
+        job_type = str(data.get("job_type", "")).strip()
+        if job_type not in JOB_TYPES:
+            result.errors.append(f"job_type must be one of: {', '.join(JOB_TYPES)}")
+            return result
+
+        name = (data.get("name") or ("webservice" if job_type == "webservice" else "")).strip()
 
         invalid = JobsPageService.invalid_name_message(name)
         if invalid:
-            return None, "Enter a valid job name (lowercase letters, digits, dots and hyphens; up to 52 characters)."
+            result.errors.append(
+                "Enter a valid job name (lowercase letters, digits, dots and hyphens; up to 52 characters)."
+            )
+            return result
 
-        imagename = (form.get("imagename") or "").strip()
+        imagename = (data.get("imagename") or "").strip()
         if not imagename or not any(image.shortname == imagename for image in images):
-            return None, "Select one of the available container images."
+            result.errors.append("Select one of the available container images.")
+            return result
 
-        mount = form.get("mount", "all")
-        if mount not in {"all", "none"}:
-            return None, "Select a valid NFS mount option."
+        mount = data.get("mount", "all")
+        if mount not in MOUNT_OPTIONS:
+            result.errors.append("Select a valid NFS mount option.")
+            return result
 
-        emails = form.get("emails", "none")
-        if emails not in {"none", "all", "onfinish", "onfailure"}:
-            return None, "Select a valid email notification option."
+        emails = data.get("emails", "none")
+        if emails not in EMAIL_OPTIONS:
+            result.errors.append("Select a valid email notification option.")
+            return result
 
-        data: dict[str, Any] = {
+        payload: dict[str, Any] = {
             "name": name,
             "imagename": imagename,
             "job_type": job_type,
@@ -66,80 +107,94 @@ class CreateJobService:
             "emails": emails,
         }
 
-        for field in ("memory", "cpu"):
-            value = (form.get(field) or "").strip()
+        for _field in ("memory", "cpu"):
+            value = (data.get(_field) or "").strip()
             if value:
-                data[field] = value
+                payload[_field] = value
 
-        command = (form.get("cmd") or "").strip()
+        command = (data.get("cmd") or "").strip()
         if job_type != "webservice":
             if not command:
-                return None, "A command is required for this job type."
-            data["cmd"] = command
+                result.errors.append("A command is required for this job type.")
+                return result
+            payload["cmd"] = command
         elif command:
-            data["cmd"] = command
+            payload["cmd"] = command
 
         if job_type in {"one-off", "scheduled"}:
-            retry, error = cls.optional_integer(form, "retry", 0, 5)
+            retry, error = cls.optional_integer(data, "retry", 0, 5)
             if error:
-                return None, error
-            data["retry"] = retry if retry is not None else 0
+                result.errors.append(error)
+                return result
+            payload["retry"] = retry if retry is not None else 0
 
         if job_type == "scheduled":
-            schedule = (form.get("schedule") or "").strip()
+            schedule = (data.get("schedule") or "").strip()
             if not schedule:
-                return None, "A schedule is required for scheduled jobs."
-            data["schedule"] = schedule
-            timeout, error = cls.optional_integer(form, "timeout", 0)
+                result.errors.append("A schedule is required for scheduled jobs.")
+                return result
+
+            payload["schedule"] = schedule
+            timeout, error = cls.optional_integer(data, "timeout", 0)
             if error:
-                return None, error
+                result.errors.append(error)
+                return result
             if timeout is not None:
-                data["timeout"] = timeout
+                payload["timeout"] = timeout
 
         if job_type in {"continuous", "webservice"}:
-            replicas, error = cls.optional_integer(form, "replicas", 1)
+            replicas, error = cls.optional_integer(data, "replicas", 1)
             if error:
-                return None, error
+                result.errors.append(error)
+                return result
+
             if replicas is not None:
-                data["replicas"] = replicas
+                payload["replicas"] = replicas
 
-            port, error = cls.optional_integer(form, "port", 1, 65535)
+            port, error = cls.optional_integer(data, "port", 1, 65535)
             if error:
-                return None, error
-            if port is not None:
-                data["port"] = port
-            elif job_type == "webservice":
-                data["port"] = 8000
+                result.errors.append(error)
+                return result
 
-            health_type = form.get("health_check_type")
-            if health_type in {"script", "http"}:
+            if port is not None:
+                payload["port"] = port
+            elif job_type == "webservice":
+                payload["port"] = 8000
+
+            health_type = data.get("health_check_type")
+            if health_type in HEALTH_CHECK_TYPES:
                 field = "script" if health_type == "script" else "path"
-                target = (form.get("health_check_target") or "").strip()
+                target = (data.get("health_check_target") or "").strip()
                 if not target:
-                    return None, "Enter a target for the selected health check."
-                data["health_check"] = {"type": health_type, field: target}
+                    result.errors.append("Enter a target for the selected health check.")
+                    return result
+                payload["health_check"] = {"type": health_type, field: target}
 
         if job_type == "continuous":
-            protocol = form.get("port_protocol", "tcp")
-            if protocol not in {"tcp", "udp"}:
-                return None, "Select a valid port protocol."
-            data["port_protocol"] = protocol
-            publish = (form.get("publish") or "").strip()
+            protocol = data.get("port_protocol", "tcp")
+            if protocol not in PORT_PROTOCOLS:
+                result.errors.append("Select a valid port protocol.")
+                return result
+            payload["port_protocol"] = protocol
+            publish = (data.get("publish") or "").strip()
             if publish:
                 if publish != "/":
-                    return None, "The Toolforge API currently supports only the root publish path (/)."
-                data["publish"] = publish
+                    result.errors.append("The Toolforge API currently supports only the root publish path (/).")
+                    return result
 
-        if job_type in {"one-off", "scheduled", "continuous"}:
-            filelog = form.get("filelog") == "on"
-            data["filelog"] = filelog
+                payload["publish"] = publish
+
+        if job_type in JOB_TYPES:
+            filelog = data.get("filelog") == "on"
+            payload["filelog"] = filelog
             if filelog:
                 for field in ("filelog_stdout", "filelog_stderr"):
-                    value = (form.get(field) or "").strip()
+                    value = (data.get(field) or "").strip()
                     if value:
-                        data[field] = value
+                        payload[field] = value
 
-        return data, None
+        result.payload = payload
+        return result
 
 
 __all__ = [
