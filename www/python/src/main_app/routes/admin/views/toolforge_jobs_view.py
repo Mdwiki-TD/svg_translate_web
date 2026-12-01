@@ -13,6 +13,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.views import MethodView
 from werkzeug.wrappers import Response
 
+from ....api_services.clients.toolforge.toolforge_jobs_api_service_tests import ToolforgeJobsTestsService
 from ....app_services.toolforge_views_service import (
     DEFAULT_LOG_LINES,
     JobDetailPage,
@@ -37,7 +38,7 @@ class BaseJobsView(MethodView):
         service: JobsPageService | None = None,
         index_template: str | None = None,
     ) -> None:
-        self.service = service or JobsPageService()
+        self.service = service or JobsPageService(toolforge=ToolforgeJobsTestsService())
         self.index_template = index_template or "admins/toolforge_jobs/index_new.html"
 
     @staticmethod

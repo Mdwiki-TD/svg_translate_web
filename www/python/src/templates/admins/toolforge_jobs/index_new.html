@@ -9,6 +9,8 @@
         <h2 class="mb-0 me-auto">Toolforge jobs</h2>
         <a class="btn btn-sm btn-primary" href="{{ url_for('.job_create') }}">{{ icon("plus") }} New job</a>
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.jobs_load') }}">{{ icon("upload") }} Load YAML</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.images') }}">Images</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.quotas') }}">Quotas</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">{{ icon("restart") }} Refresh</a>
     </div>
 
@@ -81,7 +83,8 @@
                         <br><small class="text-muted">cron <code>{{ job.schedule }}</code></small>
                         {% endif %}
                         {% if job.status.next_schedule %}
-                        <br><small class="text-muted">next run {{ job.status.next_schedule[:16] | replace("T", " ") }}</small>
+                        <br><small class="text-muted">next run
+                            {{ job.status.next_schedule[:16] | replace("T", " ") }}</small>
                         {% endif %}
                         {% if job.replicas %}
                         <br><small class="text-muted">{{ job.replicas }} replica{{ "s" if job.replicas != 1 }}</small>
@@ -90,9 +93,11 @@
                     <td>
                         {{ status_badge(job.status_key) }}
                         {% if job.status.up_to_date is sameas false %}
-                        <span class="badge text-bg-warning" title="The running job differs from its definition">outdated</span>
+                        <span class="badge text-bg-warning"
+                            title="The running job differs from its definition">outdated</span>
                         {% endif %}
-                        {% if job.status.duration %}<small class="text-muted">{{ job.status.duration }}</small>{% endif %}
+                        {% if job.status.duration %}<small
+                            class="text-muted">{{ job.status.duration }}</small>{% endif %}
                         {% for msg in job.status.messages or [] %}
                         <br><small class="text-muted">{{ msg }}</small>
                         {% endfor %}

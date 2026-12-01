@@ -5,13 +5,13 @@
 {% set ranks = {"failed": 0, "pending": 1, "unknown": 2, "running": 3, "succeeded": 4} %}
 
 <div class="container-fluid py-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="mb-0">Toolforge jobs</h2>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary btn-sm" href="{{ url_for('.job_create') }}">Create job</a>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('.images') }}">Images</a>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('.quotas') }}">Quotas</a>
-        </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h2 class="mb-0 me-auto">Toolforge jobs</h2>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('.job_create') }}">{{ icon("plus") }} New job</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.jobs_load') }}">{{ icon("upload") }} Load YAML</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.images') }}">Images</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.quotas') }}">Quotas</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">{{ icon("restart") }} Refresh</a>
     </div>
 
     {% if not page.error %}
@@ -103,9 +103,11 @@
                     <td>
                         {% if job.filelog %}
                         <small>
-                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stdout') }}" target="_blank">stdout</a>
+                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stdout') }}"
+                                target="_blank">stdout</a>
                             ·
-                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stderr') }}" target="_blank">stderr</a>
+                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stderr') }}"
+                                target="_blank">stderr</a>
                         </small>
                         {% else %}
                         <a href="{{ url_for('.job_logs', job_id=job.name) }}">API logs</a>
@@ -114,7 +116,9 @@
                     <td class="text-nowrap">{{ job_actions(job.name) }}</td>
                 </tr>
                 {% else %}
-                <tr><td colspan="9" class="text-center text-muted py-4">No jobs found.</td></tr>
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">No jobs found.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -124,31 +128,31 @@
 
 {% if not page.error %}
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const search = document.getElementById("jobSearch");
-    const status = document.getElementById("statusFilter");
-    const rows = Array.from(document.querySelectorAll("#jobsTable tbody tr[data-status]"));
-    const count = document.getElementById("jobCount");
+    document.addEventListener("DOMContentLoaded", function () {
+        const search = document.getElementById("jobSearch");
+        const status = document.getElementById("statusFilter");
+        const rows = Array.from(document.querySelectorAll("#jobsTable tbody tr[data-status]"));
+        const count = document.getElementById("jobCount");
 
-    function filterJobs() {
-        const query = search.value.trim().toLowerCase();
-        const selectedStatus = status.value;
-        let visible = 0;
+        function filterJobs() {
+            const query = search.value.trim().toLowerCase();
+            const selectedStatus = status.value;
+            let visible = 0;
 
-        rows.forEach(function (row) {
-            const matchesQuery = row.dataset.search.includes(query);
-            const matchesStatus = !selectedStatus || row.dataset.status === selectedStatus;
-            const show = matchesQuery && matchesStatus;
-            row.hidden = !show;
-            if (show) visible += 1;
-        });
+            rows.forEach(function (row) {
+                const matchesQuery = row.dataset.search.includes(query);
+                const matchesStatus = !selectedStatus || row.dataset.status === selectedStatus;
+                const show = matchesQuery && matchesStatus;
+                row.hidden = !show;
+                if (show) visible += 1;
+            });
 
-        count.textContent = visible + " of " + rows.length + " jobs";
-    }
+            count.textContent = visible + " of " + rows.length + " jobs";
+        }
 
-    search.addEventListener("input", filterJobs);
-    status.addEventListener("change", filterJobs);
-});
+        search.addEventListener("input", filterJobs);
+        status.addEventListener("change", filterJobs);
+    });
 </script>
 {% endif %}
 {% endblock %}
