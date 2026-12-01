@@ -1,8 +1,7 @@
 """Flask-WTF form used to create AND edit a Toolforge job.
 
 The form only takes care of the HTML side (CSRF, rendering, reading the submitted values).
-All the real validation stays in ``ValidatedJob.build_payload`` so the HTML form and the YAML
-import keep applying exactly the same rules.
+All the real validation stays in ``ValidatedJob.build_payload`` so the HTML form keep applying exactly the same rules.
 
 Create::
 
@@ -23,12 +22,9 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from flask_wtf import FlaskForm
-from markupsafe import Markup
 from wtforms import BooleanField, SelectField, StringField
 from wtforms.widgets import NumberInput
 
-from ..toolforge_jobs_forms import raw_from_form
-from .job_form_render import render_form
 from .validated_job import (  # adjust the import paths to your package
     COMMON_FIELDS,
     EMAIL_OPTIONS,
@@ -49,6 +45,39 @@ REQUIRED_TYPES = {
     "cmd": "one-off scheduled continuous",
     "schedule": "scheduled",
 }
+
+_FORM_TEXT_FIELDS = (
+    "name",
+    "imagename",
+    "job_type",
+    "cmd",
+    "schedule",
+    "timeout",
+    "retry",
+    "replicas",
+    "port",
+    "port_protocol",
+    "publish",
+    "memory",
+    "cpu",
+    "emails",
+    "mount",
+    "filelog_stdout",
+    "filelog_stderr",
+)
+
+
+def raw_from_form(form: Mapping[str, str]) -> dict[str, Any]:
+    """Turn the submitted form into the raw dict that ``ValidatedJob.build_payload`` expects."""
+    raw: dict[str, Any] = {key: form.get(key, "") for key in _FORM_TEXT_FIELDS}
+    raw["filelog"] = form.get("filelog") in ("on", "true", "1")
+
+    kind = form.get("health_check_type", "none")
+    if kind in HEALTH_CHECK_TYPES:
+        target_key = "script" if kind == "script" else "path"
+        raw["health_check"] = {"type": kind, target_key: form.get("health_check_value", "")}
+
+    return raw
 
 
 def applicable_types(key: str) -> str:
@@ -149,10 +178,6 @@ class JobForm(FlaskForm):
 
     def required_types_for(self, field_name: str) -> str:
         return REQUIRED_TYPES.get(field_name, "")
-
-    def render(self, **options: Any) -> Markup:
-        """HTML of the form: ``cancel_url``, ``submit_label``, ``form_id`` (see ``render_form``)."""
-        return render_form(self, **options)
 
     # -- submitted values -----------------------------------------------------
 

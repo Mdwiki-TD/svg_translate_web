@@ -8,7 +8,7 @@ from typing import Any
 
 from ...api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
 from ...api_services.clients.toolforge.toolforge_api_types import Image
-from .toolforge_jobs_forms import job_to_form_values
+from .job.validated_job import ALL_FIELDS
 from .toolforge_mapping import (
     Message,
 )
@@ -157,50 +157,28 @@ class JobFormPage:
             page.messages.append((f"Job '{job_id}' was not found.", "danger"))
             return page
 
-        page.values = job_to_form_values(job)
+        page.values = cls.job_to_form_values(job)
         page.error = False
         return page
 
+    @classmethod
+    def job_to_form_values(cls, job: ToolForgeJob) -> dict[str, str]:
+        """Values to prefill the edit form with (everything is a string)."""
+        values: dict[str, str] = {}
+        for key in ALL_FIELDS:
+            if key in ("health_check", "filelog", "imagename"):
+                continue
+            value = getattr(job, key, None)
+            if value is not None:
+                values[key] = str(value)
 
-@dataclass
-class LoadEntry:
-    """One row of the load-YAML page: a job of the file, or a job that would be deleted."""
-
-    label: str
-    job_type: str = ""
-    action: str = "update"  # create / update / delete
-    result: str = ""  # after Apply: created / updated / unchanged / deleted / failed / skipped
-    errors: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
-    messages: list[Message] = field(default_factory=list)  # messages of the API, after Apply
-    payload: dict[str, Any] = field(default_factory=dict)
-
-    @property
-    def invalid(self) -> bool:
-        return bool(self.errors)
-
-
-@dataclass
-class JobsLoadPage:
-    """Data of the load-YAML page (preview and result of Apply)."""
-
-    text: str = ""
-    delete_missing: bool = False
-    entries: list[LoadEntry] = field(default_factory=list)
-    deletions: list[LoadEntry] = field(default_factory=list)
-    errors: list[str] = field(default_factory=list)  # problems of the file itself
-    messages: list[Message] = field(default_factory=list)
-    previewed: bool = False
-    applied: bool = False
-    ok: bool = False  # the file is valid and the current jobs could be read
-
-    @property
-    def can_apply(self) -> bool:
-        return self.previewed and self.ok and not self.applied and bool(self.entries)
-
-    @property
-    def rows(self) -> list[LoadEntry]:
-        return [*self.entries, *self.deletions]
+        values["imagename"] = job.imagename or job.image or ""
+        if job.filelog:
+            values["filelog"] = "on"
+        if job.health_check and job.health_check.type:
+            values["health_check_type"] = job.health_check.type
+            values["health_check_value"] = job.health_check.script or job.health_check.path or ""
+        return values
 
 
 __all__ = [
@@ -212,8 +190,6 @@ __all__ = [
     "JobDetailPage",
     "JobLogsPage",
     "JobsPage",
-    "JobsLoadPage",
     "JobFormPage",
-    "LoadEntry",
     "Message",
 ]

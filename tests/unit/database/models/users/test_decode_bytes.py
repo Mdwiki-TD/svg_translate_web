@@ -1,5 +1,5 @@
 """
-Tests for services.utils module.
+Tests for coerce_bytes.
 """
 
 import pytest

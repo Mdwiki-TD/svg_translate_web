@@ -8,7 +8,6 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <h2 class="mb-0 me-auto">Toolforge jobs</h2>
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.job_create') }}">{{ icon("plus") }} New job</a>
-        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.jobs_load') }}">{{ icon("upload") }} Load YAML</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.images') }}">Images</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.quotas') }}">Quotas</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">{{ icon("restart") }} Refresh</a>
@@ -19,7 +18,6 @@
     {% elif not page.jobs %}
     <div class="alert alert-light border">
         No jobs yet. <a href="{{ url_for('.job_create') }}">Create the first one</a>
-        or <a href="{{ url_for('.jobs_load') }}">load a YAML file</a>.
     </div>
     {% else %}
 
