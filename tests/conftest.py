@@ -67,9 +67,9 @@ if sys:
 # Import after environment setup
 from src.main_app import AppFactory
 from src.main_app.config import TestingConfig
+from src.main_app.core.auth.current_user import CurrentUser
 from src.main_app.database import db as _db
 from src.main_app.database.create_helper import create_tables, create_views
-from src.main_app.services.auth.current_user import CurrentUser
 
 
 @pytest.fixture(autouse=True)
@@ -213,7 +213,7 @@ def mock_site_pages(mock_site, mock_page):
 def mock_get_current_user(monkeypatch):
     mock_user = MagicMock(return_value=MagicMock())
     monkeypatch.setattr(
-        "src.main_app.services.auth.current_user_resolver.CurrentUserResolver.get_current_user",
+        "src.main_app.core.auth.current_user_resolver.CurrentUserResolver.get_current_user",
         mock_user,
     )
     monkeypatch.setattr(

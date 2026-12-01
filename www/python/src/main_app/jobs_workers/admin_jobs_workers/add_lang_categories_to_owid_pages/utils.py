@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ....utils import lang_code_category
+from .categories_data import lang_code_category
 
 # Matches the Translate/Translation link to extract the SVG file name.
 # e.g. *'''Translate''': https://svgtranslate.toolforge.org/File:example.svg

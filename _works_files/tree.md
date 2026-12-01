@@ -9,9 +9,10 @@ src/
 │   │   │   │
 │   │   │   ├── toolforge/
 │   │   │   │   ├── __init__.py
+│   │   │   │   ├── toolforge_api_jobs_types.py
 │   │   │   │   ├── toolforge_api_service.py
-│   │   │   │   ├── toolforge_jobs_api_service.py
-│   │   │   │   └── toolforge_jobs_types.py
+│   │   │   │   ├── toolforge_api_types.py
+│   │   │   │   └── toolforge_jobs_api_service.py
 │   │   │   │
 │   │   │   ├── __init__.py
 │   │   │   ├── category_members_api.py
@@ -42,6 +43,36 @@ src/
 │   │   ├── query_api.py
 │   │   └── README.md
 │   │
+│   ├── app_services/
+│   │   │
+│   │   ├── copysvg_wrapper/
+│   │   │   ├── __init__.py
+│   │   │   ├── extract_translations.py
+│   │   │   ├── inject_one_file.py
+│   │   │   ├── mapping.py
+│   │   │   └── nested_fixer.py
+│   │   │
+│   │   ├── new_wikitext/
+│   │   │   ├── __init__.py
+│   │   │   ├── categories.py
+│   │   │   ├── file_references.py
+│   │   │   ├── file_text.py
+│   │   │   ├── insertion.py
+│   │   │   ├── main_title_finder.py
+│   │   │   ├── other_versions.py
+│   │   │   ├── owid_gallery.py
+│   │   │   ├── owid_source.py
+│   │   │   └── svg_files.py
+│   │   │
+│   │   ├── toolforge_views_service/
+│   │   │   ├── __init__.py
+│   │   │   ├── toolforge_create_job_service.py
+│   │   │   ├── toolforge_jobs_mapping.py
+│   │   │   ├── toolforge_jobs_service.py
+│   │   │   └── toolforge_mapping.py
+│   │   │
+│   │   └── __init__.py
+│   │
 │   ├── cli/
 │   │   ├── __init__.py
 │   │   └── errors_cli.py
@@ -53,6 +84,16 @@ src/
 │   │   └── README.md
 │   │
 │   ├── core/
+│   │   │
+│   │   ├── auth/
+│   │   │   ├── __init__.py
+│   │   │   ├── auth_exceptions.py
+│   │   │   ├── auth_service.py
+│   │   │   ├── current_user.py
+│   │   │   ├── current_user_resolver.py
+│   │   │   ├── flow.py
+│   │   │   ├── mapping.py
+│   │   │   └── token_manager.py
 │   │   │
 │   │   ├── cookies/
 │   │   │   ├── __init__.py
@@ -166,6 +207,7 @@ src/
 │   │   │   │
 │   │   │   ├── add_lang_categories_to_owid_pages/
 │   │   │   │   ├── __init__.py
+│   │   │   │   ├── categories_data.py
 │   │   │   │   ├── objects.py
 │   │   │   │   ├── utils.py
 │   │   │   │   └── worker.py
@@ -272,10 +314,6 @@ src/
 │   │   │
 │   │   ├── admin/
 │   │   │   │
-│   │   │   ├── routes_services/
-│   │   │   │   ├── toolforge_jobs_mapping.py
-│   │   │   │   └── toolforge_jobs_service.py
-│   │   │   │
 │   │   │   ├── views/
 │   │   │   │   ├── __init__.py
 │   │   │   │   ├── admins.py
@@ -329,36 +367,6 @@ src/
 │   │   ├── objects.py
 │   │   └── routes_factory.py
 │   │
-│   ├── services/
-│   │   │
-│   │   ├── auth/
-│   │   │   ├── __init__.py
-│   │   │   ├── auth_exceptions.py
-│   │   │   ├── auth_service.py
-│   │   │   ├── current_user.py
-│   │   │   ├── current_user_resolver.py
-│   │   │   ├── flow.py
-│   │   │   ├── mapping.py
-│   │   │   └── token_manager.py
-│   │   │
-│   │   ├── copysvg_wrapper/
-│   │   │   ├── __init__.py
-│   │   │   ├── extract_translations.py
-│   │   │   ├── inject_one_file.py
-│   │   │   ├── mapping.py
-│   │   │   └── nested_fixer.py
-│   │   │
-│   │   ├── fix_nested/
-│   │   │   ├── __init__.py
-│   │   │   └── objects.py
-│   │   │
-│   │   ├── utils/
-│   │   │   ├── __init__.py
-│   │   │   └── decode_bytes.py
-│   │   │
-│   │   ├── __init__.py
-│   │   └── owid_charts_utils.py
-│   │
 │   ├── templates_markups/
 │   │   │
 │   │   ├── navbar/
@@ -375,22 +383,7 @@ src/
 │   │   └── navbar_list.py
 │   │
 │   ├── utils/
-│   │   │
-│   │   ├── new_wikitext/
-│   │   │   ├── __init__.py
-│   │   │   ├── categories.py
-│   │   │   ├── file_references.py
-│   │   │   ├── file_text.py
-│   │   │   ├── insertion.py
-│   │   │   ├── main_title_finder.py
-│   │   │   ├── other_versions.py
-│   │   │   ├── owid_gallery.py
-│   │   │   ├── owid_source.py
-│   │   │   └── svg_files.py
-│   │   │
-│   │   ├── __init__.py
-│   │   ├── categories_data.py
-│   │   └── verify.py
+│   │   └── __init__.py
 │   │
 │   ├── __init__.py
 │   ├── app_factory.py
@@ -450,7 +443,7 @@ src/
 │   │   │
 │   │   ├── slug_redirects/
 │   │   │
-│   │   └── tf_jobs/
+│   │   └── toolforge_jobs/
 │   │
 │   ├── explorer/
 │   │

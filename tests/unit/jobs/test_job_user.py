@@ -24,7 +24,7 @@ def mock_token_manager_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock_class = MagicMock()
     _mock_class.return_value = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.services.auth.token_manager.TokenManager",
+        "src.main_app.core.auth.token_manager.TokenManager",
         _mock_class,
     )
     return _mock_class

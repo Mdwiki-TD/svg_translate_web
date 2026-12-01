@@ -3,8 +3,8 @@
 from mwoauth import RequestToken
 from src.main_app import AppFactory
 from src.main_app.config import TestingConfig
-from src.main_app.services.auth import auth_service as oauth_helpers
-from src.main_app.services.auth.auth_service import OAuthService
+from src.main_app.core.auth import auth_service as oauth_helpers
+from src.main_app.core.auth.auth_service import OAuthService
 
 
 class StubConsumerToken:

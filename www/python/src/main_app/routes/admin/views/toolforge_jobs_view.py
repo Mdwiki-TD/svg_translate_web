@@ -13,14 +13,14 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.views import MethodView
 from werkzeug.wrappers import Response
 
-from ....decorators import admin_required
-from ..routes_services.toolforge_views_service import (
+from ....app_services.toolforge_views_service import (
     DEFAULT_LOG_LINES,
     CreateJobService,
     JobDetailPage,
     JobsPage,
     JobsPageService,
 )
+from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,7 @@ class JobsView(BaseJobsView):
         page: JobsPage = self.service.build_jobs_page()
         self._flash_all(page.messages)
         return render_template(
-            "admins/tf_jobs/index.html",
+            "admins/toolforge_jobs/index.html",
             page=page,
             job_detail_endpoint=".job_detail",
         )
@@ -62,7 +62,7 @@ class JobsTestView(BaseJobsView):
         page: JobsPage = self.service.build_jobs_page(test_page=True)
         self._flash_all(page.messages)
         return render_template(
-            "admins/tf_jobs/index.html",
+            "admins/toolforge_jobs/index.html",
             page=page,
             job_detail_endpoint=".testjobs_detail",
         )
@@ -74,18 +74,18 @@ class CreateJobView(BaseJobsView):
     def get(self) -> str:
         page = self.service.build_create_job_page()
         self._flash_all(page.messages)
-        return render_template("admins/tf_jobs/create_job.html", page=page)
+        return render_template("admins/toolforge_jobs/create_job.html", page=page)
 
     def post(self) -> Response | str:
         page = self.service.build_create_job_page()
         self._flash_all(page.messages)
         if page.error:
-            return render_template("admins/tf_jobs/create_job.html", page=page)
+            return render_template("admins/toolforge_jobs/create_job.html", page=page)
 
         data, error = CreateJobService.build_payload(request.form, page.images)
         if error:
             flash(error, "danger")
-            return render_template("admins/tf_jobs/create_job.html", page=page)
+            return render_template("admins/toolforge_jobs/create_job.html", page=page)
 
         result = self.service.create_job(data or {})
         self._flash_all(result.messages)
@@ -93,7 +93,7 @@ class CreateJobView(BaseJobsView):
             if result.redirect_job_id:
                 return redirect(url_for(".job_detail", job_id=result.redirect_job_id))
             return redirect(url_for(".jobs"))
-        return render_template("admins/tf_jobs/create_job.html", page=page)
+        return render_template("admins/toolforge_jobs/create_job.html", page=page)
 
 
 class ImagesView(BaseJobsView):
@@ -102,7 +102,7 @@ class ImagesView(BaseJobsView):
     def get(self) -> str:
         page = self.service.build_images_page()
         self._flash_all(page.messages)
-        return render_template("admins/tf_jobs/images.html", page=page)
+        return render_template("admins/toolforge_jobs/images.html", page=page)
 
 
 class QuotasView(BaseJobsView):
@@ -111,7 +111,7 @@ class QuotasView(BaseJobsView):
     def get(self) -> str:
         page = self.service.build_quotas_page()
         self._flash_all(page.messages)
-        return render_template("admins/tf_jobs/quotas.html", page=page)
+        return render_template("admins/toolforge_jobs/quotas.html", page=page)
 
 
 class JobDetailView(BaseJobsView):
@@ -123,7 +123,7 @@ class JobDetailView(BaseJobsView):
         self._flash_all(page.messages)
 
         return render_template(
-            "admins/tf_jobs/job_details.html",
+            "admins/toolforge_jobs/job_details.html",
             jobs_list_endpoint=".jobs",
             page=page,
         )
@@ -144,7 +144,7 @@ class JobTestDetailView(BaseJobsView):
         )
 
         return render_template(
-            "admins/tf_jobs/job_details.html",
+            "admins/toolforge_jobs/job_details.html",
             jobs_list_endpoint=".testjobs",
             page=page,
         )
@@ -159,7 +159,7 @@ class JobLogsView(BaseJobsView):
         page = self.service.build_logs_page(job_id, lines)
         self._flash_all(page.messages)
         return render_template(
-            "admins/tf_jobs/job_logs.html",
+            "admins/toolforge_jobs/job_logs.html",
             **page.to_context(),
         )
 
@@ -174,7 +174,7 @@ class JobLogsFileView(BaseJobsView):
 
         self._flash_all(page.messages)
         return render_template(
-            "admins/tf_jobs/job_logs.html",
+            "admins/toolforge_jobs/job_logs.html",
             **page.to_context(),
         )
 

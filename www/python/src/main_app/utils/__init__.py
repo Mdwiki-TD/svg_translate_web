@@ -1,10 +1,11 @@
 """Utility modules for the main application."""
 
-from .categories_data import LANG_CODE_CATEGORY_MAP, lang_code_category
-from .verify import verify_required_fields
+from ..jobs_workers.admin_jobs_workers.add_lang_categories_to_owid_pages.categories_data import (
+    LANG_CODE_CATEGORY_MAP,
+    lang_code_category,
+)
 
 __all__ = [
-    "verify_required_fields",
     "LANG_CODE_CATEGORY_MAP",
     "lang_code_category",
 ]

@@ -87,14 +87,14 @@ class TestInit:
     """Mode selection and constructor defaults."""
 
     def test_without_token_runs_in_internal_mode(self, make_service) -> None:
-        service = make_service()
+        service = make_service(verify=True)
 
         assert service.internal is True
         assert service.api_url == API_URL
         assert service.verify is True
 
     def test_with_token_runs_in_external_mode(self, make_service) -> None:
-        service = make_service(token="secret")
+        service = make_service(token="secret", verify=True)
 
         assert service.internal is False
         assert service.api_url == EXTERNAL_API_URL
@@ -116,7 +116,7 @@ class TestInit:
         assert service.token == "explicit"
 
     def test_internal_flag_forces_internal_mode_even_with_token(self, make_service) -> None:
-        service = make_service(token="secret", internal=True)
+        service = make_service(token="secret", internal=True, verify=True)
 
         assert service.internal is True
         assert service.api_url == API_URL
@@ -131,14 +131,17 @@ class TestInit:
     @pytest.mark.parametrize(
         ("kwargs", "expected"),
         [
-            ({}, True),
+            ({}, False),
             ({"verify": True}, True),
             ({"token": "secret"}, True),
             ({"token": "secret", "verify": False}, False),
         ],
     )
     def test_verify_default_depends_on_mode_and_can_be_overridden(
-        self, make_service, kwargs: dict[str, Any], expected: bool
+        self,
+        make_service,
+        kwargs: dict[str, Any],
+        expected: bool,
     ) -> None:
         assert make_service(**kwargs).verify is expected
 

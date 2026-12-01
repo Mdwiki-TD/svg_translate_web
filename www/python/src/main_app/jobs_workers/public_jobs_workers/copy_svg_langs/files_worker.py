@@ -16,7 +16,7 @@ from mwclient.client import Site
 
 from ....api_services import MwClientPage, UploadService
 from ....api_services.files_service import DownloadAndSaveData, FilesService
-from ....services.copysvg_wrapper import (
+from ....app_services.copysvg_wrapper import (
     ExtractResult,
     InjectResult,
     NestedStructureService,
@@ -24,8 +24,8 @@ from ....services.copysvg_wrapper import (
     SvgTranslationExtractor,
     TranslationMapping,
 )
-from ....utils.new_wikitext.file_references import FileReferenceUpdater
-from ....utils.new_wikitext.other_versions import OtherVersionsUpdater
+from ....app_services.new_wikitext.file_references import FileReferenceUpdater
+from ....app_services.new_wikitext.other_versions import OtherVersionsUpdater
 from .objects import (
     FilesProcessedItem,
     StepResult,

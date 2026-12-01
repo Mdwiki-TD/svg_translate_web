@@ -49,7 +49,7 @@ class ToolforgeApiService:
         api_route: API_ROUTES,
         tool_name: str | None = None,
         home_dir: str | None = None,
-        verify: bool | None = True,
+        verify: bool | None = None,
         timeout: int | None = None,
         http_client: HttpClient | None = None,
         token: str | None = None,

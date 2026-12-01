@@ -5,18 +5,17 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
-from pydantic import BaseModel, Field
 from dacite import DaciteError
-
+from pydantic import BaseModel, Field
 from src.main_app.api_services.clients.toolforge.toolforge_api_jobs_types import (
-    ensure_valid_job_type,
-    ToolForgeJob,
     JobListResponse,
     JobResponse,
     JobStatus,
     JobStatusShort,
     JobType,
     NewJob,
+    ToolForgeJob,
+    ensure_valid_job_type,
 )
 
 # ---------------------------------------------------------------------------

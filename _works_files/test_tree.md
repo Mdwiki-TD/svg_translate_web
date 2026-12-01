@@ -88,10 +88,11 @@ tests/
 │   │   ├── clients/
 │   │   │   │
 │   │   │   ├── toolforge/
+│   │   │   │   ├── test_toolforge_api_jobs_types.py
 │   │   │   │   ├── test_toolforge_api_service.py
+│   │   │   │   ├── test_toolforge_api_types.py
 │   │   │   │   ├── test_toolforge_jobs_api_service.py
-│   │   │   │   ├── test_toolforge_jobs_api_service2.py
-│   │   │   │   └── test_toolforge_jobs_types.py
+│   │   │   │   └── test_toolforge_jobs_api_service2.py
 │   │   │   │
 │   │   │   ├── test_category_members_api.py
 │   │   │   ├── test_commons_client.py
@@ -116,6 +117,52 @@ tests/
 │   │   │
 │   │   └── test_query_api.py
 │   │
+│   ├── app_services/
+│   │   │
+│   │   ├── copysvg_wrapper/
+│   │   │   ├── test_extract_translations.py
+│   │   │   ├── test_inject_one_file.py
+│   │   │   └── test_nested_fixer.py
+│   │   │
+│   │   ├── new_wikitext/
+│   │   │   │
+│   │   │   ├── categories/
+│   │   │   │   ├── test_capitalize_category.py
+│   │   │   │   ├── test_categories_utils.py
+│   │   │   │   ├── test_categories_utils2.py
+│   │   │   │   ├── test_extract_categories.py
+│   │   │   │   ├── test_find_missing_categories.py
+│   │   │   │   └── test_merge_categories.py
+│   │   │   │
+│   │   │   ├── main_title_finder/
+│   │   │   │   ├── test_main_file.py
+│   │   │   │   ├── test_main_title_finder.py
+│   │   │   │   └── test_match_main_title.py
+│   │   │   │
+│   │   │   ├── other_versions/
+│   │   │   │   ├── test_other_versions.py
+│   │   │   │   ├── test_other_versions_svg_lang.py
+│   │   │   │   └── test_other_versions_updater.py
+│   │   │   │
+│   │   │   ├── owid_gallery/
+│   │   │   │   ├── test_find_newest_year.py
+│   │   │   │   ├── test_owid_gallery.py
+│   │   │   │   ├── test_owid_gallery_edge_cases.py
+│   │   │   │   ├── test_owid_gallery_utils.py
+│   │   │   │   └── test_owidslidersrcs_utils.py
+│   │   │   │
+│   │   │   ├── test_categories.py
+│   │   │   ├── test_file_references.py
+│   │   │   ├── test_file_text.py
+│   │   │   ├── test_file_text_more.py
+│   │   │   ├── test_insertion.py
+│   │   │   ├── test_owid_source.py
+│   │   │   └── test_svg_files.py
+│   │   │
+│   │   └── toolforge_views_service/
+│   │       ├── test_toolforge_create_job_service.py
+│   │       └── test_toolforge_jobs_service.py
+│   │
 │   ├── cli/
 │   │
 │   ├── config/
@@ -125,6 +172,13 @@ tests/
 │   │   └── test_main_settings.py
 │   │
 │   ├── core/
+│   │   │
+│   │   ├── auth/
+│   │   │   ├── test_auth_service.py
+│   │   │   ├── test_current_user.py
+│   │   │   ├── test_current_user_resolver.py
+│   │   │   ├── test_flow.py
+│   │   │   └── test_token_manager.py
 │   │   │
 │   │   ├── cookies/
 │   │   │   ├── test_cookie_header_client.py
@@ -151,6 +205,7 @@ tests/
 │   │   │   │
 │   │   │   ├── users/
 │   │   │   │   ├── test_admin_users.py
+│   │   │   │   ├── test_decode_bytes.py
 │   │   │   │   ├── test_user_model.py
 │   │   │   │   └── test_user_token_model.py
 │   │   │   │
@@ -223,6 +278,7 @@ tests/
 │   │   ├── admin_jobs_workers/
 │   │   │   │
 │   │   │   ├── add_lang_categories_to_owid_pages/
+│   │   │   │   ├── test_categories_data.py
 │   │   │   │   ├── test_utils.py
 │   │   │   │   └── test_worker.py
 │   │   │   │
@@ -285,7 +341,8 @@ tests/
 │   │   │   │   │
 │   │   │   │   ├── steps/
 │   │   │   │   │   ├── test_extract_text.py
-│   │   │   │   │   └── test_extract_titles.py
+│   │   │   │   │   ├── test_extract_titles.py
+│   │   │   │   │   └── test_extract_titles_more.py
 │   │   │   │   │
 │   │   │   │   ├── test_copy_svg_langs_objects.py
 │   │   │   │   ├── test_copy_svg_langs_worker.py
@@ -319,6 +376,8 @@ tests/
 │   │   │
 │   │   ├── admin/
 │   │   │   │
+│   │   │   ├── routes_services/
+│   │   │   │
 │   │   │   ├── views/
 │   │   │   │   ├── test_admins.py
 │   │   │   │   ├── test_admins_exception_handling.py
@@ -351,29 +410,6 @@ tests/
 │   │       ├── test_routes_utils.py
 │   │       └── test_shared_jobs_routes.py
 │   │
-│   ├── services/
-│   │   │
-│   │   ├── auth/
-│   │   │   ├── test_auth_service.py
-│   │   │   ├── test_current_user.py
-│   │   │   ├── test_current_user_resolver.py
-│   │   │   ├── test_flow.py
-│   │   │   └── test_token_manager.py
-│   │   │
-│   │   ├── copysvg_wrapper/
-│   │   │   ├── test_extract_translations.py
-│   │   │   ├── test_inject_one_file.py
-│   │   │   └── test_nested_fixer.py
-│   │   │
-│   │   ├── data/
-│   │   │
-│   │   ├── fix_nested/
-│   │   │
-│   │   ├── su_services/
-│   │   │
-│   │   └── utils/
-│   │       └── test_decode_bytes.py
-│   │
 │   ├── templates_markups/
 │   │   │
 │   │   ├── navbar/
@@ -381,46 +417,6 @@ tests/
 │   │   ├── sidebar/
 │   │   │
 │   │   └── test_sidebar.py
-│   │
-│   ├── utils/
-│   │   │
-│   │   ├── new_wikitext/
-│   │   │   │
-│   │   │   ├── categories/
-│   │   │   │   ├── test_capitalize_category.py
-│   │   │   │   ├── test_categories_utils.py
-│   │   │   │   ├── test_categories_utils2.py
-│   │   │   │   ├── test_extract_categories.py
-│   │   │   │   ├── test_find_missing_categories.py
-│   │   │   │   └── test_merge_categories.py
-│   │   │   │
-│   │   │   ├── main_title_finder/
-│   │   │   │   ├── test_main_file.py
-│   │   │   │   ├── test_main_title_finder.py
-│   │   │   │   └── test_match_main_title.py
-│   │   │   │
-│   │   │   ├── other_versions/
-│   │   │   │   ├── test_other_versions.py
-│   │   │   │   ├── test_other_versions_svg_lang.py
-│   │   │   │   └── test_other_versions_updater.py
-│   │   │   │
-│   │   │   ├── owid_gallery/
-│   │   │   │   ├── test_find_newest_year.py
-│   │   │   │   ├── test_owid_gallery.py
-│   │   │   │   ├── test_owid_gallery_edge_cases.py
-│   │   │   │   ├── test_owid_gallery_utils.py
-│   │   │   │   └── test_owidslidersrcs_utils.py
-│   │   │   │
-│   │   │   ├── test_categories.py
-│   │   │   ├── test_file_references.py
-│   │   │   ├── test_file_text.py
-│   │   │   ├── test_file_text_more.py
-│   │   │   ├── test_insertion.py
-│   │   │   ├── test_owid_source.py
-│   │   │   └── test_svg_files.py
-│   │   │
-│   │   ├── test_categories_data.py
-│   │   └── test_verify.py
 │   │
 │   ├── test_app_factory.py
 │   ├── test_app_factory_regression_unit.py

@@ -1,0 +1,182 @@
+{% extends "admins/base1.html" %}
+{% from "admins/toolforge_jobs/_job_actions.html" import csrf_field %}
+
+{% block admin_contents %}
+<div class="container-fluid py-3">
+    <p class="mb-2"><a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a></p>
+    <h2 class="mb-3">Create Toolforge job</h2>
+
+    {% if page.error %}
+    <div class="alert alert-danger">Container images could not be loaded. The job cannot be created until the image list is available.</div>
+    {% elif not page.images %}
+    <div class="alert alert-warning">The API returned no available container images.</div>
+    {% endif %}
+
+    <form method="post" class="card card-body" id="createJobForm">
+        {{ csrf_field() }}
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="job_type" class="form-label">Job type</label>
+                <select class="form-select" id="job_type" name="job_type">
+                    <option value="one-off">One-off</option>
+                    <option value="scheduled">Scheduled</option>
+                    <option value="continuous">Continuous</option>
+                    <option value="webservice">Webservice</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="name" class="form-label">Job name</label>
+                <input class="form-control" id="name" name="name" maxlength="52" pattern="[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*"
+                    value="" placeholder="my-job" required>
+                <small class="form-text text-muted">Lowercase letters, digits, dots and hyphens; up to 52 characters.</small>
+            </div>
+            <div class="col-md-6">
+                <label for="imagename" class="form-label">Container image</label>
+                <select class="form-select" id="imagename" name="imagename" required>
+                    <option value="">Select an image</option>
+                    {% for image in page.images %}
+                    <option value="{{ image.shortname }}">{{ image.shortname }}{% if image.image %} — {{ image.image }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="cmd" class="form-label">Command</label>
+                <input class="form-control" id="cmd" name="cmd" placeholder="./some-command.sh --with-args">
+                <small class="form-text text-muted">Required except for webservice jobs that use the image default command.</small>
+            </div>
+
+            <div class="col-md-6">
+                <label for="memory" class="form-label">Memory limit</label>
+                <input class="form-control" id="memory" name="memory" placeholder="1G">
+            </div>
+            <div class="col-md-6">
+                <label for="cpu" class="form-label">CPU limit</label>
+                <input class="form-control" id="cpu" name="cpu" placeholder="1">
+            </div>
+            <div class="col-md-6">
+                <label for="mount" class="form-label">NFS mount</label>
+                <select class="form-select" id="mount" name="mount">
+                    <option value="all" selected>all</option>
+                    <option value="none">none</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="emails" class="form-label">Email notifications</label>
+                <select class="form-select" id="emails" name="emails">
+                    <option value="none">None</option>
+                    <option value="onfailure">On failure</option>
+                    <option value="onfinish">On finish</option>
+                    <option value="all">All</option>
+                </select>
+            </div>
+
+            <div class="col-12" data-job-types="scheduled">
+                <label for="schedule" class="form-label">Schedule</label>
+                <input class="form-control" id="schedule" name="schedule" placeholder="@hourly or 15 * * * *" data-required="true">
+            </div>
+            <div class="col-md-6" data-job-types="one-off scheduled">
+                <label for="retry" class="form-label">Retry count</label>
+                <input class="form-control" type="number" id="retry" name="retry" min="0" max="5" value="0">
+            </div>
+            <div class="col-md-6" data-job-types="scheduled">
+                <label for="timeout" class="form-label">Timeout (seconds)</label>
+                <input class="form-control" type="number" id="timeout" name="timeout" min="0" placeholder="No limit">
+            </div>
+
+            <div class="col-md-6" data-job-types="continuous webservice">
+                <label for="replicas" class="form-label">Replicas</label>
+                <input class="form-control" type="number" id="replicas" name="replicas" min="1" placeholder="API default">
+            </div>
+            <div class="col-md-6" data-job-types="continuous webservice">
+                <label for="port" class="form-label">Port</label>
+                <input class="form-control" type="number" id="port" name="port" min="1" max="65535" placeholder="8000">
+            </div>
+            <div class="col-md-6" data-job-types="continuous">
+                <label for="port_protocol" class="form-label">Port protocol</label>
+                <select class="form-select" id="port_protocol" name="port_protocol">
+                    <option value="tcp">TCP</option>
+                    <option value="udp">UDP</option>
+                </select>
+            </div>
+            <div class="col-md-6" data-job-types="continuous">
+                <label for="publish" class="form-label">Publish path</label>
+                <input class="form-control" id="publish" name="publish" placeholder="/">
+                <small class="form-text text-muted">The API currently supports the root path /.</small>
+            </div>
+
+            <div class="col-12" data-job-types="continuous webservice">
+                <label for="health_check_type" class="form-label">Health check</label>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <select class="form-select" id="health_check_type" name="health_check_type">
+                            <option value="">None</option>
+                            <option value="script">Script</option>
+                            <option value="http">HTTP</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <input class="form-control" id="health_check_target" name="health_check_target"
+                            placeholder="Script command or HTTP path">
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12" data-job-types="one-off scheduled continuous">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="filelog" name="filelog">
+                    <label class="form-check-label" for="filelog">Enable file logging</label>
+                </div>
+                <div class="row g-2 mt-1" id="filelogPaths" hidden>
+                    <div class="col-md-6">
+                        <label for="filelog_stdout" class="form-label">Stdout file</label>
+                        <input class="form-control" id="filelog_stdout" name="filelog_stdout" placeholder="logs/my-job.out">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="filelog_stderr" class="form-label">Stderr file</label>
+                        <input class="form-control" id="filelog_stderr" name="filelog_stderr" placeholder="logs/my-job.err">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary" {% if page.error or not page.images %}disabled{% endif %}>Create job</button>
+            <a href="{{ url_for('.jobs') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const typeSelect = document.getElementById("job_type");
+    const nameInput = document.getElementById("name");
+    const commandInput = document.getElementById("cmd");
+    const scheduleInput = document.getElementById("schedule");
+    const filelogCheckbox = document.getElementById("filelog");
+    const filelogPaths = document.getElementById("filelogPaths");
+
+    function updateTypeFields() {
+        const type = typeSelect.value;
+        document.querySelectorAll("[data-job-types]").forEach(function (element) {
+            const visible = element.dataset.jobTypes.split(" ").includes(type);
+            element.hidden = !visible;
+            element.querySelectorAll("[data-required]").forEach(function (input) {
+                input.required = visible;
+            });
+        });
+        nameInput.value = type === "webservice" && !nameInput.value.trim() ? "webservice" : nameInput.value;
+        commandInput.required = type !== "webservice";
+        scheduleInput.required = type === "scheduled";
+    }
+
+    function updateFilelogFields() {
+        filelogPaths.hidden = !filelogCheckbox.checked;
+    }
+
+    typeSelect.addEventListener("change", updateTypeFields);
+    filelogCheckbox.addEventListener("change", updateFilelogFields);
+    updateTypeFields();
+    updateFilelogFields();
+});
+</script>
+{% endblock %}

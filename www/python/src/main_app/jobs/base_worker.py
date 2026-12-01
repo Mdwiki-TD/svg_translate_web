@@ -14,7 +14,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from ..api_services import WikiSiteClient
 from ..config import Settings, get_settings
 from ..database.services import JobsService
-from ..io.jobs_files_service import JobFilesService
+from .jobs_files_service import JobFilesService
 from .jobs_lifetime.jobs_canceller import JobCanceller
 from .objects import JobsRunner
 from .shared_objects import OneItem, SharedworkerObject, UpdaterOutcome

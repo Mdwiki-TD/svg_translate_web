@@ -1,5 +1,5 @@
 from flask import session
-from src.main_app.services.auth.current_user_resolver import (
+from src.main_app.core.auth.current_user_resolver import (
     CurrentUserResolver,
 )
 

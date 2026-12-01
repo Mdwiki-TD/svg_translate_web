@@ -6,8 +6,8 @@ import logging
 
 from ...database.models import JobRecord
 from ...database.services import JobsService
-from ...io.jobs_files_service import JobFilesService
 from ..backends import BackendRegistry
+from ..jobs_files_service import JobFilesService
 from ..utils import generate_cancelled_file_name
 
 logger = logging.getLogger(__name__)

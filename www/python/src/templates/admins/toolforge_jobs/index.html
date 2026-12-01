@@ -1,0 +1,153 @@
+{% extends "admins/base1.html" %}
+
+{% block admin_contents %}
+{% from "admins/toolforge_jobs/_job_actions.html" import job_actions, status_badge %}
+
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="mb-0">Toolforge jobs</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('.job_create') }}">Create job</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('.images') }}">Images</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('.quotas') }}">Quotas</a>
+        </div>
+    </div>
+
+    {% if not page.error %}
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-2">
+            <div class="card card-body py-2">
+                <small class="text-muted">Total jobs</small>
+                <strong class="fs-4">{{ page.total_jobs }}</strong>
+            </div>
+        </div>
+        {% for status in ("running", "pending", "failed", "succeeded", "unknown") %}
+        <div class="col-6 col-md-2">
+            <div class="card card-body py-2">
+                <small class="text-muted">{{ status|capitalize }}</small>
+                <strong class="fs-4">{{ page.status_summary.get(status, 0) }}</strong>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="row g-2 align-items-end mb-3">
+        <div class="col-md-6">
+            <label for="jobSearch" class="form-label">Search jobs</label>
+            <input id="jobSearch" type="search" class="form-control form-control-sm"
+                placeholder="Search by name, command, image or schedule">
+        </div>
+        <div class="col-md-3">
+            <label for="statusFilter" class="form-label">Status</label>
+            <select id="statusFilter" class="form-select form-select-sm">
+                <option value="">All statuses</option>
+                {% for status in ("running", "pending", "failed", "succeeded", "unknown") %}
+                <option value="{{ status }}">{{ status|capitalize }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 text-md-end">
+            <small id="jobCount" class="text-muted">{{ page.total_jobs }} jobs</small>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover align-middle" id="jobsTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Type / Schedule</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                    <th>Image</th>
+                    <th>Command</th>
+                    <th>Resources</th>
+                    <th>Logs</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in page.jobs %}
+                <tr data-status="{{ job.status_key }}"
+                    data-search="{{ [job.name, job.job_type, job.image, job.cmd, job.schedule, job.cpu, job.memory]|join(' ')|lower }}">
+                    <td>
+                        <a href="{{ url_for(job_detail_endpoint, job_id=job.name) }}"><code>{{ job.name }}</code></a>
+                    </td>
+                    <td>
+                        {{ job.job_type or "—" }}
+                        {% if job.schedule %}<br><small class="text-muted">{{ job.schedule }}</small>{% endif %}
+                    </td>
+                    <td>
+                        {{ status_badge(job.status_key) }}
+                        {% if job.status and job.status.messages %}
+                        <details class="small mt-1">
+                            <summary>Messages ({{ job.status.messages|length }})</summary>
+                            {% for msg in job.status.messages %}<div class="text-muted">{{ msg }}</div>{% endfor %}
+                        </details>
+                        {% endif %}
+                        {% if job.status_long %}
+                        <details class="small mt-1">
+                            <summary>Details</summary>
+                            <span class="text-muted">{{ job.status_long }}</span>
+                        </details>
+                        {% endif %}
+                    </td>
+                    <td>{{ job.status.duration if job.status else "—" }}</td>
+                    <td>
+                        {{ job.image or job.imagename or "—" }}
+                        {% if job.image_state %}<br><small class="text-muted">{{ job.image_state }}</small>{% endif %}
+                    </td>
+                    <td class="text-break"><code>{{ job.cmd or "—" }}</code></td>
+                    <td><small>CPU {{ job.cpu or "—" }}<br>Memory {{ job.memory or "—" }}</small></td>
+                    <td>
+                        {% if job.filelog %}
+                        <small>
+                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stdout') }}" target="_blank">stdout</a>
+                            ·
+                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stderr') }}" target="_blank">stderr</a>
+                        </small>
+                        {% else %}
+                        <a href="{{ url_for('admin_panel.tfj.job_logs', job_id=job.name) }}">API logs</a>
+                        {% endif %}
+                    </td>
+                    <td class="text-nowrap">{{ job_actions(job.name) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center text-muted py-4">No jobs found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+{% if not page.error %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const search = document.getElementById("jobSearch");
+    const status = document.getElementById("statusFilter");
+    const rows = Array.from(document.querySelectorAll("#jobsTable tbody tr[data-status]"));
+    const count = document.getElementById("jobCount");
+
+    function filterJobs() {
+        const query = search.value.trim().toLowerCase();
+        const selectedStatus = status.value;
+        let visible = 0;
+
+        rows.forEach(function (row) {
+            const matchesQuery = row.dataset.search.includes(query);
+            const matchesStatus = !selectedStatus || row.dataset.status === selectedStatus;
+            const show = matchesQuery && matchesStatus;
+            row.hidden = !show;
+            if (show) visible += 1;
+        });
+
+        count.textContent = visible + " of " + rows.length + " jobs";
+    }
+
+    search.addEventListener("input", filterJobs);
+    status.addEventListener("change", filterJobs);
+});
+</script>
+{% endif %}
+{% endblock %}

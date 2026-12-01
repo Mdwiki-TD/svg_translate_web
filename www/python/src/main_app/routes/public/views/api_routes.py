@@ -17,7 +17,6 @@ from ....database.services import (
     TemplateService,
     ViewsService,
 )
-from ....services.owid_charts_utils import make_charts_summary
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +135,7 @@ class OwidChartsListView(MethodView):
             logger.error(f"Error while querying charts and templates: {e}")
 
         charts_data: list[dict[str, Any]] = [x.to_dict_joined(template_filter) for x in charts_with_templates]
-        summary = make_charts_summary(charts_with_templates)
+        summary = ChartAndTemplate.make_charts_summary(charts_with_templates)
         data = [x for x in charts_data if x]
 
         results = {
