@@ -394,7 +394,6 @@ __all__ = [
     "JOB_TYPES",
     "MOUNT_OPTIONS",
     "PORT_PROTOCOLS",
-    "SUPPORTED_PUBLISH_PATH",
     "TYPE_FIELDS",
     "ValidatedJob",
     "is_blank",
