@@ -1,0 +1,19 @@
+{% extends "admins/base1.html" %}
+
+{# Create or edit a Toolforge job: the form itself is built by JobForm.render(). #}
+
+{% block admin_contents %}
+<div class="container-fluid py-3" style="max-width: 920px;">
+  <p class="mb-2">
+    <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
+    {% if form.editing %}&middot; <a href="{{ url_for('.job_detail', job_id=page.job_id) }}">Job details</a>{% endif %}
+  </p>
+  <h2 class="mb-3">
+    {% if form.editing %}Edit job <code>{{ page.job_id }}</code>{% else %}Create Toolforge job{% endif %}
+  </h2>
+
+  {% if not page.error %}
+  {{ form.render(cancel_url=url_for('.jobs')) }}
+  {% endif %}
+</div>
+{% endblock %}
