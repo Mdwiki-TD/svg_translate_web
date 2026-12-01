@@ -55,15 +55,6 @@ class JobsPage:
 
 
 @dataclass
-class CreateJobPage:
-    """Data required to render the create-job form."""
-
-    images: list[Image] = field(default_factory=list)
-    messages: list[Message] = field(default_factory=list)
-    error: bool = False
-
-
-@dataclass
 class JobDetailPage:
     """Everything the single job template needs, plus messages to flash."""
 
@@ -126,7 +117,7 @@ class JobActionResult:
     messages: list[Message] = field(default_factory=list)
     ok: bool = True
     redirect_endpoint: str = "jobs"
-    redirect_job_id: str | None = None
+    saved_job: str | None = None
 
 
 @dataclass
@@ -135,7 +126,7 @@ class JobFormPage:
 
     job_id: str | None = None  # set when editing an existing job
     values: dict[str, str] = field(default_factory=lambda: {"job_type": "one-off"})
-    images: list[str] = field(default_factory=list)  # short names for the image suggestions
+    images: list[Image] = field(default_factory=list)
     messages: list[Message] = field(default_factory=list)
     saved_job: str | None = None  # set after a successful save: the view redirects to it
     error: bool = False  # the form cannot be shown (the job to edit could not be loaded)
@@ -148,7 +139,7 @@ class JobFormPage:
     def form_page(
         cls,
         job_id: str | None,
-        images: list[str],
+        images: list[Image],
         messages: list[Message],
         invalid: Message | None,
         job: ToolForgeJob | None,
@@ -218,7 +209,6 @@ __all__ = [
     "MAX_LOG_LINES",
     "STATUS_ORDER",
     "STATUS_RANK",
-    "CreateJobPage",
     "JobActionResult",
     "JobDetailPage",
     "JobLogsPage",

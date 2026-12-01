@@ -4,7 +4,7 @@ from .toolforge_create_job_service import CreateJobService
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
-    CreateJobPage,
+    JobFormPage,
     JobActionResult,
     JobDetailPage,
     JobLogsPage,
@@ -20,7 +20,7 @@ from .toolforge_mapping import (
 __all__ = [
     "CreateJobService",
     "JobsPageService",
-    "CreateJobPage",
+    "JobFormPage",
     "DEFAULT_LOG_LINES",
     "ImagesPage",
     "QuotasPage",

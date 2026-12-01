@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from flask import Blueprint
-from ....api_services.clients.toolforge.toolforge_jobs_service_local_tests import ToolforgeJobsTestsService
+from ....api_services.clients.toolforge.toolforge_jobs_api_service_tests import ToolforgeJobsTestsService
 from ....app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
 
 from .toolforge_jobs_view import ToolforgeJobsView
@@ -21,7 +21,9 @@ class ToolforgeTestJobsView:
         """Register jobs URL rules on the provided blueprint."""
         ToolforgeJobsView.register(
             bp=bp,
-            service=JobsPageService(toolforge=ToolforgeJobsTestsService()),  # pyright: ignore[reportArgumentType]
+            service=JobsPageService(
+                toolforge=ToolforgeJobsTestsService(),  # pyright: ignore[reportArgumentType]
+            ),
             index_template="admins/toolforge_jobs/index.html",
         )
 

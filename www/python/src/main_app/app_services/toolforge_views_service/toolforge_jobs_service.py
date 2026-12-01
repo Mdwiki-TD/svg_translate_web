@@ -29,10 +29,11 @@ from .toolforge_jobs_forms import (
     parse_jobs_yaml,
     raw_from_form,
 )
+from ...api_services.clients.toolforge.toolforge_api_types import Image
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
-    CreateJobPage,
+    JobFormPage,
     STATUS_RANK,
     JobActionResult,
     JobDetailPage,
@@ -169,14 +170,12 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def build_images_page(self) -> ImagesPage:
         """Fetch the container images available for new Toolforge jobs."""
-        try:
-            payload = self.toolforge.images()
-        except _API_ERRORS as exc:
-            return ImagesPage(messages=self._failure_messages("load Toolforge images", exc), error=True)
+
+        images, messages = self._list_images()
 
         return ImagesPage(
-            images=payload.images or [],
-            messages=self._convert_messages(self._extract_messages(payload)),
+            images=images or [],
+            messages=messages,
         )
 
     def build_quotas_page(self) -> QuotasPage:
@@ -190,11 +189,6 @@ class JobsPageService(JobsPageServiceHelpers):
             quota=payload.quota,
             messages=self._convert_messages(self._extract_messages(payload)),
         )
-
-    def build_create_job_page(self) -> CreateJobPage:
-        """Fetch the images needed by the create-job form."""
-        page = self.build_images_page()
-        return CreateJobPage(images=page.images, messages=page.messages, error=page.error)
 
     def create_job(self, data: dict[str, Any]) -> JobActionResult:
         """Create a job and retain its name for the post-creation redirect."""
@@ -221,7 +215,7 @@ class JobsPageService(JobsPageServiceHelpers):
             messages=messages,
             ok=True,
             redirect_endpoint="job_detail" if job_id else "jobs",
-            redirect_job_id=str(job_id) if job_id else None,
+            saved_job=str(job_id) if job_id else None,
         )
 
     def build_job_page(self, job_id: str) -> JobDetailPage:
@@ -298,7 +292,10 @@ class JobsPageService(JobsPageServiceHelpers):
 
         messages.extend(messages_ready)
 
-        return JobActionResult(messages=messages, ok=success)
+        return JobActionResult(
+            messages=messages,
+            ok=success,
+        )
 
     def restart_job(self, job_id: str) -> JobActionResult:
         """Restart one job (a cronjob runs right now)."""
@@ -330,17 +327,24 @@ class JobsPageService(JobsPageServiceHelpers):
     # New / edit job form
     # ------------------------------------------------------------------
 
-    def _list_images(self) -> tuple[list[str], list[Message]]:
+    def _list_images(self) -> tuple[list[Image], list[Message]]:
         """Return the image short names for the form suggestions; a failure is only a warning."""
         try:
             payload = self.toolforge.images()
         except _API_ERRORS as exc:
             messages = self._failure_messages("load the image list", exc)
             return [], [(text, "warning") for text, _ in messages]
-        return sorted(i.shortname for i in payload.images or [] if i.shortname), []
+
+        images = payload.images or []
+        return images, []
+
+    def build_create_job_page(self) -> JobFormPage:
+        """Fetch the images needed by the create-job form."""
+        images, messages = self._list_images()
+        return JobFormPage(images=images, messages=messages)
 
     def build_form_page(self, job_id: str | None = None) -> JobFormPage:
-        """Build the empty form, or the form prefilled with an existing job when ``job_id`` is given."""
+        """Build prefilled from with an existing job."""
         images, messages = self._list_images()
 
         invalid = self.invalid_name_message(job_id) if job_id else None
@@ -361,18 +365,59 @@ class JobsPageService(JobsPageServiceHelpers):
         )
         return page
 
-    def submit_job_form(self, form: Mapping[str, str], job_id: str | None = None) -> JobFormPage:
-        """Validate the submitted form and create (or, with ``job_id``, update) the job.
+    def post(self) -> Response | str:
+        page = self.service.build_create_job_page()
+        self._flash_all(page.messages)
+        if page.error:
+            return render_template(self.template, page=page)
+
+        data, error = CreateJobService.build_payload(request.form, page.images)
+    def submit_new_job_form(self, form: Mapping[str, str]) -> JobFormPage:
+        """Validate the submitted form and create the job.
 
         On success ``saved_job`` is set; otherwise the page holds the submitted values
         and the messages, ready to be shown again.
         """
         values = {key: value for key, value in form.items() if key != "csrf_token"}
-        if job_id is not None:
-            invalid = self.invalid_name_message(job_id)
-            if invalid:
-                return JobFormPage(job_id=job_id, values=values, messages=[invalid], error=True)
-            values["name"] = job_id  # the name of an existing job cannot change
+        validated = build_job_payload(raw_from_form(values), warn_dropped=False)
+        if not validated.ok:
+            return self._form_again(
+                values,
+                None,
+                [(text, "danger") for text in validated.errors],
+            )
+
+        name = validated.name
+        result = self._run_action(
+            action=f"create job '{name}'",
+            call=lambda: self.toolforge.create_job(validated.payload),
+            success_text=f"Job '{name}' created.",
+        )
+        if not result.ok:
+            return self._form_again(
+                values,
+                None,
+                result.messages,
+            )
+
+        return JobFormPage(
+            values=values,
+            messages=result.messages,
+            saved_job=name,
+        )
+
+    def submit_edit_job_form(self, form: Mapping[str, str], job_id: str) -> JobFormPage:
+        """Validate the submitted form and update the job.
+
+        On success ``saved_job`` is set; otherwise the page holds the submitted values
+        and the messages, ready to be shown again.
+        """
+        values = {key: value for key, value in form.items() if key != "csrf_token"}
+        invalid = self.invalid_name_message(job_id)
+
+        if invalid:
+            return JobFormPage(job_id=job_id, values=values, messages=[invalid], error=True)
+        values["name"] = job_id  # the name of an existing job cannot change
 
         validated = build_job_payload(raw_from_form(values), warn_dropped=False)
         if not validated.ok:
@@ -383,18 +428,12 @@ class JobsPageService(JobsPageServiceHelpers):
             )
 
         name = validated.name
-        if job_id is None:
-            result = self._run_action(
-                action=f"create job '{name}'",
-                call=lambda: self.toolforge.create_job(validated.payload),
-                success_text=f"Job '{name}' created.",
-            )
-        else:
-            result = self._run_action(
-                action=f"update job '{name}'",
-                call=lambda: self.toolforge.update_job(validated.payload),
-                success_text=f"Job '{name}' saved.",
-            )
+
+        result = self._run_action(
+            action=f"update job '{name}'",
+            call=lambda: self.toolforge.update_job(validated.payload),
+            success_text=f"Job '{name}' saved.",
+        )
 
         if not result.ok:
             return self._form_again(

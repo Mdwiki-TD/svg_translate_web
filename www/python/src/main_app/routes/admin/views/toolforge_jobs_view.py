@@ -103,31 +103,12 @@ class JobLogsFileView(BaseJobsView):
         )
 
 
-class CreateJobView(BaseJobsView):
-    """Form to create a job (``/new``)."""
-
-    template = "admins/toolforge_jobs/job_form_create.html"
-
-    def get(self) -> str:
-        page = self.service.build_form_page()
-        self._flash_all(page.messages)
-        return render_template(self.template, page=page)
-
-    def post(self) -> str | Response:
-        page = self.service.submit_job_form(request.form)
-        self._flash_all(page.messages)
-        if page.saved_job:
-            return redirect(url_for(".job_detail", job_id=page.saved_job))
-
-        return render_template(self.template, page=page)
-
-
 class EditJobView(BaseJobsView):
     """Form to edit an existing one (``/<job_id>/edit``)."""
 
     template = "admins/toolforge_jobs/job_form_edit.html"
 
-    def get(self, job_id: str | None = None) -> str:
+    def get(self, job_id: str) -> str:
         page = self.service.build_form_page(job_id)
         self._flash_all(page.messages)
         return render_template(
@@ -135,8 +116,8 @@ class EditJobView(BaseJobsView):
             page=page,
         )
 
-    def post(self, job_id: str | None = None) -> str | Response:
-        page = self.service.submit_job_form(request.form, job_id)
+    def post(self, job_id: str) -> str | Response:
+        page = self.service.submit_edit_job_form(request.form, job_id)
         self._flash_all(page.messages)
         if page.saved_job:
             return redirect(url_for(".job_detail", job_id=page.saved_job))
@@ -144,6 +125,25 @@ class EditJobView(BaseJobsView):
             self.template,
             page=page,
         )
+
+
+class CreateJobView(BaseJobsView):
+    """Form to create a job (``/new``)."""
+
+    template = "admins/toolforge_jobs/job_form_create.html"
+
+    def get(self) -> str:
+        page = self.service.build_create_job_page()
+        self._flash_all(page.messages)
+        return render_template(self.template, page=page)
+
+    def post(self) -> str | Response:
+        page = self.service.submit_new_job_form(request.form)
+        self._flash_all(page.messages)
+        if page.saved_job:
+            return redirect(url_for(".job_detail", job_id=page.saved_job))
+
+        return render_template(self.template, page=page)
 
 
 class CreateJobView1(BaseJobsView):
@@ -156,23 +156,12 @@ class CreateJobView1(BaseJobsView):
         self._flash_all(page.messages)
         return render_template(self.template, page=page)
 
-    def post(self) -> Response | str:
-        page = self.service.build_create_job_page()
+    def post(self) -> str | Response:
+        page = self.service.submit_new_job_form(request.form)
         self._flash_all(page.messages)
-        if page.error:
-            return render_template(self.template, page=page)
+        if page.saved_job:
+            return redirect(url_for(".job_detail", job_id=page.saved_job))
 
-        data, error = CreateJobService.build_payload(request.form, page.images)
-        if error:
-            flash(error, "danger")
-            return render_template(self.template, page=page)
-
-        result = self.service.create_job(data or {})
-        self._flash_all(result.messages)
-        if result.ok:
-            if result.redirect_job_id:
-                return redirect(url_for(".job_detail", job_id=result.redirect_job_id))
-            return redirect(url_for(".jobs"))
         return render_template(self.template, page=page)
 
 

@@ -11,9 +11,7 @@
 {% from "admins/toolforge_jobs/_job_actions.html" import csrf_field %}
 
 {% block admin_contents %}
-{% set v = page.values %}
 {% set all_types = "one-off scheduled continuous webservice" %}
-{% set logged_types = "one-off scheduled continuous" %}
 
 <div class="container-fluid py-3" style="max-width: 920px;">
   <p class="mb-2">
@@ -30,50 +28,55 @@
         <label class="form-label" for="f-job_type">Type</label>
         <select class="form-select" id="f-job_type" name="job_type">
           {% for option in ["one-off", "scheduled", "continuous", "webservice"] %}
-          <option value="{{ option }}" {% if option == v.get('job_type', 'one-off') %}selected{% endif %}>{{ option }}
+          <option value="{{ option }}" {% if option == page.values.get('job_type', 'one-off') %}selected{% endif %}>
+            {{ option }}
           </option>
           {% endfor %}
         </select>
         <div class="form-text" id="type-help"></div>
       </div>
 
-      {{ text_field("name", "Name", v, required_types="one-off scheduled continuous",
+      {{ text_field("name", "Name", page.values, required_types="one-off scheduled continuous",
           placeholder="my-job", help="Lowercase letters, digits, '-' and '.' (max 52). Webservice: optional.") }}
 
       <div class="col-md-6">
         <label class="form-label" for="f-imagename">Image</label>
-        <input type="text" class="form-control" id="f-imagename" name="imagename" value="{{ v.get('imagename', '') }}"
-          list="images-list" placeholder="python3.13" data-required-types="{{ all_types }}">
-        <datalist id="images-list">
-          {% for image in page.images %}<option value="{{ image }}">{% endfor %}
-        </datalist>
+        <select class="form-select" id="imagename" name="imagename" required>
+          <option value="">Select an image</option>
+          {% for image in page.images %}
+          <option value="{{ image.shortname }}"
+            {% if image.shortname == page.values.get('imagename', '') %}selected{% endif %}>
+            {{ image.shortname }}{% if image.image %} — {{ image.image }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
         <div class="form-text">Short name of a Toolforge image{% if page.images %} ({{ page.images | length }}
           available){% endif %}.</div>
       </div>
 
-      {{ text_field("cmd", "Command", v, required_types="one-off scheduled continuous",
+      {{ text_field("cmd", "Command", page.values, required_types="one-off scheduled continuous",
           cols=12, placeholder="python3 ~/www/python/src/script.py",
           help="Webservice: optional (the default start command of the image is used).") }}
 
-      {{ text_field("schedule", "Schedule (cron)", v, types="scheduled", required_types="scheduled",
+      {{ text_field("schedule", "Schedule (cron)", page.values, types="scheduled", required_types="scheduled",
           placeholder="0 3 * * *", help="Cron expression or @hourly, @daily, @weekly...") }}
-      {{ text_field("timeout", "Timeout (seconds)", v, types="scheduled", type="number", extra='min="0"') }}
-      {{ text_field("retry", "Retries", v, types="one-off scheduled", type="number",
+      {{ text_field("timeout", "Timeout (seconds)", page.values, types="scheduled", type="number", extra='min="0"') }}
+      {{ text_field("retry", "Retries", page.values, types="one-off scheduled", type="number",
           placeholder="0", extra='min="0" max="5"', help="0 to 5.") }}
 
-      {{ text_field("replicas", "Replicas", v, types="continuous webservice", type="number", extra='min="1"') }}
-      {{ text_field("port", "Port", v, types="continuous webservice", type="number",
+      {{ text_field("replicas", "Replicas", page.values, types="continuous webservice", type="number", extra='min="1"') }}
+      {{ text_field("port", "Port", page.values, types="continuous webservice", type="number",
           extra='min="1" max="65535"', help="Webservice default: 8000.") }}
-      {{ select_field("port_protocol", "Port protocol", ["tcp", "udp"], v.get("port_protocol", "tcp"), types="continuous") }}
-      {{ text_field("publish", "Publish", v, types="continuous") }}
+      {{ select_field("port_protocol", "Port protocol", ["tcp", "udp"], page.values.get("port_protocol", "tcp"), types="continuous") }}
+      {{ text_field("publish", "Publish", page.values, types="continuous") }}
 
       {{ select_field("health_check_type", "Health check", ["none", "script", "http"],
-          v.get("health_check_type", "none"), types="continuous webservice") }}
-      {{ text_field("health_check_value", "Health check script or path", v, types="continuous webservice",
+          page.values.get("health_check_type", "none"), types="continuous webservice") }}
+      {{ text_field("health_check_value", "Health check script or path", page.values, types="continuous webservice",
           placeholder="./check.sh or /health") }}
     </div>
 
-    {{ resource_and_log_fields(v, logged_types) }}
+    {{ resource_and_log_fields(page.values) }}
 
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary">Create job</button>
