@@ -24,8 +24,7 @@ from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobList
 from .toolforge_jobs_forms import (
     JOB_NAME_MAX_LENGTH,
     ValidatedJob,
-    invalid_name_message,
-    jobs_to_yaml,
+    invalid_name_message_1,
     parse_jobs_yaml,
     raw_from_form,
 )
@@ -211,7 +210,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def build_job_page(self, job_id: str) -> JobDetailPage:
         """Fetch one job and build the page data, never raising."""
-        invalid = invalid_name_message(job_id)
+        invalid = invalid_name_message_1(job_id)
         if invalid:
             return JobDetailPage(job_id=job_id, messages=[invalid], error=True)
 
@@ -236,7 +235,7 @@ class JobsPageService(JobsPageServiceHelpers):
     def build_logs_page(self, job_id: str, lines: int = DEFAULT_LOG_LINES) -> JobLogsPage:
         """Fetch the logs (plain text) of one job and keep the last ``lines`` lines, never raising."""
         lines = min(max(lines, 1), MAX_LOG_LINES)
-        invalid = invalid_name_message(job_id)
+        invalid = invalid_name_message_1(job_id)
         if invalid:
             return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
 
@@ -290,7 +289,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def restart_job(self, job_id: str) -> JobActionResult:
         """Restart one job (a cronjob runs right now)."""
-        invalid = invalid_name_message(job_id)
+        invalid = invalid_name_message_1(job_id)
         if invalid:
             return JobActionResult(messages=[invalid], ok=False)
 
@@ -304,7 +303,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def delete_job(self, job_id: str) -> JobActionResult:
         """Delete one job."""
-        invalid = invalid_name_message(job_id)
+        invalid = invalid_name_message_1(job_id)
         if invalid:
             return JobActionResult(messages=[invalid], ok=False)
 
@@ -339,7 +338,7 @@ class JobsPageService(JobsPageServiceHelpers):
         """Build prefilled from with an existing job."""
         images, messages = self._list_images()
 
-        invalid = invalid_name_message(job_id) if job_id else None
+        invalid = invalid_name_message_1(job_id) if job_id else None
         job = None
 
         if not invalid and job_id:
@@ -397,7 +396,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
         ``saved_job`` is set on success.
         """
-        invalid = invalid_name_message(job_id)
+        invalid = invalid_name_message_1(job_id)
         if invalid:
             return JobActionResult(messages=[invalid], ok=False)
         if validated.name != job_id:  # the name of an existing job cannot change
@@ -525,14 +524,6 @@ class JobsPageService(JobsPageServiceHelpers):
             page.messages.append(("All the jobs of the file were applied.", "success"))
         return page
 
-    def export_yaml(self) -> tuple[str, list[Message]]:
-        """Return the current jobs as ``jobs.yaml`` text, or ``("", messages)`` on failure."""
-        try:
-            jobs = self.toolforge.list_jobs().jobs or []
-        except _API_ERRORS as exc:
-            return "", self._failure_messages("export Toolforge jobs", exc)
-        return jobs_to_yaml(jobs), []
-
     @staticmethod
     def _body_of(response: requests.Response) -> Any:
         """Return the JSON body of a response, or {} when it has none."""
@@ -571,7 +562,7 @@ class JobsPageService(JobsPageServiceHelpers):
                 error=True,
                 messages=[(f"Unknown log file: {filelog[:20]!r}", "danger")],
             )
-        invalid = invalid_name_message(job_id)
+        invalid = invalid_name_message_1(job_id)
         if invalid:
             return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
 

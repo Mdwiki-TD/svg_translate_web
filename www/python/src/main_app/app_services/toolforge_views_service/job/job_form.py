@@ -27,8 +27,8 @@ from markupsafe import Markup
 from wtforms import BooleanField, SelectField, StringField
 from wtforms.widgets import NumberInput
 
+from ..toolforge_jobs_forms import raw_from_form
 from .job_form_render import render_form
-from .toolforge_jobs_forms import raw_from_form
 from .validated_job import (  # adjust the import paths to your package
     COMMON_FIELDS,
     EMAIL_OPTIONS,

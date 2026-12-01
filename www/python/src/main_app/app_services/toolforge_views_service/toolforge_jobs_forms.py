@@ -5,7 +5,6 @@ the same rules (taken from the OpenAPI spec, ``jobsNew*Job`` schemas):
 
 - ``ValidatedJob.build_payload``: raw values (HTML form or YAML entry) -> validated request body.
 - ``parse_jobs_yaml``: text of a ``jobs.yaml`` file -> one ValidatedJob per entry.
-- ``jobs_to_yaml``: defined jobs -> text of a ``jobs.yaml`` file (inverse of the above).
 
 The YAML format is the one of the ``toolforge jobs load`` command (``command``, ``image``,
 ``continuous: true``, ``filelog-stdout``...). The API names (``cmd``, ``imagename``,
@@ -23,7 +22,7 @@ from typing import Any
 import yaml
 
 from ...api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
-from .validated_job import ValidatedJob, is_truthy
+from .job.validated_job import ValidatedJob, is_truthy
 
 logger = logging.getLogger(__name__)
 # Job name rules from the OpenAPI spec.
@@ -237,48 +236,7 @@ _EXPORT_OPTIONAL = (
 )
 
 
-def job_to_yaml_entry(job: ToolForgeJob) -> dict[str, Any]:
-    """One entry of ``jobs.yaml`` in the format of ``toolforge jobs load``."""
-    entry: dict[str, Any] = {
-        "name": job.name,
-        "image": job.imagename or job.image,
-        "command": job.cmd,
-    }
-    if job.job_type == "scheduled":
-        entry["schedule"] = job.schedule
-    elif job.job_type == "continuous":
-        entry["continuous"] = True
-
-    for yaml_key, attr in _EXPORT_OPTIONAL:
-        value = getattr(job, attr, None)
-        if value is None or value == "" or _EXPORT_DEFAULTS.get(attr) == value:
-            continue
-        entry[yaml_key] = value
-
-    if job.filelog:
-        entry["filelog"] = True
-        # The API fills in default paths (<name>.out / <name>.err); keep only custom ones.
-        if job.filelog_stdout and not job.filelog_stdout.endswith(f"/{job.name}.out"):
-            entry["filelog-stdout"] = job.filelog_stdout
-        if job.filelog_stderr and not job.filelog_stderr.endswith(f"/{job.name}.err"):
-            entry["filelog-stderr"] = job.filelog_stderr
-
-    check = job.health_check
-    if check and check.type == "script" and check.script:
-        entry["health-check-script"] = check.script
-    elif check and check.type == "http" and check.path:
-        entry["health_check"] = {"type": "http", "path": check.path}
-    return entry
-
-
-def jobs_to_yaml(jobs: list[ToolForgeJob]) -> str:
-    """Text of a ``jobs.yaml`` file. Webservice jobs are skipped (managed with ``webservice``)."""
-    entries = [job_to_yaml_entry(job) for job in jobs if job.job_type != "webservice"]
-    header = "# Toolforge jobs, exported from the admin panel.\n# Load them back with the 'Load YAML' page.\n"
-    return header + yaml.safe_dump(entries, sort_keys=False, allow_unicode=True, default_flow_style=False)
-
-
-def invalid_name_message(job_id: str) -> tuple[str, str] | None:
+def invalid_name_message_1(job_id: str) -> tuple[str, str] | None:
     """Return an error message when ``job_id`` cannot be a job name, else None."""
     if len(job_id) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(job_id):
         return None
@@ -286,7 +244,7 @@ def invalid_name_message(job_id: str) -> tuple[str, str] | None:
 
 
 __all__ = [
-    "invalid_name_message",
+    "invalid_name_message_1",
     "ALL_FIELDS",
     "JOB_NAME_MAX_LENGTH",
     "JOB_NAME_PATTERN",
@@ -296,8 +254,6 @@ __all__ = [
     "ValidatedJob",
     "YamlParseResult",
     "job_to_form_values",
-    "job_to_yaml_entry",
-    "jobs_to_yaml",
     "parse_jobs_yaml",
     "raw_from_form",
 ]

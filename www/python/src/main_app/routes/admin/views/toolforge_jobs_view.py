@@ -19,7 +19,7 @@ from ....app_services.toolforge_views_service import (
     JobsPage,
     JobsPageService,
 )
-from ....app_services.toolforge_views_service.job_form import JobForm
+from ....app_services.toolforge_views_service.job.job_form import JobForm
 from ....app_services.toolforge_views_service.toolforge_jobs_forms import MAX_YAML_BYTES
 from ....app_services.toolforge_views_service.toolforge_jobs_mapping import JobsLoadPage
 from ....decorators import admin_required
@@ -188,22 +188,6 @@ class JobsLoadView(BaseJobsView):
                 return None
         return request.form.get("text", "")
 
-
-class JobsExportView(BaseJobsView):
-    """Download the current jobs as a ``jobs.yaml`` file."""
-
-    def get(self) -> Response:
-        text, messages = self.service.export_yaml()
-        if not text:
-            self._flash_all(messages)
-            return redirect(url_for(".jobs"))
-        return Response(
-            text,
-            mimetype="text/yaml",
-            headers={"Content-Disposition": "attachment; filename=jobs.yaml"},
-        )
-
-
 class ImagesView(BaseJobsView):
     """Show container images available to Toolforge jobs."""
 
@@ -272,7 +256,6 @@ class ToolforgeJobsView:
         bp.add_url_rule("/new", view_func=CreateJobView.as_view("job_create", *view_args))
 
         bp.add_url_rule("/load", view_func=JobsLoadView.as_view("jobs_load", *view_args))
-        bp.add_url_rule("/export", view_func=JobsExportView.as_view("jobs_export", *view_args))
 
         bp.add_url_rule("/images", view_func=ImagesView.as_view("images", *view_args))
         bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas", *view_args))

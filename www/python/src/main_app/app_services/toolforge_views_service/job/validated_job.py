@@ -396,7 +396,6 @@ __all__ = [
     "SUPPORTED_PUBLISH_PATH",
     "TYPE_FIELDS",
     "ValidatedJob",
-    "invalid_name_message",
     "is_blank",
     "is_truthy",
 ]

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .job.validated_job import ValidatedJob
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
@@ -15,7 +16,6 @@ from .toolforge_mapping import (
     Message,
     QuotasPage,
 )
-from .validated_job import ValidatedJob
 
 __all__ = [
     "ValidatedJob",
