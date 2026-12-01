@@ -4,16 +4,50 @@
 
 {% block admin_contents %}
 <div class="container-fluid py-3" style="max-width: 920px;">
-  <p class="mb-2">
-    <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
-    {% if form.editing %}&middot; <a href="{{ url_for('.job_detail', job_id=page.job_id) }}">Job details</a>{% endif %}
-  </p>
-  <h2 class="mb-3">
-    {% if form.editing %}Edit job <code>{{ page.job_id }}</code>{% else %}Create Toolforge job{% endif %}
-  </h2>
+    <p class="mb-2">
+        <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
+        {% if form.editing %}&middot; <a href="{{ url_for('.job_detail', job_id=page.job_id) }}">Job
+            details</a>{% endif %}
+    </p>
+    <h2 class="mb-3">
+        {% if form.editing %}Edit job <code>{{ page.job_id }}</code>{% else %}Create Toolforge job{% endif %}
+    </h2>
 
-  {% if not page.error %}
-  {{ form.render(cancel_url=url_for('.jobs')) }}
-  {% endif %}
+    {% if not page.error %}
+    {{ form.render(cancel_url=url_for('.jobs')) }}
+    {% endif %}
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    (function () {
+        // Show the field groups of the selected job type; disable the others so they are not submitted.
+        // (When editing, the type select is disabled but still holds the job's type.)
+        const typeEl = document.getElementById("job_type");
+        const groups = document.querySelectorAll("[data-types]");
+        const hints = {
+            "one-off": "Runs once, now.",
+            "scheduled": "Runs on a cron schedule.",
+            "continuous": "Always running; restarted if it stops.",
+            "webservice": "Web server of the tool; the name defaults to \"webservice\"."
+        };
+
+        function update() {
+            const type = typeEl.value;
+            groups.forEach(function (group) {
+                const show = group.dataset.types.split(" ").includes(type);
+                group.hidden = !show;
+                group.querySelectorAll("input, select, textarea").forEach(function (el) { el.disabled = !show; });
+            });
+            document.querySelectorAll("[data-required-types]").forEach(function (el) {
+                el.required = !el.disabled && el.dataset.requiredTypes.split(" ").includes(type);
+            });
+            const hint = document.getElementById("type-help");
+            if (hint) hint.textContent = hints[type] || "";
+        }
+
+        typeEl.addEventListener("change", update);
+        update();
+    })();
+</script>
 {% endblock %}

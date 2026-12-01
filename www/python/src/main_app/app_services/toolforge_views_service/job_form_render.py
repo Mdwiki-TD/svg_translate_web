@@ -31,42 +31,6 @@ _MAIN_FIELDS = (
 _RESOURCE_FIELDS = (("cpu", 3), ("memory", 3), ("emails", 3), ("mount", 3))
 _LOG_FIELDS = (("filelog_stdout", 6), ("filelog_stderr", 6))
 
-_SCRIPT = Markup(
-    """
-<script>
-(function () {
-  // Show the field groups of the selected job type; disable the others so they are not submitted.
-  // (When editing, the type select is disabled but still holds the job's type.)
-  const typeEl = document.getElementById("job_type");
-  const groups = document.querySelectorAll("[data-types]");
-  const hints = {
-    "one-off": "Runs once, now.",
-    "scheduled": "Runs on a cron schedule.",
-    "continuous": "Always running; restarted if it stops.",
-    "webservice": "Web server of the tool; the name defaults to \\"webservice\\"."
-  };
-
-  function update() {
-    const type = typeEl.value;
-    groups.forEach(function (group) {
-      const show = group.dataset.types.split(" ").includes(type);
-      group.hidden = !show;
-      group.querySelectorAll("input, select, textarea").forEach(function (el) { el.disabled = !show; });
-    });
-    document.querySelectorAll("[data-required-types]").forEach(function (el) {
-      el.required = !el.disabled && el.dataset.requiredTypes.split(" ").includes(type);
-    });
-    const hint = document.getElementById("type-help");
-    if (hint) hint.textContent = hints[type] || "";
-  }
-
-  typeEl.addEventListener("change", update);
-  update();
-})();
-</script>
-"""
-)
-
 
 def _join(parts: Iterable[Any]) -> Markup:
     return Markup("").join(parts)
@@ -160,7 +124,12 @@ def render_form(form: Any, cancel_url: str = "#", submit_label: str = "", form_i
             buttons,
         ]
     )
-    return _join([_el("form", body, method="post", id=form_id), _SCRIPT])
+    return _el(
+        "form",
+        body,
+        method="post",
+        id=form_id,
+    )
 
 
 __all__ = [
