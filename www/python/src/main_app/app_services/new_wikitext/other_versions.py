@@ -198,6 +198,25 @@ class OtherVersionsUpdater:
         )
 
 
+
+    def set_svg_lang_dl(self, text: str) -> str:
+        """Replace the Svg lang template with the default-language parameter only."""
+
+        def replace_template(current: str) -> str:
+            parsed = wtp.parse(current)
+            template = self.editor.find(parsed, SVG_LANG_TEMPLATE)
+            replacement = "{{Svg lang|dl=en}}"
+
+            if template is None:
+                return f"{current}\n{replacement}" if current else replacement
+
+            if template.string == replacement:
+                return current
+
+            return current.replace(template.string, replacement, 1)
+
+        return self._update(text, replace_template)
+
 __all__ = [
     "OtherVersionsUpdater",
 ]
