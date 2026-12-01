@@ -15,11 +15,11 @@ from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
     DEFAULT_LOG_LINES,
-    ValidatedJob,
     JobDetailPage,
     JobsPage,
     JobsPageService,
 )
+from ....app_services.toolforge_views_service.job_form import JobForm
 from ....app_services.toolforge_views_service.toolforge_jobs_forms import MAX_YAML_BYTES
 from ....app_services.toolforge_views_service.toolforge_jobs_mapping import JobsLoadPage
 from ....decorators import admin_required
@@ -46,6 +46,54 @@ class BaseJobsView(MethodView):
         for text, category in messages:
             flash(text, category)
 
+
+class JobFormView(BaseJobsView):
+    """Shared by the create and edit pages: one WTForms form, one template."""
+
+    template = "admins/toolforge_jobs/job_form.html"
+
+    def _respond(self, page, save) -> Response | str:
+        self._flash_all(page.messages)
+        form = JobForm(images=page.images, values=page.values, editing=page.editing)
+
+        if request.method == "POST" and not page.error and form.validate_on_submit():
+            result = save(form.validated)  # already validated by the form: only calls the API
+            self._flash_all(result.messages)
+            if result.saved_job:
+                return redirect(url_for(".job_detail", job_id=result.saved_job))
+
+        return render_template(self.template, page=page, form=form)
+
+
+class EditJobView(JobFormView):
+    """Form to edit an existing one (``/<job_id>/edit``)."""
+
+    def get(self, job_id: str) -> str | Response:
+        return self._respond(
+            self.service.build_form_page(job_id),
+            save=None,
+        )
+
+    def post(self, job_id: str) -> str | Response:
+        page = self.service.build_form_page(job_id)
+        return self._respond(
+            page,
+            save=lambda validated: self.service.save_edited_job(job_id, validated),
+        )
+
+
+class CreateJobView(JobFormView):
+    """Form to create a job (``/new``)."""
+
+    def get(self) -> str | Response:
+        return self._respond(self.service.build_create_job_page(), save=None)
+
+    def post(self) -> str | Response:
+        page = self.service.build_create_job_page()
+        return self._respond(
+            page,
+            save=self.service.save_new_job,
+        )
 
 class JobsView(BaseJobsView):
     """View to list the Toolforge jobs and their current status."""
@@ -101,87 +149,6 @@ class JobLogsFileView(BaseJobsView):
             "admins/toolforge_jobs/job_logs.html",
             **page.to_context(),
         )
-
-
-class EditJobView(BaseJobsView):
-    """Form to edit an existing one (``/<job_id>/edit``)."""
-
-    template = "admins/toolforge_jobs/job_form_edit.html"
-
-    def get(self, job_id: str) -> str:
-        page = self.service.build_form_page(job_id)
-        self._flash_all(page.messages)
-        return render_template(
-            self.template,
-            page=page,
-        )
-
-    def post(self, job_id: str) -> str | Response:
-        page = self.service.submit_edit_job_form(request.form, job_id)
-        self._flash_all(page.messages)
-        if page.saved_job:
-            return redirect(url_for(".job_detail", job_id=page.saved_job))
-        return render_template(
-            self.template,
-            page=page,
-        )
-
-
-class CreateJobView(BaseJobsView):
-    """Form to create a job (``/new``)."""
-
-    template = "admins/toolforge_jobs/job_form_create.html"
-
-    def get(self) -> str:
-        page = self.service.build_create_job_page()
-        self._flash_all(page.messages)
-        return render_template(self.template, page=page)
-
-    def post(self) -> str | Response:
-        page = self.service.submit_new_job_form(request.form)
-        self._flash_all(page.messages)
-        if page.saved_job:
-            return redirect(url_for(".job_detail", job_id=page.saved_job))
-
-        return render_template(self.template, page=page)
-
-
-class CreateJobView1(BaseJobsView):
-    """Render and submit a new Toolforge job."""
-
-    template = "admins/toolforge_jobs/create_job.html"
-
-    def get(self) -> str:
-        page = self.service.build_create_job_page()
-        self._flash_all(page.messages)
-        return render_template(self.template, page=page)
-
-    def post(self) -> str | Response:
-        page = self.service.submit_new_job_form(request.form)
-        self._flash_all(page.messages)
-        if page.saved_job:
-            return redirect(url_for(".job_detail", job_id=page.saved_job))
-
-        return render_template(self.template, page=page)
-
-    def _post(self) -> Response | str:
-        page = self.service.build_create_job_page()
-        self._flash_all(page.messages)
-        if page.error:
-            return render_template(self.template, page=page)
-
-        payload = ValidatedJob.build_payload(request.form, page.images)
-        if payload.errors:
-            self._flash_all([(err, "danger") for err in payload.errors])
-            return render_template(self.template, page=page)
-
-        result = self.service.create_job(payload.payload or {})
-        self._flash_all(result.messages)
-        if result.ok:
-            if result.saved_job:
-                return redirect(url_for(".job_detail", job_id=result.saved_job))
-
-        return render_template(self.template, page=page)
 
 
 class JobsLoadView(BaseJobsView):
@@ -301,7 +268,6 @@ class ToolforgeJobsView:
         bp.add_url_rule("/job/<job_id>/restart", view_func=JobRestartView.as_view("job_restart", *view_args))
         bp.add_url_rule("/job/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete", *view_args))
 
-        bp.add_url_rule("/new_job", view_func=CreateJobView1.as_view("job_create_n", *view_args))
         bp.add_url_rule("/new", view_func=CreateJobView.as_view("job_create", *view_args))
 
         bp.add_url_rule("/load", view_func=JobsLoadView.as_view("jobs_load", *view_args))

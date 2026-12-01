@@ -12,8 +12,9 @@ Edit (``page`` is the ``JobFormPage`` built by ``JobFormPage.form_page``)::
 
     form = JobForm(images=page.images, values=page.values, editing=True)
 
-Then ``form.validate_on_submit()``; save with ``form.payload``, or pass ``form.submitted`` to a
-service that expects ``request.form``. In the template: ``{{ form.render(cancel_url=...) }}``.
+Then ``form.validate_on_submit()``; the checked definition is ``form.validated`` (a
+``ValidatedJob``, request body in ``form.payload``). In the template:
+``{{ form.render(cancel_url=...) }}``.
 """
 
 from __future__ import annotations
@@ -85,7 +86,9 @@ class JobForm(FlaskForm):
         render_kw={"placeholder": "0 3 * * *"},
     )
     timeout = StringField("Timeout (seconds)", widget=NumberInput(min=0))
-    retry = StringField("Retries", widget=NumberInput(min=0, max=5), description="0 to 5.", render_kw={"placeholder": "0"})
+    retry = StringField(
+        "Retries", widget=NumberInput(min=0, max=5), description="0 to 5.", render_kw={"placeholder": "0"}
+    )
 
     replicas = StringField("Replicas", widget=NumberInput(min=1))
     port = StringField("Port", widget=NumberInput(min=1, max=65535), description="Webservice default: 8000.")
@@ -191,7 +194,13 @@ class JobForm(FlaskForm):
         return self.result.ok
 
     @property
+    def validated(self) -> ValidatedJob:
+        """The checked definition; only available after a successful ``validate_on_submit()``."""
+        if self.result is None or not self.result.ok:
+            raise ValueError("the form has not been validated successfully")
+        return self.result
+
+    @property
     def payload(self) -> dict[str, Any]:
         """Request body of create/update job; only meaningful after a successful validation."""
         return self.result.payload if self.result else {}
-        

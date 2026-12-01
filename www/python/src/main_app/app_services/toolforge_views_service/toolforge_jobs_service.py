@@ -357,10 +357,9 @@ class JobsPageService(JobsPageServiceHelpers):
         return page
 
     def submit_new_job_form(self, form: Mapping[str, str]) -> JobFormPage:
-        """Validate the submitted form and create the job.
+        """Validate a raw submitted form (the legacy ``/new_job`` page) and create the job.
 
-        On success ``saved_job`` is set; otherwise the page holds the submitted values
-        and the messages, ready to be shown again.
+        The Flask-WTF pages validate in ``JobForm`` and call ``save_new_job`` directly.
         """
         values = {key: value for key, value in form.items() if key != "csrf_token"}
         validated = ValidatedJob.build_payload(raw_from_form(values), warn_dropped=False)
@@ -371,62 +370,46 @@ class JobsPageService(JobsPageServiceHelpers):
                 [(text, "danger") for text in validated.errors],
             )
 
+        result = self.save_new_job(validated)
+        if not result.ok:
+            return self._form_again(values, None, result.messages)
+
+        return JobFormPage(values=values, messages=result.messages, saved_job=result.saved_job)
+
+    def save_new_job(self, validated: ValidatedJob) -> JobActionResult:
+        """Create a job from a definition that already went through ``ValidatedJob.build_payload``.
+
+        ``saved_job`` is set on success.
+        """
         name = validated.name
         result = self._run_action(
             action=f"create job '{name}'",
             call=lambda: self.toolforge.create_job(validated.payload),
             success_text=f"Job '{name}' created.",
         )
-        if not result.ok:
-            return self._form_again(
-                values,
-                None,
-                result.messages,
-            )
+        if result.ok:
+            result.saved_job = name
+        return result
 
-        return JobFormPage(
-            values=values,
-            messages=result.messages,
-            saved_job=name,
-        )
+    def save_edited_job(self, job_id: str, validated: ValidatedJob) -> JobActionResult:
+        """Update ``job_id`` from a definition that already went through ``ValidatedJob.build_payload``.
 
-    def submit_edit_job_form(self, form: Mapping[str, str], job_id: str) -> JobFormPage:
-        """Validate the submitted form and update the job.
-
-        On success ``saved_job`` is set; otherwise the page holds the submitted values
-        and the messages, ready to be shown again.
+        ``saved_job`` is set on success.
         """
-        values = {key: value for key, value in form.items() if key != "csrf_token"}
         invalid = invalid_name_message(job_id)
-
         if invalid:
-            return JobFormPage(job_id=job_id, values=values, messages=[invalid], error=True)
-        values["name"] = job_id  # the name of an existing job cannot change
-
-        validated = ValidatedJob.build_payload(raw_from_form(values), warn_dropped=False)
-        if not validated.ok:
-            return self._form_again(
-                values,
-                job_id,
-                [(text, "danger") for text in validated.errors],
-            )
-
-        name = validated.name
+            return JobActionResult(messages=[invalid], ok=False)
+        if validated.name != job_id:  # the name of an existing job cannot change
+            return JobActionResult(messages=[("The name of an existing job cannot change.", "danger")], ok=False)
 
         result = self._run_action(
-            action=f"update job '{name}'",
+            action=f"update job '{job_id}'",
             call=lambda: self.toolforge.update_job(validated.payload),
-            success_text=f"Job '{name}' saved.",
+            success_text=f"Job '{job_id}' saved.",
         )
-
-        if not result.ok:
-            return self._form_again(
-                values,
-                job_id,
-                result.messages,
-            )
-
-        return JobFormPage(job_id=job_id, values=values, messages=result.messages, saved_job=name)
+        if result.ok:
+            result.saved_job = job_id
+        return result
 
     def _form_again(
         self,
