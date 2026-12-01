@@ -140,9 +140,6 @@ class ToolforgeApiService:
             "Accept": "application/json",
         }
 
-        if not self.internal:
-            headers["Authorization"] = f"Bearer {self.token}"
-
         # Relies on HttpClient exposing get/post/put/patch/delete.
         url = self.build_url(path, params)
 
