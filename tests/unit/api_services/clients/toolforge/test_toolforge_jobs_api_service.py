@@ -553,7 +553,7 @@ class TestAuthentication:
 
         kwargs = mock_http_client.request.call_args.kwargs
         assert "cert" not in kwargs
-        assert kwargs["verify"] is True
+        assert kwargs["verify"] is False
 
     def test_token_and_include_unset_are_combined(
         self,

@@ -10,6 +10,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from ..db_base import Model, db
 from .base import TimestampMixin
 
+logger = logging.getLogger(__name__)
+
 
 def coerce_bytes(value: Any) -> bytes:
     if isinstance(value, bytes):
@@ -19,9 +21,6 @@ def coerce_bytes(value: Any) -> bytes:
     if isinstance(value, memoryview):
         return value.tobytes()
     raise TypeError("Expected bytes-compatible value for encrypted token")
-
-
-logger = logging.getLogger(__name__)
 
 
 class UserRecord(Model):

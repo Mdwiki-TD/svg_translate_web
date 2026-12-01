@@ -39,3 +39,4 @@ www/python/src/templates/inject/example.json
 url_maps.txt
 *.7z
 _works_files/all.md
+www/python/src/templates/admins/toolforge_jobs/job_form_all.html

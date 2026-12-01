@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
@@ -20,13 +19,20 @@ import requests
 from dacite import DaciteError
 
 from ...api_services.clients import ToolforgeJobsService
-from ...api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
+from ...api_services.clients.toolforge.toolforge_api_types import Image
+from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse, ToolforgeApiError
+from .job.validated_job import (
+    JOB_NAME_MAX_LENGTH,
+    ValidatedJob,
+    invalid_name_message,
+)
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
-    CreateJobPage,
+    STATUS_RANK,
     JobActionResult,
     JobDetailPage,
+    JobFormPage,
     JobLogsPage,
     JobsPage,
 )
@@ -48,11 +54,6 @@ _LEVEL_TO_CATEGORY = {
     "warning": "warning",
     "error": "danger",
 }
-
-# Job name rules from the OpenAPI spec.
-JOB_NAME_PATTERN = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$")
-JOB_NAME_MAX_LENGTH = 52
-
 
 LOG_FILE_STREAMS = ("stdout", "stderr")
 ALLOWED_LOG_SUFFIXES = {".out", ".err", ".log"}
@@ -76,20 +77,7 @@ class JobsPageServiceHelpers:
         return messages
 
     @staticmethod
-    def invalid_name_message(job_id: str) -> Message | None:
-        """Return an error message when ``job_id`` cannot be a job name, else None."""
-        if len(job_id) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(job_id):
-            return None
-        return (f"Invalid job name: {job_id[:60]!r}", "danger")
-
-
-class JobsPageService(JobsPageServiceHelpers):
-    """Build the data of the jobs pages from the Toolforge API."""
-
-    def __init__(self, toolforge: ToolforgeJobsService | None = None) -> None:
-        self.toolforge = toolforge or ToolforgeJobsService()
-
-    def _message_by_code(self, action: str, code: int) -> Message:
+    def _message_by_code(action: str, code: int) -> Message:
         if code == 400:
             logger.warning("Failed to %s: bad request", action)
             return (f"Failed to {action}: bad request (400).", "danger")
@@ -105,6 +93,13 @@ class JobsPageService(JobsPageServiceHelpers):
                 "danger",
             )
         return ("", "")
+
+
+class JobsPageService(JobsPageServiceHelpers):
+    """Build the data of the jobs pages from the Toolforge API."""
+
+    def __init__(self, toolforge: ToolforgeJobsService | None = None) -> None:
+        self.toolforge = toolforge or ToolforgeJobsService()
 
     def _failure_messages(self, action: str, exc: Exception) -> list[Message]:
         """Log an API failure and return the flash messages for it."""
@@ -125,7 +120,7 @@ class JobsPageService(JobsPageServiceHelpers):
                 return messages
 
         # No traceback here: the exception text can contain the token URL.
-        reason = self.toolforge.api.redact(str(exc))
+        reason = self.toolforge.redact(str(exc))
         logger.error("Failed to %s: %s", action, reason)
         messages.insert(0, (f"Failed to {action}: {reason}", "danger"))
         return messages
@@ -134,22 +129,24 @@ class JobsPageService(JobsPageServiceHelpers):
     # Pages
     # ------------------------------------------------------------------
 
-    def build_jobs_page(self, test_page: bool = False) -> JobsPage:
+    def build_jobs_page(self) -> JobsPage:
         """Fetch the jobs and build the page data, never raising."""
         action = "load Toolforge jobs"
-        if test_page:
-            payload = self.toolforge.list_jobs_test()
-        else:
-            try:
-                payload = self.toolforge.list_jobs()
-            except _API_ERRORS as exc:
-                return JobsPage(
-                    messages=self._failure_messages(action, exc),
-                    error=True,
-                )
 
-        jobs = payload.jobs or []
-        summary = Counter(j.status_key for j in jobs)
+        try:
+            payload = self.toolforge.list_jobs()
+        except _API_ERRORS as exc:
+            return JobsPage(
+                messages=self._failure_messages(action, exc),
+                error=True,
+            )
+
+        return self.render_jobs_page(payload)
+
+    def render_jobs_page(self, payload: JobListResponse) -> JobsPage:
+        # Problems first (failed, pending...), then by name.
+        jobs = sorted(payload.jobs or [], key=lambda j: (STATUS_RANK.get(j.status_key, len(STATUS_RANK)), j.name or ""))
+        summary = Counter(j.status_key for j in jobs)  # keeps the order of the sorted jobs
 
         return JobsPage(
             jobs=jobs,
@@ -159,14 +156,12 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def build_images_page(self) -> ImagesPage:
         """Fetch the container images available for new Toolforge jobs."""
-        try:
-            payload = self.toolforge.images()
-        except _API_ERRORS as exc:
-            return ImagesPage(messages=self._failure_messages("load Toolforge images", exc), error=True)
+
+        images, messages = self._list_images()
 
         return ImagesPage(
-            images=payload.images or [],
-            messages=self._convert_messages(self._extract_messages(payload)),
+            images=images or [],
+            messages=messages,
         )
 
     def build_quotas_page(self) -> QuotasPage:
@@ -180,11 +175,6 @@ class JobsPageService(JobsPageServiceHelpers):
             quota=payload.quota,
             messages=self._convert_messages(self._extract_messages(payload)),
         )
-
-    def build_create_job_page(self) -> CreateJobPage:
-        """Fetch the images needed by the create-job form."""
-        page = self.build_images_page()
-        return CreateJobPage(images=page.images, messages=page.messages, error=page.error)
 
     def create_job(self, data: dict[str, Any]) -> JobActionResult:
         """Create a job and retain its name for the post-creation redirect."""
@@ -211,14 +201,14 @@ class JobsPageService(JobsPageServiceHelpers):
             messages=messages,
             ok=True,
             redirect_endpoint="job_detail" if job_id else "jobs",
-            redirect_job_id=str(job_id) if job_id else None,
+            saved_job=str(job_id) if job_id else None,
         )
 
     def build_job_page(self, job_id: str) -> JobDetailPage:
         """Fetch one job and build the page data, never raising."""
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobDetailPage(job_id=job_id, messages=[invalid], error=True)
+            return JobDetailPage(job_id=job_id, messages=[(invalid, "danger")], error=True)
 
         action = f"load job '{job_id}'"
         try:
@@ -241,9 +231,14 @@ class JobsPageService(JobsPageServiceHelpers):
     def build_logs_page(self, job_id: str, lines: int = DEFAULT_LOG_LINES) -> JobLogsPage:
         """Fetch the logs (plain text) of one job and keep the last ``lines`` lines, never raising."""
         lines = min(max(lines, 1), MAX_LOG_LINES)
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
+            return JobLogsPage(
+                job_id=job_id,
+                lines=lines,
+                messages=[(invalid, "danger")],
+                error=True,
+            )
 
         action = f"load logs of job '{job_id}'"
         try:
@@ -288,13 +283,16 @@ class JobsPageService(JobsPageServiceHelpers):
 
         messages.extend(messages_ready)
 
-        return JobActionResult(messages=messages, ok=success)
+        return JobActionResult(
+            messages=messages,
+            ok=success,
+        )
 
     def restart_job(self, job_id: str) -> JobActionResult:
         """Restart one job (a cronjob runs right now)."""
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobActionResult(messages=[invalid], ok=False)
+            return JobActionResult(messages=[(invalid, "danger")], ok=False)
 
         # self.toolforge.restart_job(job_id)
 
@@ -306,14 +304,106 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def delete_job(self, job_id: str) -> JobActionResult:
         """Delete one job."""
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobActionResult(messages=[invalid], ok=False)
+            return JobActionResult(messages=[(invalid, "danger")], ok=False)
 
         return self._run_action(
             action=f"delete job '{job_id}'",
             call=lambda: self.toolforge.delete_job(job_id),
             success_text=f"Job '{job_id}' deleted.",
+        )
+
+    # ------------------------------------------------------------------
+    # New / edit job form
+    # ------------------------------------------------------------------
+
+    def _list_images(self) -> tuple[list[Image], list[Message]]:
+        """Return the image short names for the form suggestions; a failure is only a warning."""
+        try:
+            payload = self.toolforge.images()
+        except _API_ERRORS as exc:
+            messages = self._failure_messages("load the image list", exc)
+            return [], [(text, "warning") for text, _ in messages]
+
+        images = payload.images or []
+        messages = self._convert_messages(self._extract_messages(payload))
+        return images, messages
+
+    def build_create_job_page(self) -> JobFormPage:
+        """Fetch the images needed by the create-job form."""
+        images, messages = self._list_images()
+        return JobFormPage(images=images, messages=messages)
+
+    def build_form_page(self, job_id: str | None = None) -> JobFormPage:
+        """Build prefilled from with an existing job."""
+        images, messages = self._list_images()
+
+        invalid = invalid_name_message(job_id) if job_id else None
+        job = None
+
+        if not invalid and job_id:
+            try:
+                job = self.toolforge.show_job(job_id).job
+            except _API_ERRORS as exc:
+                messages.extend(self._failure_messages(f"load job '{job_id}'", exc))
+
+        page = JobFormPage.form_page(
+            job_id=job_id,
+            images=images,
+            messages=messages,
+            invalid=(invalid, "danger") if invalid else None,
+            job=job,
+        )
+        return page
+
+    def save_new_job(self, validated: ValidatedJob) -> JobActionResult:
+        """Create a job from a definition that already went through ``ValidatedJob.build_payload``.
+
+        ``saved_job`` is set on success.
+        """
+        name = validated.name
+        result = self._run_action(
+            action=f"create job '{name}'",
+            call=lambda: self.toolforge.create_job(validated.payload),
+            success_text=f"Job '{name}' created.",
+        )
+        if result.ok:
+            result.saved_job = name
+        return result
+
+    def save_edited_job(self, job_id: str, validated: ValidatedJob) -> JobActionResult:
+        """Update ``job_id`` from a definition that already went through ``ValidatedJob.build_payload``.
+
+        ``saved_job`` is set on success.
+        """
+        invalid = invalid_name_message(job_id)
+        if invalid:
+            return JobActionResult(messages=[(invalid, "danger")], ok=False)
+        if validated.name != job_id:  # the name of an existing job cannot change
+            return JobActionResult(messages=[("The name of an existing job cannot change.", "danger")], ok=False)
+
+        result = self._run_action(
+            action=f"update job '{job_id}'",
+            call=lambda: self.toolforge.update_job(validated.payload),
+            success_text=f"Job '{job_id}' saved.",
+        )
+        if result.ok:
+            result.saved_job = job_id
+        return result
+
+    def _form_again(
+        self,
+        values: dict[str, str],
+        job_id: str | None,
+        messages: list[Message],
+    ) -> JobFormPage:
+        images, image_messages = self._list_images()
+        return JobFormPage(
+            job_id=job_id,
+            values=values,
+            images=images,
+            messages=[*messages, *image_messages],
         )
 
     @staticmethod
@@ -354,9 +444,9 @@ class JobsPageService(JobsPageServiceHelpers):
                 error=True,
                 messages=[(f"Unknown log file: {filelog[:20]!r}", "danger")],
             )
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
+            return JobLogsPage(job_id=job_id, lines=lines, messages=[(invalid, "danger")], error=True)
 
         action = f"read the {filelog} file of job '{job_id}'"
         try:

@@ -15,11 +15,11 @@ from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
     DEFAULT_LOG_LINES,
-    CreateJobService,
     JobDetailPage,
     JobsPage,
     JobsPageService,
 )
+from ....app_services.toolforge_views_service.job.job_form import JobForm
 from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
@@ -30,14 +30,68 @@ class BaseJobsView(MethodView):
 
     decorators = [admin_required]
 
-    def __init__(self, service: JobsPageService | None = None) -> None:
+    def __init__(
+        self,
+        service: JobsPageService | None = None,
+        index_template: str | None = None,
+    ) -> None:
         self.service = service or JobsPageService()
+        self.index_template = index_template or "admins/toolforge_jobs/index.html"
 
     @staticmethod
     def _flash_all(messages: list[tuple[str, str]]) -> None:
         """Flash every message returned by the service."""
         for text, category in messages:
             flash(text, category)
+
+
+class JobFormView(BaseJobsView):
+    """Shared by the create and edit pages: one WTForms form, one template."""
+
+    template = "admins/toolforge_jobs/job_form.html"
+
+    def _respond(self, page, save) -> Response | str:
+        self._flash_all(page.messages)
+        form = JobForm(images=page.images, values=page.values, editing=page.editing)
+
+        if request.method == "POST" and not page.error and form.validate_on_submit():
+            result = save(form.validated)  # already validated by the form: only calls the API
+            self._flash_all(result.messages)
+            if result.saved_job:
+                return redirect(url_for(".job_detail", job_id=result.saved_job))
+
+        return render_template(self.template, page=page, form=form)
+
+
+class EditJobView(JobFormView):
+    """Form to edit an existing one (``/<job_id>/edit``)."""
+
+    def get(self, job_id: str) -> str | Response:
+        return self._respond(
+            self.service.build_form_page(job_id),
+            save=None,
+        )
+
+    def post(self, job_id: str) -> str | Response:
+        page = self.service.build_form_page(job_id)
+        return self._respond(
+            page,
+            save=lambda validated: self.service.save_edited_job(job_id, validated),
+        )
+
+
+class CreateJobView(JobFormView):
+    """Form to create a job (``/new``)."""
+
+    def get(self) -> str | Response:
+        return self._respond(self.service.build_create_job_page(), save=None)
+
+    def post(self) -> str | Response:
+        page = self.service.build_create_job_page()
+        return self._respond(
+            page,
+            save=self.service.save_new_job,
+        )
 
 
 class JobsView(BaseJobsView):
@@ -48,70 +102,9 @@ class JobsView(BaseJobsView):
         page: JobsPage = self.service.build_jobs_page()
         self._flash_all(page.messages)
         return render_template(
-            "admins/toolforge_jobs/index.html",
+            self.index_template,
             page=page,
-            job_detail_endpoint=".job_detail",
         )
-
-
-class JobsTestView(BaseJobsView):
-    """View to list the Toolforge jobs and their current status."""
-
-    def get(self) -> str:
-        """Render the jobs table with a status summary."""
-        page: JobsPage = self.service.build_jobs_page(test_page=True)
-        self._flash_all(page.messages)
-        return render_template(
-            "admins/toolforge_jobs/index.html",
-            page=page,
-            job_detail_endpoint=".testjobs_detail",
-        )
-
-
-class CreateJobView(BaseJobsView):
-    """Render and submit a new Toolforge job."""
-
-    def get(self) -> str:
-        page = self.service.build_create_job_page()
-        self._flash_all(page.messages)
-        return render_template("admins/toolforge_jobs/create_job.html", page=page)
-
-    def post(self) -> Response | str:
-        page = self.service.build_create_job_page()
-        self._flash_all(page.messages)
-        if page.error:
-            return render_template("admins/toolforge_jobs/create_job.html", page=page)
-
-        data, error = CreateJobService.build_payload(request.form, page.images)
-        if error:
-            flash(error, "danger")
-            return render_template("admins/toolforge_jobs/create_job.html", page=page)
-
-        result = self.service.create_job(data or {})
-        self._flash_all(result.messages)
-        if result.ok:
-            if result.redirect_job_id:
-                return redirect(url_for(".job_detail", job_id=result.redirect_job_id))
-            return redirect(url_for(".jobs"))
-        return render_template("admins/toolforge_jobs/create_job.html", page=page)
-
-
-class ImagesView(BaseJobsView):
-    """Show container images available to Toolforge jobs."""
-
-    def get(self) -> str:
-        page = self.service.build_images_page()
-        self._flash_all(page.messages)
-        return render_template("admins/toolforge_jobs/images.html", page=page)
-
-
-class QuotasView(BaseJobsView):
-    """Show current Toolforge resource quotas."""
-
-    def get(self) -> str:
-        page = self.service.build_quotas_page()
-        self._flash_all(page.messages)
-        return render_template("admins/toolforge_jobs/quotas.html", page=page)
 
 
 class JobDetailView(BaseJobsView):
@@ -124,28 +117,6 @@ class JobDetailView(BaseJobsView):
 
         return render_template(
             "admins/toolforge_jobs/job_details.html",
-            jobs_list_endpoint=".jobs",
-            page=page,
-        )
-
-
-class JobTestDetailView(BaseJobsView):
-    """View to show a single job."""
-
-    def get(self, job_id: str) -> str:
-        """Render the details of one job."""
-        # page: JobDetailPage = self.service.build_job_page(job_id)
-        _page: JobsPage = self.service.build_jobs_page(test_page=True)
-        self._flash_all(_page.messages)
-
-        page = JobDetailPage(
-            job_id=job_id,
-            job=_page.jobs[0],
-        )
-
-        return render_template(
-            "admins/toolforge_jobs/job_details.html",
-            jobs_list_endpoint=".testjobs",
             page=page,
         )
 
@@ -179,6 +150,24 @@ class JobLogsFileView(BaseJobsView):
         )
 
 
+class ImagesView(BaseJobsView):
+    """Show container images available to Toolforge jobs."""
+
+    def get(self) -> str:
+        page = self.service.build_images_page()
+        self._flash_all(page.messages)
+        return render_template("admins/toolforge_jobs/images.html", page=page)
+
+
+class QuotasView(BaseJobsView):
+    """Show current Toolforge resource quotas."""
+
+    def get(self) -> str:
+        page = self.service.build_quotas_page()
+        self._flash_all(page.messages)
+        return render_template("admins/toolforge_jobs/quotas.html", page=page)
+
+
 class JobRestartView(BaseJobsView):
     """View to restart a job (POST only)."""
 
@@ -203,29 +192,33 @@ class ToolforgeJobsView:
     """Registrar class to bind the jobs MethodViews to a Blueprint."""
 
     @staticmethod
-    def register(bp: Blueprint) -> None:
+    def register(
+        bp: Blueprint,
+        service: JobsPageService | None = None,
+        index_template: str | None = None,
+    ) -> None:
         """Register jobs URL rules on the provided blueprint."""
-        bp.add_url_rule("/", view_func=JobsView.as_view("jobs"))
-        bp.add_url_rule("/create", view_func=CreateJobView.as_view("job_create"), methods=["GET", "POST"])
-        bp.add_url_rule("/images", view_func=ImagesView.as_view("images"))
-        bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas"))
-        bp.add_url_rule("/<job_id>", view_func=JobDetailView.as_view("job_detail"))
-        bp.add_url_rule("/<job_id>/logs", view_func=JobLogsView.as_view("job_logs"))
+        view_args = (service, index_template)
+
+        bp.add_url_rule("/", view_func=JobsView.as_view("jobs", *view_args))
+        bp.add_url_rule("/job/<job_id>", view_func=JobDetailView.as_view("job_detail", *view_args))
+        bp.add_url_rule("/job/<job_id>/logs", view_func=JobLogsView.as_view("job_logs", *view_args))
 
         # Endpoint to read error/log files like:
         #   - /data/project/mdwiki/backup.out (filelog_stdout)
         #   - /data/project/mdwiki/backup.err (filelog_stderr)
         bp.add_url_rule(
-            "/<job_id>/logs/<any(stdout,stderr):filelog>",
-            view_func=JobLogsFileView.as_view("job_logs_file"),
+            "/job/<job_id>/logs/<any(stdout,stderr):filelog>",
+            view_func=JobLogsFileView.as_view("job_logs_file", *view_args),
         )
+        bp.add_url_rule("/job/<job_id>/edit", view_func=EditJobView.as_view("job_edit", *view_args))
+        bp.add_url_rule("/job/<job_id>/restart", view_func=JobRestartView.as_view("job_restart", *view_args))
+        bp.add_url_rule("/job/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete", *view_args))
 
-        bp.add_url_rule("/<job_id>/restart", view_func=JobRestartView.as_view("job_restart"))
-        bp.add_url_rule("/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete"))
+        bp.add_url_rule("/new", view_func=CreateJobView.as_view("job_create", *view_args))
 
-        # "_test" is not a valid job name, so it cannot shadow a real job (unlike "/test")
-        bp.add_url_rule("/_test", view_func=JobsTestView.as_view("testjobs"))
-        bp.add_url_rule("/_test/<job_id>", view_func=JobTestDetailView.as_view("testjobs_detail"))
+        bp.add_url_rule("/images", view_func=ImagesView.as_view("images", *view_args))
+        bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas", *view_args))
 
 
 __all__ = [

@@ -1,0 +1,137 @@
+{% extends "admins/base1.html" %}
+
+{# Create or edit a Toolforge job. #}
+
+{% block admin_contents %}
+
+{# One field: label + input + errors + help text. data-types is read by the script below. #}
+{% macro field(f, cols=6, help="") %}
+{% set types = form.types_for(f.name) %}
+{% set required_types = form.required_types_for(f.name) %}
+<div class="col-md-{{ cols }}" {% if types %}data-types="{{ types }}" {% endif %}>
+    {{ f.label(class="form-label") }}
+    {{ f(class=("form-select" if f.type == "SelectField" else "form-control") ~ (" is-invalid" if f.errors else ""),
+         **({"data-required-types": required_types} if required_types else {})) }}
+    {% for error in f.errors %}
+    <div class="invalid-feedback d-block">{{ error }}</div>
+    {% endfor %}
+    {% if help or f.description %}
+    <div class="form-text" {% if f.name == "job_type" %}id="type-help" {% endif %}>{{ help or f.description }}</div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+<div class="container-fluid py-3" style="max-width: 920px;">
+    <p class="mb-2">
+        <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
+        {% if form.editing %}&middot; <a href="{{ url_for('.job_detail', job_id=page.job_id) }}">Job
+            details</a>{% endif %}
+    </p>
+    <h2 class="mb-3">
+        {% if form.editing %}Edit job <code>{{ page.job_id }}</code>{% else %}Create Toolforge job{% endif %}
+    </h2>
+
+    {% if not page.error %}
+    <form method="post" id="job-form">
+        {{ form.hidden_tag() }}
+
+        {% for error in form.job_errors %}
+        <div class="alert alert-danger py-2">{{ error }}</div>
+        {% endfor %}
+
+        {# Always visible #}
+        <div class="card mb-4">
+            <div class="card-header">Basic information</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {{ field(form.job_type) }}
+                    {{ field(form.name) }}
+                    {{ field(form.imagename, help="Short name of a Toolforge image (" ~ form.images|length ~ " available).") }}
+                    {{ field(form.cmd, 12) }}
+                </div>
+            </div>
+        </div>
+
+        {# Fields that depend on the job type #}
+        <div class="card mb-4">
+            <div class="card-header">Job type settings</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {{ field(form.schedule) }}
+                    {{ field(form.timeout) }}
+                    {{ field(form.retry) }}
+                    {{ field(form.replicas) }}
+                    {{ field(form.port) }}
+                    {{ field(form.port_protocol) }}
+                    {{ field(form.publish) }}
+                    {{ field(form.health_check_type) }}
+                    {{ field(form.health_check_value) }}
+
+                    <div class="col-12" data-types="{{ form.types_for('filelog') }}">
+                        <div class="form-check form-switch">
+                            {{ form.filelog(class="form-check-input") }}
+                            {{ form.filelog.label(class="form-check-label") }}
+                        </div>
+                    </div>
+                    {{ field(form.filelog_stdout) }}
+                    {{ field(form.filelog_stderr) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Resources and options</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {{ field(form.cpu, 3) }}
+                    {{ field(form.memory, 3) }}
+                    {{ field(form.emails, 3) }}
+                    {{ field(form.mount, 3) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                {{ "Save changes" if form.editing else "Create job" }}
+            </button>
+            <a href="{{ url_for('.jobs') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        // Show the field groups of the selected job type; disable the others so they are not submitted.
+        // (When editing, the type select is disabled but still holds the job's type.)
+        const typeEl = document.getElementById("job_type");
+        const groups = document.querySelectorAll("[data-types]");
+        const hints = {
+            "one-off": "Runs once, now.",
+            "scheduled": "Runs on a cron schedule.",
+            "continuous": "Always running; restarted if it stops.",
+            "webservice": "Web server of the tool; the name defaults to \"webservice\"."
+        };
+
+        function update() {
+            const type = typeEl.value;
+            groups.forEach(function (group) {
+                const show = group.dataset.types.split(" ").includes(type);
+                group.hidden = !show;
+                group.querySelectorAll("input, select, textarea").forEach(function (el) { el.disabled = !show; });
+            });
+            document.querySelectorAll("[data-required-types]").forEach(function (el) {
+                el.required = !el.disabled && el.dataset.requiredTypes.split(" ").includes(type);
+            });
+            const hint = document.getElementById("type-help");
+            if (hint) hint.textContent = hints[type] || "";
+        }
+
+        typeEl.addEventListener("change", update);
+        update();
+    })();
+</script>
+{% endblock %}

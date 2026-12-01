@@ -5,15 +5,15 @@ from __future__ import annotations
 from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     Image,
 )
-from src.main_app.app_services.toolforge_views_service.toolforge_create_job_service import (
-    CreateJobService,
+from src.main_app.app_services.toolforge_views_service.job.validated_job import (
+    ValidatedJob,
 )
 
 
 class TestCreateJobService:
     def test_create_job_form_builds_one_off_payload(self):
         images = [Image(shortname="python3.13", image="python:3.13")]
-        data, error = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "one-off",
                 "name": "daily-import",
@@ -29,8 +29,8 @@ class TestCreateJobService:
             images,
         )
 
-        assert error is None
-        assert data == {
+        assert data.errors == []
+        assert data.payload == {
             "name": "daily-import",
             "imagename": "python3.13",
             "job_type": "one-off",
@@ -45,7 +45,7 @@ class TestCreateJobService:
 
     def test_create_job_form_requires_schedule_for_scheduled_jobs(self):
         images = [Image(shortname="python3.13", image="python:3.13")]
-        data, error = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "scheduled",
                 "name": "hourly-import",
@@ -55,12 +55,11 @@ class TestCreateJobService:
             images,
         )
 
-        assert data is None
-        assert error == "A schedule is required for scheduled jobs."
+        assert "A schedule is required for scheduled jobs." in data.errors
 
     def test_create_job_form_builds_continuous_health_check(self):
         images = [Image(shortname="python3.13", image="python:3.13")]
-        data, error = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "continuous",
                 "name": "api-worker",
@@ -69,20 +68,18 @@ class TestCreateJobService:
                 "port": "8080",
                 "port_protocol": "tcp",
                 "publish": "/",
-                "health_check_type": "http",
-                "health_check_target": "/health",
+                "health_check": {"type": "http", "path": "/health"},
             },
             images,
         )
 
-        assert error is None
-        assert data is not None
-        assert data["health_check"] == {"type": "http", "path": "/health"}
-        assert data["port"] == 8080
-        assert data["publish"] == "/"
+        assert data.errors == []
+        assert data.payload.get("health_check") == {"type": "http", "path": "/health"}
+        assert data.payload["port"] == 8080
+        assert data.payload["publish"] == "/"
 
     def test_create_job_form_rejects_an_image_not_returned_by_api(self):
-        data, error = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "one-off",
                 "name": "my-job",
@@ -92,5 +89,4 @@ class TestCreateJobService:
             [Image(shortname="python3.13", image="python:3.13")],
         )
 
-        assert data is None
-        assert error == "Select one of the available container images."
+        assert any("not one of the available images" in e for e in data.errors)

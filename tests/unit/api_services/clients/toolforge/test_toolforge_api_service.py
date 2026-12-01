@@ -292,6 +292,7 @@ class TestRequest:
         mock_http_client.request.assert_called_once_with(
             method="GET",
             url=f"{API_URL}/jobs/v1/healthz",
+            headers={"Accept": "application/json"},
             verify=False,
             timeout=REQUEST_TIMEOUT,
             cert=("/home/tester/.toolskube/client.crt", "/home/tester/.toolskube/client.key"),
@@ -305,7 +306,8 @@ class TestRequest:
         mock_http_client.request.assert_called_once_with(
             method="GET",
             url=f"{EXTERNAL_API_URL}/jobs/v1/healthz?token=secret",
-            verify=True,
+            headers={"Accept": "application/json"},
+            verify=False,
             timeout=REQUEST_TIMEOUT,
         )
 

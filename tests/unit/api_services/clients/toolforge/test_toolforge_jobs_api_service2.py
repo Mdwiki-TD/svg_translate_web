@@ -212,7 +212,7 @@ def test_server_error_does_not_flash_an_empty_message():
     response.status_code = 500
     response.json.return_value = {}
     mock_toolforge = MagicMock()
-    mock_toolforge.api.redact.side_effect = lambda text: text
+    mock_toolforge.redact.side_effect = lambda text: text
     mock_toolforge.restart_job.side_effect = requests.HTTPError("boom", response=response)
 
     result = JobsPageService(toolforge=mock_toolforge).restart_job("some-job")
@@ -228,7 +228,7 @@ def test_unexpected_api_shape_is_a_flash_message_not_a_crash():
     from dacite import DaciteError
 
     mock_toolforge = MagicMock()
-    mock_toolforge.api.redact.side_effect = lambda text: text
+    mock_toolforge.redact.side_effect = lambda text: text
     mock_toolforge.list_jobs.side_effect = DaciteError("wrong type for job_type")
 
     page = JobsPageService(toolforge=mock_toolforge).build_jobs_page()
