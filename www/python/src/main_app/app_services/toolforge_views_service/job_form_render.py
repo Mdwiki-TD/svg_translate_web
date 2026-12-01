@@ -14,10 +14,19 @@ from markupsafe import Markup, escape
 
 # (field name, bootstrap columns)
 _MAIN_FIELDS = (
-    ("job_type", 6), ("name", 6), ("imagename", 6), ("cmd", 12),
-    ("schedule", 6), ("timeout", 6), ("retry", 6),
-    ("replicas", 6), ("port", 6), ("port_protocol", 6), ("publish", 6),
-    ("health_check_type", 6), ("health_check_value", 6),
+    ("job_type", 6),
+    ("name", 6),
+    ("imagename", 6),
+    ("cmd", 12),
+    ("schedule", 6),
+    ("timeout", 6),
+    ("retry", 6),
+    ("replicas", 6),
+    ("port", 6),
+    ("port_protocol", 6),
+    ("publish", 6),
+    ("health_check_type", 6),
+    ("health_check_value", 6),
 )
 _RESOURCE_FIELDS = (("cpu", 3), ("memory", 3), ("emails", 3), ("mount", 3))
 _LOG_FIELDS = (("filelog_stdout", 6), ("filelog_stderr", 6))
@@ -105,34 +114,48 @@ def render_form(form: Any, cancel_url: str = "#", submit_label: str = "", form_i
     submit_label = submit_label or ("Save changes" if form.editing else "Create job")
 
     main = [
-        _field(form, name, cols, help_id="type-help" if name == "job_type" else "",
-               help_text=_image_help(form) if name == "imagename" else "")
+        _field(
+            form,
+            name,
+            cols,
+            help_id="type-help" if name == "job_type" else "",
+            help_text=_image_help(form) if name == "imagename" else "",
+        )
         for name, cols in _MAIN_FIELDS
     ]
     resources = [_field(form, name, cols) for name, cols in _RESOURCE_FIELDS]
 
     filelog_box = _el(
         "div",
-        _el("div", _join([form.filelog(class_="form-check-input"), form.filelog.label(class_="form-check-label")]),
-            class_="form-check"),
+        _el(
+            "div",
+            _join([form.filelog(class_="form-check-input"), form.filelog.label(class_="form-check-label")]),
+            class_="form-check",
+        ),
         class_="col-12",
     )
     logs = [filelog_box, *(_field(form, name, cols) for name, cols in _LOG_FIELDS)]
 
     buttons = _el(
         "div",
-        _join([_el("button", submit_label, type="submit", class_="btn btn-primary"),
-               _el("a", "Cancel", class_="btn btn-outline-secondary", href=cancel_url)]),
+        _join(
+            [
+                _el("button", submit_label, type="submit", class_="btn btn-primary"),
+                _el("a", "Cancel", class_="btn btn-outline-secondary", href=cancel_url),
+            ]
+        ),
         class_="d-flex gap-2",
     )
 
-    body = _join([
-        form.hidden_tag(),
-        _errors(form),
-        _el("div", _join(main), class_="row g-3 mb-4"),
-        _el("h5", "Resources and options"),
-        _el("div", _join(resources), class_="row g-3 mb-4"),
-        _el("div", _join(logs), class_="row g-3 mb-4", **{"data-types": form.types_for("filelog") or None}),
-        buttons,
-    ])
+    body = _join(
+        [
+            form.hidden_tag(),
+            _errors(form),
+            _el("div", _join(main), class_="row g-3 mb-4"),
+            _el("h5", "Resources and options"),
+            _el("div", _join(resources), class_="row g-3 mb-4"),
+            _el("div", _join(logs), class_="row g-3 mb-4", **{"data-types": form.types_for("filelog") or None}),
+            buttons,
+        ]
+    )
     return _join([_el("form", body, method="post", id=form_id), _SCRIPT])

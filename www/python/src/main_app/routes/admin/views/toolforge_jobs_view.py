@@ -95,6 +95,7 @@ class CreateJobView(JobFormView):
             save=self.service.save_new_job,
         )
 
+
 class JobsView(BaseJobsView):
     """View to list the Toolforge jobs and their current status."""
 

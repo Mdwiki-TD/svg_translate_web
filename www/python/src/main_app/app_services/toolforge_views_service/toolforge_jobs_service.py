@@ -23,8 +23,8 @@ from ...api_services.clients.toolforge.toolforge_api_types import Image
 from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse, ToolforgeApiError
 from .toolforge_jobs_forms import (
     JOB_NAME_MAX_LENGTH,
-    invalid_name_message,
     ValidatedJob,
+    invalid_name_message,
     jobs_to_yaml,
     parse_jobs_yaml,
     raw_from_form,

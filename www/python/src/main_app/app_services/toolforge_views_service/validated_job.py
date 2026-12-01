@@ -204,7 +204,9 @@ def _check_job_type(data: Mapping[str, Any]) -> tuple[str, list[str]]:
     return job_type, [f"job_type must be one of: {', '.join(JOB_TYPES)}."]
 
 
-def _select_fields(data: Mapping[str, Any], job_type: str, warn_dropped: bool) -> tuple[dict[str, Any], list[str], list[str]]:
+def _select_fields(
+    data: Mapping[str, Any], job_type: str, warn_dropped: bool
+) -> tuple[dict[str, Any], list[str], list[str]]:
     """Keep the fields that apply to ``job_type``.
 
     Unknown fields are errors (a typo must not silently change the kind of job); known fields
@@ -397,5 +399,4 @@ __all__ = [
     "invalid_name_message",
     "is_blank",
     "is_truthy",
-    ]
-
+]
