@@ -327,7 +327,8 @@ class JobsPageService(JobsPageServiceHelpers):
             return [], [(text, "warning") for text, _ in messages]
 
         images = payload.images or []
-        return images, []
+        messages = self._convert_messages(self._extract_messages(payload))
+        return images, messages
 
     def build_create_job_page(self) -> JobFormPage:
         """Fetch the images needed by the create-job form."""
