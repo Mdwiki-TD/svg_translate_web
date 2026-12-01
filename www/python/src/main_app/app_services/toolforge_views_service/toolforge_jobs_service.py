@@ -120,7 +120,7 @@ class JobsPageService(JobsPageServiceHelpers):
                 return messages
 
         # No traceback here: the exception text can contain the token URL.
-        reason = self.toolforge.api.redact(str(exc))
+        reason = self.toolforge.redact(str(exc))
         logger.error("Failed to %s: %s", action, reason)
         messages.insert(0, (f"Failed to {action}: {reason}", "danger"))
         return messages
