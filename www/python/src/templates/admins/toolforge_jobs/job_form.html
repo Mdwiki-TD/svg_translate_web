@@ -39,39 +39,56 @@
         <div class="alert alert-danger py-2">{{ error }}</div>
         {% endfor %}
 
-        <div class="row g-3 mb-4">
-            {{ field(form.job_type) }}
-            {{ field(form.name) }}
-            {{ field(form.imagename, help="Short name of a Toolforge image (" ~ form.images|length ~ " available).") }}
-            {{ field(form.cmd, 12) }}
-            {{ field(form.schedule) }}
-            {{ field(form.timeout) }}
-            {{ field(form.retry) }}
-            {{ field(form.replicas) }}
-            {{ field(form.port) }}
-            {{ field(form.port_protocol) }}
-            {{ field(form.publish) }}
-            {{ field(form.health_check_type) }}
-            {{ field(form.health_check_value) }}
-        </div>
-
-        <h5>Resources and options</h5>
-        <div class="row g-3 mb-4">
-            {{ field(form.cpu, 3) }}
-            {{ field(form.memory, 3) }}
-            {{ field(form.emails, 3) }}
-            {{ field(form.mount, 3) }}
-        </div>
-
-        <div class="row g-3 mb-4" data-types="{{ form.types_for('filelog') }}">
-            <div class="col-12">
-                <div class="form-check form-switch">
-                    {{ form.filelog(class="form-check-input") }}
-                    {{ form.filelog.label(class="form-check-label") }}
+        {# Always visible #}
+        <div class="card mb-4">
+            <div class="card-header">Basic information</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {{ field(form.job_type) }}
+                    {{ field(form.name) }}
+                    {{ field(form.imagename, help="Short name of a Toolforge image (" ~ form.images|length ~ " available).") }}
+                    {{ field(form.cmd, 12) }}
                 </div>
             </div>
-            {{ field(form.filelog_stdout) }}
-            {{ field(form.filelog_stderr) }}
+        </div>
+
+        {# Fields that depend on the job type #}
+        <div class="card mb-4">
+            <div class="card-header">Job type settings</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {{ field(form.schedule) }}
+                    {{ field(form.timeout) }}
+                    {{ field(form.retry) }}
+                    {{ field(form.replicas) }}
+                    {{ field(form.port) }}
+                    {{ field(form.port_protocol) }}
+                    {{ field(form.publish) }}
+                    {{ field(form.health_check_type) }}
+                    {{ field(form.health_check_value) }}
+
+                    <div class="col-12" data-types="{{ form.types_for('filelog') }}">
+                        <div class="form-check form-switch">
+                            {{ form.filelog(class="form-check-input") }}
+                            {{ form.filelog.label(class="form-check-label") }}
+                        </div>
+                    </div>
+                    {{ field(form.filelog_stdout) }}
+                    {{ field(form.filelog_stderr) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Resources and options</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {{ field(form.cpu, 3) }}
+                    {{ field(form.memory, 3) }}
+                    {{ field(form.emails, 3) }}
+                    {{ field(form.mount, 3) }}
+                </div>
+            </div>
         </div>
 
         <div class="d-flex gap-2">
