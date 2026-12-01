@@ -23,7 +23,7 @@ from ...api_services.clients.toolforge.toolforge_api_types import Image
 from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse, ToolforgeApiError
 from .toolforge_jobs_forms import (
     JOB_NAME_MAX_LENGTH,
-    JOB_NAME_PATTERN,
+    invalid_name_message,
     ValidatedJob,
     jobs_to_yaml,
     parse_jobs_yaml,
@@ -80,13 +80,6 @@ class JobsPageServiceHelpers:
             category = _LEVEL_TO_CATEGORY.get(level, "info")
             messages.extend((str(text), category) for text in texts or [])
         return messages
-
-    @staticmethod
-    def invalid_name_message(job_id: str) -> Message | None:
-        """Return an error message when ``job_id`` cannot be a job name, else None."""
-        if len(job_id) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(job_id):
-            return None
-        return (f"Invalid job name: {job_id[:60]!r}", "danger")
 
     @staticmethod
     def _message_by_code(action: str, code: int) -> Message:
@@ -218,7 +211,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def build_job_page(self, job_id: str) -> JobDetailPage:
         """Fetch one job and build the page data, never raising."""
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
             return JobDetailPage(job_id=job_id, messages=[invalid], error=True)
 
@@ -243,7 +236,7 @@ class JobsPageService(JobsPageServiceHelpers):
     def build_logs_page(self, job_id: str, lines: int = DEFAULT_LOG_LINES) -> JobLogsPage:
         """Fetch the logs (plain text) of one job and keep the last ``lines`` lines, never raising."""
         lines = min(max(lines, 1), MAX_LOG_LINES)
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
             return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
 
@@ -297,7 +290,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def restart_job(self, job_id: str) -> JobActionResult:
         """Restart one job (a cronjob runs right now)."""
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
             return JobActionResult(messages=[invalid], ok=False)
 
@@ -311,7 +304,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def delete_job(self, job_id: str) -> JobActionResult:
         """Delete one job."""
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
             return JobActionResult(messages=[invalid], ok=False)
 
@@ -345,7 +338,7 @@ class JobsPageService(JobsPageServiceHelpers):
         """Build prefilled from with an existing job."""
         images, messages = self._list_images()
 
-        invalid = self.invalid_name_message(job_id) if job_id else None
+        invalid = invalid_name_message(job_id) if job_id else None
         job = None
 
         if not invalid and job_id:
@@ -404,7 +397,7 @@ class JobsPageService(JobsPageServiceHelpers):
         and the messages, ready to be shown again.
         """
         values = {key: value for key, value in form.items() if key != "csrf_token"}
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
 
         if invalid:
             return JobFormPage(job_id=job_id, values=values, messages=[invalid], error=True)
@@ -594,7 +587,7 @@ class JobsPageService(JobsPageServiceHelpers):
                 error=True,
                 messages=[(f"Unknown log file: {filelog[:20]!r}", "danger")],
             )
-        invalid = self.invalid_name_message(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
             return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
 

@@ -8,6 +8,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from .toolforge_jobs_forms import invalid_name_message
+
 logger = logging.getLogger(__name__)
 # Job name rules from the OpenAPI spec.
 JOB_NAME_PATTERN = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$")
@@ -122,7 +124,7 @@ class ValidatedJob:
         return self.name or f"#{self.index}"
 
     @classmethod
-    def build_payload(cls, raw: Mapping[str, Any], *, warn_dropped: bool = True) -> ValidatedJob:
+    def build_payload(cls, raw: Mapping[str, Any], images: list[Any], *, warn_dropped: bool = True) -> ValidatedJob:
         """Validate ``raw`` (API field names) and return the request body of create/update job.
 
         Fields that do not apply to the job type are dropped, with a warning when
@@ -133,12 +135,30 @@ class ValidatedJob:
         data = {str(k): v for k, v in raw.items() if not _is_blank(v)}
 
         job_type = str(data.get("job_type", "")).strip()
+
+        # 1. job_type
         if job_type not in JOB_TYPES:
             result.errors.append(f"job_type must be one of: {', '.join(JOB_TYPES)}")
             return result
 
         allowed = COMMON_FIELDS | TYPE_FIELDS[job_type]
         payload: dict[str, Any] = {"job_type": job_type}
+
+        # 2. name
+        name = (data.get("name") or ("webservice" if job_type == "webservice" else "")).strip()
+        invalid = invalid_name_message(name)
+        if not name:
+            result.errors.append("name is required")
+        elif invalid:
+            result.errors.append(
+                f"Enter a valid job name (lowercase letters, digits, dots and hyphens; up to {JOB_NAME_MAX_LENGTH} characters)."
+            )
+            return result
+
+        imagename = (data.get("imagename") or "").strip()
+        if not imagename or not any(image.shortname == imagename for image in images):
+            result.errors.append("Select one of the available container images.")
+            return result
 
         for key, value in data.items():
             if key == "job_type":
@@ -168,23 +188,19 @@ class ValidatedJob:
                 result.errors.append(str(exc))
                 del payload[key]
 
-        if job_type == "webservice":
-            payload.setdefault("name", "webservice")  # the API default, shown in the preview
-
-        name = payload.get("name")
-        if not name:
-            result.errors.append("name is required")
-        elif len(name) > JOB_NAME_MAX_LENGTH or not JOB_NAME_PATTERN.match(name):
-            result.errors.append(
-                f"Invalid name {name[:60]!r}: use lowercase letters, digits, '-' and '.' "
-                f"(at most {JOB_NAME_MAX_LENGTH} characters)"
-            )
-        if not payload.get("imagename"):
+        if not data.get("imagename"):
             result.errors.append("image is required")
+
         if job_type != "webservice" and not payload.get("cmd"):
             result.errors.append("command is required")
+
         if job_type == "scheduled" and not payload.get("schedule"):
             result.errors.append("schedule is required for scheduled jobs")
 
         result.payload = payload
         return result
+
+
+__all__ = [
+    "ValidatedJob",
+]
