@@ -197,8 +197,6 @@ class OtherVersionsUpdater:
             dedupe=dedupe_named,
         )
 
-
-
     def set_svg_lang_dl(self, text: str) -> str:
         """Replace the Svg lang template with the default-language parameter only."""
 
