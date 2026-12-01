@@ -693,7 +693,8 @@ class TestCopySvgLangsWorkerProcessAdvanced:
 
         # periodic check breaks loop early - only first file processed
         assert len(result.files_success) == 1
-        assert len(result.files_processed) == 0
+        assert len(result.files_processed) == 1
+        assert result.files_processed[0].title == "Main.svg"
 
     def test_process_multiple_files_progress_save(
         self,
@@ -756,6 +757,41 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         assert len(result.files_skipped) == 1
         assert {item.status for item in result.files_skipped} == {"skipped"}
         assert {item.title for item in result.files_skipped} == {"F1.svg"}
+
+
+class TestCopySvgLangsWorkerMainTitle:
+    def test_main_title_runs_download_and_update_langs_only(
+        self,
+        mock_worker: CopySvgLangsWorker,
+        mock_copylangs_services: MockServices,
+        tmp_path: Path,
+    ):
+        mock_worker.main_title = "Main.svg"
+        mock_worker.config.output_dir_files = tmp_path
+        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(
+            result="success",
+            path=str(tmp_path / "Main.svg"),
+        )
+        mock_worker.files_processor._step_update_langs = MagicMock(return_value=True)
+
+        result = mock_worker._process_main_title_step()
+
+        assert result is True
+        assert mock_worker.main_title_info is not None
+        info = mock_worker.main_title_info
+        assert info.steps.download.result is True
+        assert info.steps.update_langs.result is None
+        assert info.steps.nested.msg == "skipped"
+        assert info.steps.translations.msg == "skipped"
+        assert info.steps.inject.msg == "skipped"
+        assert info.steps.upload.msg == "skipped"
+        mock_worker.files_processor._step_update_langs.assert_called_once_with(info)
+        mock_copylangs_services.detect.assert_not_called()
+        mock_copylangs_services.inject.assert_not_called()
+        mock_copylangs_services.upload_svg.assert_not_called()
+        assert mock_worker.result.summary.processed == 1
+        assert len(mock_worker.result.files_processed) == 1
+        assert mock_worker.result.files_processed[0].title == "Main.svg"
 
 
 class TestCopySvgLangsWorkerStageMethods:
