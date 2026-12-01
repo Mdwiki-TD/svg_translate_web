@@ -1,0 +1,192 @@
+{% extends "admins/base1.html" %}
+
+{% block admin_contents %}
+{% from "admins/toolforge_jobs/_job_actions.html" import job_actions, status_badge, type_badge, icon %}
+{% set ranks = {"failed": 0, "pending": 1, "unknown": 2, "running": 3, "succeeded": 4} %}
+
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h2 class="mb-0 me-auto">Toolforge jobs</h2>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('.job_create') }}">{{ icon("plus") }} New job</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.jobs_load') }}">{{ icon("upload") }} Load YAML</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs_export') }}">{{ icon("download") }} Export YAML</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">{{ icon("restart") }} Refresh</a>
+    </div>
+
+    {% if page.error %}
+    <p class="text-muted">The jobs could not be loaded. <a href="{{ url_for('.jobs') }}">Try again</a>.</p>
+    {% elif not page.jobs %}
+    <div class="alert alert-light border">
+        No jobs yet. <a href="{{ url_for('.job_create') }}">Create the first one</a>
+        or <a href="{{ url_for('.jobs_load') }}">load a YAML file</a>.
+    </div>
+    {% else %}
+
+    {# Filters work in the browser, on the rows already rendered. #}
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-auto">
+            <div class="btn-group btn-group-sm flex-wrap" id="status-filter" role="group" aria-label="Filter by status">
+                <button type="button" class="btn btn-outline-secondary active" data-status="all">
+                    All <span class="badge text-bg-secondary">{{ page.total_jobs }}</span>
+                </button>
+                {% for status, count in page.status_summary.items() %}
+                <button type="button" class="btn btn-outline-secondary" data-status="{{ status }}">
+                    {{ status }} <span class="badge text-bg-secondary">{{ count }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="col-auto">
+            <select id="type-filter" class="form-select form-select-sm" aria-label="Filter by type">
+                <option value="">All types</option>
+                {% for job_type in page.job_types %}
+                <option value="{{ job_type }}">{{ job_type }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md">
+            <input type="search" id="job-search" class="form-control form-control-sm"
+                placeholder="Search name, command or image" aria-label="Search jobs">
+        </div>
+        <div class="col-auto">
+            <select id="job-sort" class="form-select form-select-sm" aria-label="Sort jobs">
+                <option value="problems">Problems first</option>
+                <option value="name">Name</option>
+            </select>
+        </div>
+        <div class="col-auto text-muted"><small id="job-count"></small></div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover align-middle" id="jobs-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Image</th>
+                    <th>Command</th>
+                    <th>Resources</th>
+                    <th>Logs</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in page.jobs %}
+                <tr data-name="{{ job.name }}" data-status="{{ job.status_key }}" data-type="{{ job.job_type or '' }}"
+                    data-rank="{{ ranks.get(job.status_key, 5) }}"
+                    data-search="{{ ((job.name or '') ~ ' ' ~ (job.cmd or '') ~ ' ' ~ (job.imagename or job.image or '')) | lower }}">
+                    <td>
+                        <a href="{{ url_for(job_detail_endpoint, job_id=job.name) }}"><code>{{ job.name }}</code></a>
+                        {{ type_badge(job.job_type) }}
+                        {% if job.schedule %}
+                        <br><small class="text-muted">cron <code>{{ job.schedule }}</code></small>
+                        {% endif %}
+                        {% if job.status.next_schedule %}
+                        <br><small class="text-muted">next run {{ job.status.next_schedule[:16] | replace("T", " ") }}</small>
+                        {% endif %}
+                        {% if job.replicas %}
+                        <br><small class="text-muted">{{ job.replicas }} replica{{ "s" if job.replicas != 1 }}</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ status_badge(job.status_key) }}
+                        {% if job.status.up_to_date is sameas false %}
+                        <span class="badge text-bg-warning" title="The running job differs from its definition">outdated</span>
+                        {% endif %}
+                        {% if job.status.duration %}<small class="text-muted">{{ job.status.duration }}</small>{% endif %}
+                        {% for msg in job.status.messages or [] %}
+                        <br><small class="text-muted">{{ msg }}</small>
+                        {% endfor %}
+                        {% if job.status_long %}
+                        <details>
+                            <summary><small>details</small></summary>
+                            <small>{{ job.status_long }}</small>
+                        </details>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ job.image }}
+                        {% if job.image_state and job.image_state != "stable" %}
+                        <span class="badge text-bg-warning">{{ job.image_state }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if job.cmd %}
+                        <code class="d-inline-block text-truncate align-middle" style="max-width: 24rem;"
+                            title="{{ job.cmd }}">{{ job.cmd }}</code>
+                        {% endif %}
+                    </td>
+                    <td><small>CPU {{ job.cpu }}<br>Mem {{ job.memory }}</small></td>
+                    <td>
+                        {% if job.filelog %}
+                        <small>
+                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stdout') }}"
+                                target="_blank">stdout</a>
+                            <br>
+                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stderr') }}"
+                                target="_blank">stderr</a>
+                        </small>
+                        {% endif %}
+                    </td>
+                    <td class="text-nowrap">{{ job_actions(job.name) }}</td>
+                </tr>
+                {% endfor %}
+                <tr id="no-match-row" hidden>
+                    <td colspan="7" class="text-center text-muted">No job matches the filters.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        (function () {
+            const tbody = document.querySelector("#jobs-table tbody");
+            const rows = Array.from(tbody.querySelectorAll("tr[data-name]"));
+            const emptyRow = document.getElementById("no-match-row");
+            const search = document.getElementById("job-search");
+            const typeFilter = document.getElementById("type-filter");
+            const sortSelect = document.getElementById("job-sort");
+            const counter = document.getElementById("job-count");
+            const chips = document.querySelectorAll("#status-filter [data-status]");
+            let status = "all";
+
+            function applyFilters() {
+                const query = search.value.trim().toLowerCase();
+                let shown = 0;
+                rows.forEach(function (row) {
+                    const visible =
+                        (status === "all" || row.dataset.status === status) &&
+                        (!typeFilter.value || row.dataset.type === typeFilter.value) &&
+                        (!query || row.dataset.search.includes(query));
+                    row.hidden = !visible;
+                    if (visible) shown += 1;
+                });
+                emptyRow.hidden = shown !== 0;
+                counter.textContent = "Showing " + shown + " of " + rows.length;
+            }
+
+            function applySort() {
+                const byName = sortSelect.value === "name";
+                rows.slice().sort(function (a, b) {
+                    const rank = byName ? 0 : a.dataset.rank - b.dataset.rank;
+                    return rank || a.dataset.name.localeCompare(b.dataset.name);
+                }).forEach(function (row) { tbody.appendChild(row); });
+                tbody.appendChild(emptyRow);
+            }
+
+            chips.forEach(function (chip) {
+                chip.addEventListener("click", function () {
+                    status = chip.dataset.status;
+                    chips.forEach(function (c) { c.classList.toggle("active", c === chip); });
+                    applyFilters();
+                });
+            });
+            search.addEventListener("input", applyFilters);
+            typeFilter.addEventListener("change", applyFilters);
+            sortSelect.addEventListener("change", applySort);
+            applyFilters();
+        })();
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

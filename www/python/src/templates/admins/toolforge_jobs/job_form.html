@@ -1,0 +1,160 @@
+{% extends "admins/base1.html" %}
+
+{#
+  Create a job (page.editing is false) or edit one (page.editing is true).
+  Wrappers with data-types are shown only for those job types; the fields of the hidden
+  wrappers are disabled so the browser does not send them. data-required-types does the
+  same for the required attribute. The server validates everything again.
+#}
+
+{% macro text_field(name, label, v, types="", required_types="", cols=6, placeholder="", help="", type="text", extra="") -%}
+<div class="col-md-{{ cols }}" {% if types %}data-types="{{ types }}" {% endif %}>
+  <label class="form-label" for="f-{{ name }}">{{ label }}</label>
+  <input type="{{ type }}" class="form-control" id="f-{{ name }}" name="{{ name }}" value="{{ v.get(name, '') }}"
+    placeholder="{{ placeholder }}" {% if required_types %}data-required-types="{{ required_types }}" {% endif %}{{ extra | safe }}>
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro select_field(name, label, options, current, types="", cols=6, help="") -%}
+<div class="col-md-{{ cols }}" {% if types %}data-types="{{ types }}" {% endif %}>
+  <label class="form-label" for="f-{{ name }}">{{ label }}</label>
+  <select class="form-select" id="f-{{ name }}" name="{{ name }}">
+    {% for option in options %}
+    <option value="{{ option }}" {% if option == current %}selected{% endif %}>{{ option }}</option>
+    {% endfor %}
+  </select>
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% block admin_contents %}
+{% from "admins/toolforge_jobs/_job_actions.html" import csrf_field %}
+{% set v = page.values %}
+{% set all_types = "one-off scheduled continuous webservice" %}
+{% set logged_types = "one-off scheduled continuous" %}
+
+<div class="container-fluid py-3" style="max-width: 920px;">
+  <p class="mb-2">
+    <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
+    {% if page.editing %}&middot; <a href="{{ url_for('.job_detail', job_id=page.job_id) }}">Job details</a>{% endif %}
+  </p>
+  <h2 class="mb-3">
+    {% if page.editing %}Edit job <code>{{ page.job_id }}</code>{% else %}New job{% endif %}
+  </h2>
+
+  {% if not page.error %}
+  <form method="post" id="job-form">
+    {{ csrf_field() }}
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <label class="form-label" for="f-job_type">Type</label>
+        {% if page.editing %}
+        {# The type of an existing job cannot change. #}
+        <input type="hidden" id="f-job_type" name="job_type" value="{{ v.get('job_type', 'one-off') }}">
+        <input type="text" class="form-control" value="{{ v.get('job_type', 'one-off') }}" disabled>
+        {% else %}
+        <select class="form-select" id="f-job_type" name="job_type">
+          {% for option in ["one-off", "scheduled", "continuous", "webservice"] %}
+          <option value="{{ option }}" {% if option == v.get('job_type', 'one-off') %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-text" id="type-help"></div>
+        {% endif %}
+      </div>
+
+      {{ text_field("name", "Name", v, required_types="one-off scheduled continuous",
+          placeholder="my-job", help="Lowercase letters, digits, '-' and '.' (max 52). Webservice: optional.",
+          extra=("readonly" if page.editing else "")) }}
+
+      <div class="col-md-6">
+        <label class="form-label" for="f-imagename">Image</label>
+        <input type="text" class="form-control" id="f-imagename" name="imagename" value="{{ v.get('imagename', '') }}"
+          list="images-list" placeholder="python3.13" data-required-types="{{ all_types }}">
+        <datalist id="images-list">
+          {% for image in page.images %}<option value="{{ image }}">{% endfor %}
+        </datalist>
+        <div class="form-text">Short name of a Toolforge image{% if page.images %} ({{ page.images | length }} available){% endif %}.</div>
+      </div>
+
+      {{ text_field("cmd", "Command", v, required_types="one-off scheduled continuous",
+          cols=12, placeholder="python3 ~/www/python/src/script.py",
+          help="Webservice: optional (the default start command of the image is used).") }}
+
+      {{ text_field("schedule", "Schedule (cron)", v, types="scheduled", required_types="scheduled",
+          placeholder="0 3 * * *", help="Cron expression or @hourly, @daily, @weekly...") }}
+      {{ text_field("timeout", "Timeout (seconds)", v, types="scheduled", type="number", extra='min="0"') }}
+      {{ text_field("retry", "Retries", v, types="one-off scheduled", type="number",
+          placeholder="0", extra='min="0" max="5"', help="0 to 5.") }}
+
+      {{ text_field("replicas", "Replicas", v, types="continuous webservice", type="number", extra='min="1"') }}
+      {{ text_field("port", "Port", v, types="continuous webservice", type="number",
+          extra='min="1" max="65535"', help="Webservice default: 8000.") }}
+      {{ select_field("port_protocol", "Port protocol", ["tcp", "udp"], v.get("port_protocol", "tcp"), types="continuous") }}
+      {{ text_field("publish", "Publish", v, types="continuous") }}
+
+      {{ select_field("health_check_type", "Health check", ["none", "script", "http"],
+          v.get("health_check_type", "none"), types="continuous webservice") }}
+      {{ text_field("health_check_value", "Health check script or path", v, types="continuous webservice",
+          placeholder="./check.sh or /health") }}
+    </div>
+
+    <h5>Resources and options</h5>
+    <div class="row g-3 mb-4">
+      {{ text_field("cpu", "CPU", v, cols=3, placeholder="0.5") }}
+      {{ text_field("memory", "Memory", v, cols=3, placeholder="512Mi") }}
+      {{ select_field("emails", "Emails", ["none", "all", "onfinish", "onfailure"], v.get("emails", "none"), cols=3) }}
+      {{ select_field("mount", "Mount", ["all", "none"], v.get("mount", "all"), cols=3) }}
+    </div>
+
+    <div class="row g-3 mb-4" data-types="{{ logged_types }}">
+      <div class="col-12">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="f-filelog" name="filelog"
+            {% if v.get("filelog") == "on" %}checked{% endif %}>
+          <label class="form-check-label" for="f-filelog">Write stdout and stderr to files</label>
+        </div>
+      </div>
+      {{ text_field("filelog_stdout", "Stdout file", v, placeholder="default: ~/<name>.out") }}
+      {{ text_field("filelog_stderr", "Stderr file", v, placeholder="default: ~/<name>.err") }}
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">{% if page.editing %}Save changes{% else %}Create job{% endif %}</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('.jobs') }}">Cancel</a>
+    </div>
+  </form>
+
+  <script>
+    (function () {
+      const typeEl = document.getElementById("f-job_type");
+      const groups = document.querySelectorAll("[data-types]");
+      const hints = {
+        "one-off": "Runs once, now.",
+        "scheduled": "Runs on a cron schedule.",
+        "continuous": "Always running; restarted if it stops.",
+        "webservice": "Web server of the tool; the name defaults to \"webservice\"."
+      };
+
+      function update() {
+        const type = typeEl.value;
+        groups.forEach(function (group) {
+          const show = group.dataset.types.split(" ").includes(type);
+          group.hidden = !show;
+          group.querySelectorAll("input, select, textarea").forEach(function (el) { el.disabled = !show; });
+        });
+        document.querySelectorAll("[data-required-types]").forEach(function (el) {
+          el.required = !el.disabled && el.dataset.requiredTypes.split(" ").includes(type);
+        });
+        const hint = document.getElementById("type-help");
+        if (hint) hint.textContent = hints[type] || "";
+      }
+
+      typeEl.addEventListener("change", update);
+      update();
+    })();
+  </script>
+  {% endif %}
+</div>
+{% endblock %}

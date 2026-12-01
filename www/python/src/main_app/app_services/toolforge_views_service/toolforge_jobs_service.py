@@ -11,7 +11,7 @@ import logging
 import os
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from typing import Any
@@ -21,14 +21,27 @@ from dacite import DaciteError
 
 from ...api_services.clients import ToolforgeJobsService
 from ...api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
+from .toolforge_jobs_forms import (
+    JOB_NAME_MAX_LENGTH,
+    JOB_NAME_PATTERN,
+    build_job_payload,
+    job_to_form_values,
+    jobs_to_yaml,
+    parse_jobs_yaml,
+    raw_from_form,
+)
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
     CreateJobPage,
+    STATUS_RANK,
     JobActionResult,
     JobDetailPage,
+    JobFormPage,
     JobLogsPage,
+    JobsLoadPage,
     JobsPage,
+    LoadEntry,
 )
 from .toolforge_mapping import (
     ImagesPage,
@@ -148,8 +161,9 @@ class JobsPageService(JobsPageServiceHelpers):
                     error=True,
                 )
 
-        jobs = payload.jobs or []
-        summary = Counter(j.status_key for j in jobs)
+        # Problems first (failed, pending...), then by name.
+        jobs = sorted(payload.jobs or [], key=lambda j: (STATUS_RANK.get(j.status_key, len(STATUS_RANK)), j.name or ""))
+        summary = Counter(j.status_key for j in jobs)  # keeps the order of the sorted jobs
 
         return JobsPage(
             jobs=jobs,
@@ -315,6 +329,185 @@ class JobsPageService(JobsPageServiceHelpers):
             call=lambda: self.toolforge.delete_job(job_id),
             success_text=f"Job '{job_id}' deleted.",
         )
+
+    # ------------------------------------------------------------------
+    # New / edit job form
+    # ------------------------------------------------------------------
+
+    def _list_images(self) -> tuple[list[str], list[Message]]:
+        """Return the image short names for the form suggestions; a failure is only a warning."""
+        try:
+            payload = self.toolforge.images()
+        except _API_ERRORS as exc:
+            messages = self._failure_messages("load the image list", exc)
+            return [], [(text, "warning") for text, _ in messages]
+        return sorted(i.shortname for i in payload.images or [] if i.shortname), []
+
+    def build_form_page(self, job_id: str | None = None) -> JobFormPage:
+        """Build the empty form, or the form prefilled with an existing job when ``job_id`` is given."""
+        images, messages = self._list_images()
+        page = JobFormPage(job_id=job_id, images=images, messages=messages)
+        if job_id is None:
+            return page
+
+        page.error = True  # until the job is loaded
+        invalid = self.invalid_name_message(job_id)
+        if invalid:
+            page.messages.append(invalid)
+            return page
+
+        try:
+            job = self.toolforge.show_job(job_id).job
+        except _API_ERRORS as exc:
+            page.messages.extend(self._failure_messages(f"load job '{job_id}'", exc))
+            return page
+        if job is None:
+            page.messages.append((f"Job '{job_id}' was not found.", "danger"))
+            return page
+
+        page.values = job_to_form_values(job)
+        page.error = False
+        return page
+
+    def submit_job_form(self, form: Mapping[str, str], job_id: str | None = None) -> JobFormPage:
+        """Validate the submitted form and create (or, with ``job_id``, update) the job.
+
+        On success ``saved_job`` is set; otherwise the page holds the submitted values
+        and the messages, ready to be shown again.
+        """
+        values = {key: value for key, value in form.items() if key != "csrf_token"}
+        if job_id is not None:
+            invalid = self.invalid_name_message(job_id)
+            if invalid:
+                return JobFormPage(job_id=job_id, values=values, messages=[invalid], error=True)
+            values["name"] = job_id  # the name of an existing job cannot change
+
+        validated = build_job_payload(raw_from_form(values), warn_dropped=False)
+        if not validated.ok:
+            return self._form_again(values, job_id, [(text, "danger") for text in validated.errors])
+
+        name = validated.name
+        if job_id is None:
+            result = self._run_action(
+                action=f"create job '{name}'",
+                call=lambda: self.toolforge.create_job(validated.payload),
+                success_text=f"Job '{name}' created.",
+            )
+        else:
+            result = self._run_action(
+                action=f"update job '{name}'",
+                call=lambda: self.toolforge.update_job(validated.payload),
+                success_text=f"Job '{name}' saved.",
+            )
+
+        if not result.ok:
+            return self._form_again(values, job_id, result.messages)
+        return JobFormPage(job_id=job_id, values=values, messages=result.messages, saved_job=name)
+
+    def _form_again(self, values: dict[str, str], job_id: str | None, messages: list[Message]) -> JobFormPage:
+        images, image_messages = self._list_images()
+        return JobFormPage(job_id=job_id, values=values, images=images, messages=[*messages, *image_messages])
+
+    # ------------------------------------------------------------------
+    # Load / export YAML
+    # ------------------------------------------------------------------
+
+    def build_load_page(self, text: str = "", delete_missing: bool = False, *, preview: bool = True) -> JobsLoadPage:
+        """Validate the YAML and compare it with the current jobs, without changing anything."""
+        page = JobsLoadPage(text=text, delete_missing=delete_missing)
+        if not preview:
+            return page  # the empty page of the first visit
+        if not text.strip():
+            page.messages.append(("Paste a YAML definition or choose a file first.", "warning"))
+            return page
+
+        page.previewed = True
+        parsed = parse_jobs_yaml(text)
+        page.errors = parsed.errors
+
+        try:
+            current = {job.name: job for job in self.toolforge.list_jobs().jobs or []}
+        except _API_ERRORS as exc:
+            page.messages.extend(self._failure_messages("load Toolforge jobs", exc))
+            return page
+
+        for job in parsed.jobs:
+            page.entries.append(
+                LoadEntry(
+                    label=job.label,
+                    job_type=job.payload.get("job_type", ""),
+                    action="update" if job.name in current else "create",
+                    errors=job.errors,
+                    warnings=job.warnings,
+                    payload=job.payload,
+                )
+            )
+
+        if delete_missing and parsed.ok:
+            in_file = {job.name for job in parsed.jobs}
+            page.deletions = [
+                LoadEntry(label=name, job_type=job.job_type or "", action="delete")
+                for name, job in sorted(current.items())
+                # Webservice jobs are managed with the `webservice` command, not with jobs.yaml.
+                if name not in in_file and job.job_type != "webservice"
+            ]
+
+        page.ok = parsed.ok
+        return page
+
+    def apply_yaml(self, text: str, delete_missing: bool = False) -> JobsLoadPage:
+        """Create or update every job of the YAML (PATCH), then optionally delete the others.
+
+        Nothing is sent when anything in the file is invalid. Deletions only run when
+        every create/update succeeded.
+        """
+        page = self.build_load_page(text, delete_missing)
+        if not page.can_apply:
+            if page.previewed:
+                page.messages.append(("Nothing was applied: fix the problems first.", "danger"))
+            return page
+
+        failed = 0
+        for entry in page.entries:
+            try:
+                response = self.toolforge.update_job(entry.payload)
+            except _API_ERRORS as exc:
+                failed += 1
+                entry.result = "failed"
+                entry.messages = self._failure_messages(f"apply job '{entry.label}'", exc)
+                continue
+            entry.messages = self._convert_messages(self._extract_messages(response))
+            if any(category == "danger" for _, category in entry.messages):
+                failed += 1
+                entry.result = "failed"
+            elif response.job_changed is False:
+                entry.result = "unchanged"
+            else:
+                entry.result = "created" if entry.action == "create" else "updated"
+
+        for entry in page.deletions:
+            if failed:
+                entry.result = "skipped"
+                continue
+            outcome = self.delete_job(entry.label)
+            entry.messages = [m for m in outcome.messages if m[1] != "success"]
+            entry.result = "deleted" if outcome.ok else "failed"
+            failed += 0 if outcome.ok else 1
+
+        page.applied = True
+        if failed:
+            page.messages.append((f"{failed} operation(s) failed, see the table.", "danger"))
+        else:
+            page.messages.append(("All the jobs of the file were applied.", "success"))
+        return page
+
+    def export_yaml(self) -> tuple[str, list[Message]]:
+        """Return the current jobs as ``jobs.yaml`` text, or ``("", messages)`` on failure."""
+        try:
+            jobs = self.toolforge.list_jobs().jobs or []
+        except _API_ERRORS as exc:
+            return "", self._failure_messages("export Toolforge jobs", exc)
+        return jobs_to_yaml(jobs), []
 
     @staticmethod
     def _body_of(response: requests.Response) -> Any:
