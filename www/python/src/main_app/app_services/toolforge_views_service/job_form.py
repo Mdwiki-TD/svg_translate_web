@@ -12,8 +12,8 @@ Edit (``page`` is the ``JobFormPage`` built by ``JobFormPage.form_page``)::
 
     form = JobForm(images=page.images, values=page.values, editing=True)
 
-Then ``form.validate_on_submit()`` and ``form.payload`` (or ``form.to_raw()``).
-In the template: ``{{ form.render(cancel_url=url_for('.jobs')) }}``.
+Then ``form.validate_on_submit()``; save with ``form.payload``, or pass ``form.submitted`` to a
+service that expects ``request.form``. In the template: ``{{ form.render(cancel_url=...) }}``.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, SelectField, StringField
 from markupsafe import Markup
+from wtforms import BooleanField, SelectField, StringField
 from wtforms.widgets import NumberInput
 
 from .job_form_render import render_form
@@ -139,7 +139,7 @@ class JobForm(FlaskForm):
             self.job_type.render_kw = {**(self.job_type.render_kw or {}), "disabled": True}
             self.name.render_kw = {**(self.name.render_kw or {}), "readonly": True}
 
-    # -- used by the templates ------------------------------------------------
+    # -- rendering ------------------------------------------------------------
 
     def types_for(self, field_name: str) -> str:
         return applicable_types(field_name)
@@ -151,12 +151,35 @@ class JobForm(FlaskForm):
         """HTML of the form: ``cancel_url``, ``submit_label``, ``form_id`` (see ``render_form``)."""
         return render_form(self, **options)
 
-    # -- validation -----------------------------------------------------------
+    # -- submitted values -----------------------------------------------------
+
+    @property
+    def submitted(self) -> dict[str, str]:
+        """The values like ``request.form`` would hold, for services that take a form mapping.
+
+        Like the browser does, fields of other job types are left out, and the locked type and
+        name of an edited job are the real ones, not what was posted.
+        """
+        job_type = self.job_type.data
+        values: dict[str, str] = {}
+        for field in self:
+            if field.name == "csrf_token":
+                continue
+            types = applicable_types(field.name).split()
+            if types and job_type not in types:
+                continue
+            if field.type == "BooleanField":
+                if field.data:
+                    values[field.name] = "on"
+            else:
+                values[field.name] = "" if field.data is None else str(field.data)
+        return values
 
     def to_raw(self) -> dict[str, Any]:
-        """Submitted values with API field names (same conversion as the old ``request.form`` path)."""
-        data = {**self.data, "filelog": "on" if self.filelog.data else ""}
-        return raw_from_form(data)
+        """Submitted values with API field names, as ``ValidatedJob.build_payload`` expects."""
+        return raw_from_form(self.submitted)
+
+    # -- validation -----------------------------------------------------------
 
     def validate(self, extra_validators: Any = None) -> bool:
         self.result = None
@@ -171,3 +194,4 @@ class JobForm(FlaskForm):
     def payload(self) -> dict[str, Any]:
         """Request body of create/update job; only meaningful after a successful validation."""
         return self.result.payload if self.result else {}
+        
