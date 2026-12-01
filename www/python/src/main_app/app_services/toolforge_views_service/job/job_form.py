@@ -22,11 +22,9 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from flask_wtf import FlaskForm
-from markupsafe import Markup
 from wtforms import BooleanField, SelectField, StringField
 from wtforms.widgets import NumberInput
 
-from .job_form_render import render_form
 from .validated_job import (  # adjust the import paths to your package
     COMMON_FIELDS,
     EMAIL_OPTIONS,
@@ -180,10 +178,6 @@ class JobForm(FlaskForm):
 
     def required_types_for(self, field_name: str) -> str:
         return REQUIRED_TYPES.get(field_name, "")
-
-    def render(self, **options: Any) -> Markup:
-        """HTML of the form: ``cancel_url``, ``submit_label``, ``form_id`` (see ``render_form``)."""
-        return render_form(self, **options)
 
     # -- submitted values -----------------------------------------------------
 
