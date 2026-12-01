@@ -161,3 +161,8 @@ def render_form(form: Any, cancel_url: str = "#", submit_label: str = "", form_i
         ]
     )
     return _join([_el("form", body, method="post", id=form_id), _SCRIPT])
+
+
+__all__ = [
+    "render_form",
+]
