@@ -384,16 +384,15 @@ class OneFileProcessor:
     # ------------------------------------------------------------------
 
     def _step_update_langs(self, title_info: FilesProcessedItem) -> bool:
-        """Update the `{{Svg lang|...}}` template inside `|other versions=` of the description page.
+        """Ensure the description page contains only `{{Svg lang|dl=en}}`.
 
-        Mirrors the `Update langs` logic of the admin `update_wikitext` job (without the author update).
-        A failure here never fails the file (it is already uploaded): only this step is marked.
+        A failure here never fails the file (it is already uploaded):
+        only this step is marked.
 
         Returns:
             True when the page was saved, False otherwise.
         """
         step = title_info.steps.update_langs
-        # titles are stored without the namespace prefix, the description page needs `File:`
         file_title = FileReferenceUpdater.ensure_prefix(title_info.title)
 
         try:
@@ -404,42 +403,20 @@ class OneFileProcessor:
                 step._update(result=False, msg=f"Could not retrieve text for {file_title}")
                 return False
 
-            langs, error = self._load_langs(file_title)
-            if error:
-                step._update(result=False, msg="Could not load file languages", details={"error": error})
-                return False
-
-            if not langs:
-                step._update(result=None, msg="Skipped - no languages found", details={"langs": langs})
-                return False
-
-            new_wikitext = self.other_versions_updater.add_svg_langs(
-                text,
-                langs,
-                sort=False,
-                values_to_delete=["en"],
-            )
+            new_wikitext = self.other_versions_updater.set_svg_lang_dl(text)
             if new_wikitext.strip() == text.strip():
                 step._update(
                     result=None,
                     msg="Skipped - page content is already identical",
-                    details={"langs": langs},
                 )
                 return False
 
-            return self._save_langs_page(step, page, file_title, new_wikitext, langs)
+            return self._save_langs_page(step, page, file_title, new_wikitext)
 
         except Exception as exc:
             logger.exception("Error updating Svg lang template for %s", title_info.title)
             step._update(result=False, msg="Error updating langs", details={"error": str(exc)})
             return False
-
-    def _load_langs(self, file_title: str) -> tuple[list[str], str | None]:
-        """Returns `(langs_without_en, error)`."""
-        file_langs = self.files_service.get_file_languages(file_title)
-        if file_langs.error:
-            return [], file_langs.error
-        return [lang for lang in (file_langs.langs or []) if lang != "en"], None
 
     def _save_langs_page(
         self,
@@ -447,23 +424,22 @@ class OneFileProcessor:
         page: MwClientPage,
         file_title: str,
         new_wikitext: str,
-        langs: list[str],
     ) -> bool:
-        summary = f"Insert Svg lang ({','.join(langs)})"
+        summary = "Set Svg lang to dl=en"
         res = page.edit(new_wikitext, summary=summary)
 
         if res.success:
             step._update(
                 result=True,
                 msg=f"Updated page: {file_title}",
-                details={"summary": summary, "langs": langs, "newrevid": res.newrevid},
+                details={"summary": summary, "newrevid": res.newrevid},
             )
             return True
 
         step._update(
             result=False,
             msg="Failed to save page",
-            details={"error": res.error or "Unknown error", "summary": summary, "langs": langs},
+            details={"error": res.error or "Unknown error", "summary": summary},
         )
         return False
 
