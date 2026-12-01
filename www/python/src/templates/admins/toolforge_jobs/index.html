@@ -14,46 +14,52 @@
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">{{ icon("restart") }} Refresh</a>
     </div>
 
-    {% if not page.error %}
-    <div class="row g-2 mb-3">
-        <div class="col-6 col-md-2">
-            <div class="card card-body py-2">
-                <small class="text-muted">Total jobs</small>
-                <strong class="fs-4">{{ page.total_jobs }}</strong>
-            </div>
-        </div>
-        {% for status in ("running", "pending", "failed", "succeeded", "unknown") %}
-        <div class="col-6 col-md-2">
-            <div class="card card-body py-2">
-                <small class="text-muted">{{ status|capitalize }}</small>
-                <strong class="fs-4">{{ page.status_summary.get(status, 0) }}</strong>
-            </div>
-        </div>
-        {% endfor %}
+    {% if page.error %}
+    <p class="text-muted">The jobs could not be loaded. <a href="{{ url_for('.jobs') }}">Try again</a>.</p>
+    {% elif not page.jobs %}
+    <div class="alert alert-light border">
+        No jobs yet. <a href="{{ url_for('.job_create') }}">Create the first one</a>
+        or <a href="{{ url_for('.jobs_load') }}">load a YAML file</a>.
     </div>
+    {% else %}
 
-    <div class="row g-2 align-items-end mb-3">
-        <div class="col-md-6">
-            <label for="jobSearch" class="form-label">Search jobs</label>
-            <input id="jobSearch" type="search" class="form-control form-control-sm"
-                placeholder="Search by name, command, image or schedule">
+    {# Filters work in the browser, on the rows already rendered. #}
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-auto">
+            <div class="btn-group btn-group-sm flex-wrap" id="status-filter" role="group" aria-label="Filter by status">
+                <button type="button" class="btn btn-outline-secondary active" data-status="all">
+                    All <span class="badge text-bg-secondary">{{ page.total_jobs }}</span>
+                </button>
+                {% for status, count in page.status_summary.items() %}
+                <button type="button" class="btn btn-outline-secondary" data-status="{{ status }}">
+                    {{ status }} <span class="badge text-bg-secondary">{{ count }}</span>
+                </button>
+                {% endfor %}
+            </div>
         </div>
-        <div class="col-md-3">
-            <label for="statusFilter" class="form-label">Status</label>
-            <select id="statusFilter" class="form-select form-select-sm">
-                <option value="">All statuses</option>
-                {% for status in ("running", "pending", "failed", "succeeded", "unknown") %}
-                <option value="{{ status }}">{{ status|capitalize }}</option>
+        <div class="col-auto">
+            <select id="type-filter" class="form-select form-select-sm" aria-label="Filter by type">
+                <option value="">All types</option>
+                {% for job_type in page.job_types %}
+                <option value="{{ job_type }}">{{ job_type }}</option>
                 {% endfor %}
             </select>
         </div>
-        <div class="col-md-3 text-md-end">
-            <small id="jobCount" class="text-muted">{{ page.total_jobs }} jobs</small>
+        <div class="col-12 col-md">
+            <input type="search" id="job-search" class="form-control form-control-sm"
+                placeholder="Search name, command or image" aria-label="Search jobs">
         </div>
+        <div class="col-auto">
+            <select id="job-sort" class="form-select form-select-sm" aria-label="Sort jobs">
+                <option value="problems">Problems first</option>
+                <option value="name">Name</option>
+            </select>
+        </div>
+        <div class="col-auto text-muted"><small id="job-count"></small></div>
     </div>
 
     <div class="table-responsive">
-        <table class="table table-sm table-striped table-hover align-middle" id="jobsTable">
+        <table class="table table-sm table-striped table-hover align-middle" id="jobs-table">
             <thead>
                 <tr>
                     <th>Name</th>
@@ -76,7 +82,9 @@
                     </td>
                     <td>
                         {{ job.job_type or "—" }}
-                        {% if job.schedule %}<br><small class="text-muted">{{ job.schedule }}</small>{% endif %}
+                        {% if job.schedule %}
+                        <br><small class="text-muted">{{ job.schedule }}</small>
+                        {% endif %}
                     </td>
                     <td>
                         {{ status_badge(job.status_key) }}
@@ -93,12 +101,17 @@
                         </details>
                         {% endif %}
                     </td>
-                    <td>{{ job.status.duration if job.status else "—" }}</td>
+                    <td>
+                        {{ job.status.duration if job.status else "—" }}
+
+                    </td>
                     <td>
                         {{ job.image or job.imagename or "—" }}
                         {% if job.image_state %}<br><small class="text-muted">{{ job.image_state }}</small>{% endif %}
                     </td>
-                    <td class="text-break"><code>{{ job.cmd or "—" }}</code></td>
+                    <td class="text-break">
+                        <code>{{ job.cmd or "—" }}</code>
+                    </td>
                     <td><small>CPU {{ job.cpu or "—" }}<br>Memory {{ job.memory or "—" }}</small></td>
                     <td>
                         {% if job.filelog %}
@@ -115,11 +128,10 @@
                     </td>
                     <td class="text-nowrap">{{ job_actions(job.name) }}</td>
                 </tr>
-                {% else %}
-                <tr>
-                    <td colspan="9" class="text-center text-muted py-4">No jobs found.</td>
-                </tr>
                 {% endfor %}
+                <tr id="no-match-row" hidden>
+                    <td colspan="7" class="text-center text-muted">No job matches the filters.</td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -129,10 +141,10 @@
 {% if not page.error %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        const search = document.getElementById("jobSearch");
-        const status = document.getElementById("statusFilter");
-        const rows = Array.from(document.querySelectorAll("#jobsTable tbody tr[data-status]"));
-        const count = document.getElementById("jobCount");
+        const search = document.getElementById("job-search");
+        const status = document.getElementById("type-filter");
+        const rows = Array.from(document.querySelectorAll("#jobs-table tbody tr[data-status]"));
+        const count = document.getElementById("job-count");
 
         function filterJobs() {
             const query = search.value.trim().toLowerCase();
