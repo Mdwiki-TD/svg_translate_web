@@ -7,6 +7,8 @@ from typing import Any
 from urllib.parse import quote
 
 import requests
+import re
+import copy
 from dacite import DaciteError
 
 from ..http_client import HttpClient
@@ -24,6 +26,9 @@ from .toolforge_api_types import (
 from .toolforge_jobs_api_service import ToolforgeApiError
 
 logger = logging.getLogger(__name__)
+
+NAME_RE = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$")
+JOB_TYPES = {"one-off", "scheduled", "continuous", "webservice"}
 
 
 class MockJobs:
@@ -469,7 +474,113 @@ class MockJobs:
         return self.one_off_jobs() + self.scheduled_jobs() + self.continuous_jobs() + self.webservice_jobs()
 
 
-class ToolforgeJobsTestsService:
+class MockApiError(Exception):
+    """Mimics an HTTP error from the API (400/401/404) with the standard messages body."""
+
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message)
+        self.status_code = status_code
+        self.body = {"info": [], "warning": [], "error": [message]}
+
+
+def _messages(info=None, warning=None, error=None) -> dict[str, list[str]]:
+    return {"info": info or [], "warning": warning or [], "error": error or []}
+
+
+class MockJobsApi:
+    def __init__(self) -> None:
+        # Keyed by job name so lookups/deletes are O(1) and names stay unique
+        self._jobs: dict[str, dict[str, Any]] = {j["name"]: j for j in MockJobs().all_jobs()}
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    @property
+    def all_jobs(self) -> list[dict[str, Any]]:
+        return [copy.deepcopy(j) for j in self._jobs.values()]
+
+    @staticmethod
+    def _infer_job_type(data: dict[str, Any]) -> str:
+        if data.get("job_type"):
+            return data["job_type"]
+        if data.get("schedule"):
+            return "scheduled"
+        if data.get("continuous"):
+            return "continuous"
+        return "one-off"
+
+    def _validate(self, data: dict[str, Any]) -> str:
+        """Return the job type or raise a 400 like the real API would."""
+        name = data.get("name") or ("webservice" if data.get("job_type") == "webservice" else None)
+        if not name:
+            raise MockApiError(400, "Missing required field: name")
+        if len(name) > 52 or not NAME_RE.match(name):
+            raise MockApiError(400, f"Invalid job name: {name!r}")
+        if not data.get("imagename"):
+            raise MockApiError(400, "Missing required field: imagename")
+        job_type = self._infer_job_type(data)
+        if job_type not in JOB_TYPES:
+            raise MockApiError(400, f"Invalid job_type: {job_type!r}")
+        if job_type != "webservice" and not data.get("cmd"):
+            raise MockApiError(400, "Missing required field: cmd")
+        if job_type == "scheduled" and not data.get("schedule"):
+            raise MockApiError(400, "Missing required field: schedule")
+        return job_type
+
+    def _build_defined_job(self, data: dict[str, Any], job_type: str) -> dict[str, Any]:
+        """Turn a New*Job payload into a Defined*Job as the API would return it."""
+        name = data.get("name") or "webservice"
+        image = data["imagename"]
+        job: dict[str, Any] = {
+            "name": name,
+            "imagename": image,
+            "image": image,
+            "image_state": "stable",
+            "mount": data.get("mount", "all"),
+            "memory": data.get("memory"),
+            "cpu": data.get("cpu"),
+            "emails": data.get("emails", "none"),
+            "job_type": job_type,
+            "cmd": data.get("cmd", ""),
+            "status_short": "Pending",
+            "status_long": "Waiting to be scheduled.",
+            "status": {
+                "short": "pending",
+                "duration": "0s",
+                "up_to_date": True,
+                "messages": ["scheduling"],
+            },
+        }
+        if job_type != "webservice":
+            job["filelog"] = data.get("filelog", False)
+            job["filelog_stdout"] = data.get("filelog_stdout")
+            job["filelog_stderr"] = data.get("filelog_stderr")
+        if job_type in ("one-off", "scheduled"):
+            job["retry"] = data.get("retry", 0)
+        if job_type == "scheduled":
+            job["schedule"] = data["schedule"]
+            job["schedule_actual"] = data["schedule"]  # a real API normalizes aliases like @hourly
+            job["timeout"] = data.get("timeout")
+            job["status"].update({"previous_schedule": None, "next_schedule": None})
+        if job_type == "continuous":
+            job.update(
+                continuous=True,
+                replicas=data.get("replicas", 1),
+                port=data.get("port"),
+                port_protocol=data.get("port_protocol", "tcp"),
+                publish=data.get("publish"),
+                health_check=data.get("health_check"),
+            )
+        if job_type == "webservice":
+            job.update(
+                port=data.get("port", 8000),
+                replicas=data.get("replicas", 1),
+                health_check=data.get("health_check"),
+            )
+        return job
+
+
+class ToolforgeJobsTestsService(MockJobsApi):
     """Thin client for the Toolforge API."""
 
     def __init__(
@@ -482,7 +593,7 @@ class ToolforgeJobsTestsService:
         token: str | None = None,
         internal: bool | None = None,
     ) -> None:
-        self.all_jobs = MockJobs().all_jobs()
+        super().__init__()
         self.all_jobs_by_name = {x["name"]: x for x in self.all_jobs}
 
     @staticmethod
@@ -602,53 +713,80 @@ class ToolforgeJobsTestsService:
         return QuotaResponse.load(data)
 
     def list_jobs(self, include_unset: bool | None = None) -> JobListResponse:
-        """GET /jobs/v1/tool/{tool}/jobs: ``{"jobs": [Job, ...], "messages"}``.
-
-        ``include_unset``: when unset or True the API includes all the fields,
-        also those that were not passed on job creation.
-        """
-        data = {
-            "jobs": self.all_jobs,
-            "messages": {"info": [], "warning": [], "error": []},
-        }
+        """GET /jobs/v1/tool/{tool}/jobs: ``{"jobs": [Job, ...], "messages"}``."""
+        jobs = self.all_jobs
+        if include_unset is False:
+            # Drop fields that were never set (None values), as the real API does
+            jobs = [{k: v for k, v in j.items() if v is not None} for j in jobs]
+        data = {"jobs": jobs, "messages": _messages()}
         return JobListResponse.load(data)
 
     def create_job(self, data: dict[str, Any]) -> JobResponse:
         """POST /jobs/v1/tool/{tool}/jobs: create a job, returns ``{"job": Job, "messages"}``."""
-        result = {
-            "job": {},
-            "messages": {"info": [], "warning": [], "error": []},
-        }
+        job_type = self._validate(data)
+        name = data.get("name") or "webservice"
+        if name in self._jobs:
+            raise MockApiError(400, f"A job with the name '{name}' already exists")
+        job = self._build_defined_job(data, job_type)
+        self._jobs[name] = job
+        result = {"job": copy.deepcopy(job), "messages": _messages(info=[f"Job '{name}' created"])}
         return JobResponse.load(result)
 
     def update_job(self, data: dict[str, Any]) -> UpdateResponse:
         """PATCH /jobs/v1/tool/{tool}/jobs: update or create a job, ``{"messages", "job_changed"}``."""
-        result = {}
+        job_type = self._validate(data)
+        name = data.get("name") or "webservice"
+        new_job = self._build_defined_job(data, job_type)
+        old_job = self._jobs.get(name)
+        # Only compare the user-settable fields, ignoring runtime status
+        ignore = {"status", "status_short", "status_long", "image_state"}
+        changed = old_job is None or any(old_job.get(k) != v for k, v in new_job.items() if k not in ignore)
+        if changed:
+            self._jobs[name] = new_job
+        result = {
+            "messages": _messages(info=[f"Job '{name}' {'updated' if changed else 'unchanged'}"]),
+            "job_changed": changed,
+        }
         return UpdateResponse.load(result)
 
     def flush_jobs(self) -> MessagesResponse:
         """DELETE /jobs/v1/tool/{tool}/jobs: delete ALL jobs of the tool, ``{"messages"}``."""
-        data = {}
+        count = len(self._jobs)
+        self._jobs.clear()
+        data = {"messages": _messages(info=[f"Flushed {count} jobs"])}
         return MessagesResponse.load(data)
 
     def delete_job(self, job_id: str | int) -> MessagesResponse:
         """DELETE /jobs/v1/tool/{tool}/jobs/{id}: ``{"messages"}``. 404 if it does not exist."""
-        data = {}
+        if str(job_id) not in self._jobs:
+            raise MockApiError(404, f"Job '{job_id}' does not exist")
+        del self._jobs[str(job_id)]
+        data = {"messages": _messages(info=[f"Job '{job_id}' deleted"])}
         return MessagesResponse.load(data)
 
-    def restart_job(
-        self,
-        job_id: str | int,
-    ) -> MessagesResponse:
+    def restart_job(self, job_id: str | int) -> MessagesResponse:
         """POST /jobs/v1/tool/{tool}/jobs/{id}/restart: ``{"messages"}`` (a cronjob runs right now)."""
-        data = {}
+        job = self._jobs.get(str(job_id))
+        if job is None:
+            raise MockApiError(404, f"Job '{job_id}' does not exist")
+        # Reset the runtime status to a freshly started one
+        job["status_short"] = "Running"
+        job["status_long"] = "Running since a few seconds ago."
+        job["status"] = {**job["status"], "short": "running", "duration": "1s", "messages": []}
+        data = {"messages": _messages(info=[f"Job '{job_id}' restarted"])}
         return MessagesResponse.load(data)
 
-    def healthcheck(self) -> Any:
-        return self.api.healthcheck()
+    def healthcheck(self) -> dict[str, Any]:
+        """GET /jobs/v1/healthz."""
+        return {"health": {"status": "OK", "message": "Service is healthy"}, "messages": _messages()}
 
-    def metrics(self) -> Any:
-        return self.api.metrics()
+    def metrics(self) -> str:
+        """GET /jobs/v1/metrics: Prometheus text format."""
+        return (
+            "# HELP jobs_api_jobs_total Number of jobs defined.\n"
+            "# TYPE jobs_api_jobs_total gauge\n"
+            f"jobs_api_jobs_total {len(self._jobs)}\n"
+        )
 
     def show_job(self, job_id: str | int) -> JobResponse:
         """GET /jobs/v1/tool/{tool}/jobs/{id}: ``{"job": Job, "messages"}``. 404 if it does not exist."""
