@@ -5,6 +5,7 @@ Worker module for copy_svg_langs.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 from ....api_services.files_service import FilesService
@@ -137,7 +138,7 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
 
         try:
             step_result: ExtractResult = SvgTranslationExtractor().extract(
-                main_title_path,  # pyright: ignore[reportArgumentType]
+                Path(main_title_path),
             )
         except Exception as e:
             logger.exception("Error in stage translations")
@@ -204,14 +205,17 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
         title_info = FilesProcessedItem(title=self.main_title)
         self.main_title_info = title_info
 
+        title_info.steps.nested._update(result=None, msg="skipped")
+        title_info.steps.translations._update(result=None, msg="skipped")
+        title_info.steps.inject._update(result=None, msg="skipped")
+        title_info.steps.upload._update(result=None, msg="skipped")
+
         downloaded_path = self.files_processor._step_download(title_info)
         if downloaded_path:
             title_info.file_path = downloaded_path
-            title_info.steps.nested._update(result=None, msg="skipped")
-            title_info.steps.translations._update(result=None, msg="skipped")
-            title_info.steps.inject._update(result=None, msg="skipped")
-            title_info.steps.upload._update(result=None, msg="skipped")
             self.files_processor._step_update_langs(title_info)
+        else:
+            title_info.steps.update_langs._update(result=None, msg="skipped - download failed")
 
         self.update_status(title_info)
         return bool(downloaded_path)
