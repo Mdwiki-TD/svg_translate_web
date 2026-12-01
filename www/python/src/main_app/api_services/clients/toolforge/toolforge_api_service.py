@@ -152,8 +152,7 @@ class ToolforgeApiService:
             headers=headers,
             **kwargs,
         )
-        logger.debug("response url:[%s], status: %s", url, response.status_code)
-        logger.debug("headers:[%s]", headers)
+        logger.debug("response url:[%s], status: %s", self.redact(url), response.status_code)
 
         if check:
             response.raise_for_status()
