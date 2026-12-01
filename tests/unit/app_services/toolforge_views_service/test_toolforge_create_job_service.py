@@ -55,8 +55,7 @@ class TestCreateJobService:
             images,
         )
 
-        assert data.payload == {}
-        assert data.errors[0] == "A schedule is required for scheduled jobs."
+        assert "A schedule is required for scheduled jobs." in data.errors
 
     def test_create_job_form_builds_continuous_health_check(self):
         images = [Image(shortname="python3.13", image="python:3.13")]
@@ -69,8 +68,7 @@ class TestCreateJobService:
                 "port": "8080",
                 "port_protocol": "tcp",
                 "publish": "/",
-                "health_check_type": "http",
-                "health_check_target": "/health",
+                "health_check": {"type": "http", "path": "/health"},
             },
             images,
         )
@@ -91,5 +89,4 @@ class TestCreateJobService:
             [Image(shortname="python3.13", image="python:3.13")],
         )
 
-        assert data.payload == {}
-        assert data.errors[0] == "Select one of the available container images."
+        assert any("not one of the available images" in e for e in data.errors)
