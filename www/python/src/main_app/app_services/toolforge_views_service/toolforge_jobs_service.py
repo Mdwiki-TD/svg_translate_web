@@ -89,14 +89,8 @@ class JobsPageServiceHelpers:
             return None
         return (f"Invalid job name: {job_id[:60]!r}", "danger")
 
-
-class JobsPageService(JobsPageServiceHelpers):
-    """Build the data of the jobs pages from the Toolforge API."""
-
-    def __init__(self, toolforge: ToolforgeJobsService | None = None) -> None:
-        self.toolforge = toolforge or ToolforgeJobsService()
-
-    def _message_by_code(self, action: str, code: int) -> Message:
+    @staticmethod
+    def _message_by_code(action: str, code: int) -> Message:
         if code == 400:
             logger.warning("Failed to %s: bad request", action)
             return (f"Failed to {action}: bad request (400).", "danger")
@@ -112,6 +106,13 @@ class JobsPageService(JobsPageServiceHelpers):
                 "danger",
             )
         return ("", "")
+
+
+class JobsPageService(JobsPageServiceHelpers):
+    """Build the data of the jobs pages from the Toolforge API."""
+
+    def __init__(self, toolforge: ToolforgeJobsService | None = None) -> None:
+        self.toolforge = toolforge or ToolforgeJobsService()
 
     def _failure_messages(self, action: str, exc: Exception) -> list[Message]:
         """Log an API failure and return the flash messages for it."""

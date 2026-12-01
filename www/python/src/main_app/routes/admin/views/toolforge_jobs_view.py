@@ -32,8 +32,13 @@ class BaseJobsView(MethodView):
 
     decorators = [admin_required]
 
-    def __init__(self, service: JobsPageService | None = None) -> None:
+    def __init__(
+        self,
+        service: JobsPageService | None = None,
+        index_template: str | None = None,
+    ) -> None:
         self.service = service or JobsPageService()
+        self.index_template = index_template or "admins/toolforge_jobs/index_new.html"
 
     @staticmethod
     def _flash_all(messages: list[tuple[str, str]]) -> None:
@@ -50,7 +55,7 @@ class JobsView(BaseJobsView):
         page: JobsPage = self.service.build_jobs_page()
         self._flash_all(page.messages)
         return render_template(
-            "admins/toolforge_jobs/index_new.html",
+            self.index_template,
             page=page,
         )
 
@@ -265,32 +270,37 @@ class ToolforgeJobsView:
     """Registrar class to bind the jobs MethodViews to a Blueprint."""
 
     @staticmethod
-    def register(bp: Blueprint) -> None:
+    def register(
+        bp: Blueprint,
+        service: JobsPageService | None = None,
+        index_template: str | None = None,
+    ) -> None:
         """Register jobs URL rules on the provided blueprint."""
+        view_args = (service, index_template)
 
-        bp.add_url_rule("/", view_func=JobsView.as_view("jobs"))
-        bp.add_url_rule("/job/<job_id>", view_func=JobDetailView.as_view("job_detail"))
-        bp.add_url_rule("/job/<job_id>/logs", view_func=JobLogsView.as_view("job_logs"))
+        bp.add_url_rule("/", view_func=JobsView.as_view("jobs", *view_args))
+        bp.add_url_rule("/job/<job_id>", view_func=JobDetailView.as_view("job_detail", *view_args))
+        bp.add_url_rule("/job/<job_id>/logs", view_func=JobLogsView.as_view("job_logs", *view_args))
 
         # Endpoint to read error/log files like:
         #   - /data/project/mdwiki/backup.out (filelog_stdout)
         #   - /data/project/mdwiki/backup.err (filelog_stderr)
         bp.add_url_rule(
             "/job/<job_id>/logs/<any(stdout,stderr):filelog>",
-            view_func=JobLogsFileView.as_view("job_logs_file"),
+            view_func=JobLogsFileView.as_view("job_logs_file", *view_args),
         )
-        bp.add_url_rule("/job/<job_id>/edit", view_func=EditJobView.as_view("job_edit"))
-        bp.add_url_rule("/job/<job_id>/restart", view_func=JobRestartView.as_view("job_restart"))
-        bp.add_url_rule("/job/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete"))
+        bp.add_url_rule("/job/<job_id>/edit", view_func=EditJobView.as_view("job_edit", *view_args))
+        bp.add_url_rule("/job/<job_id>/restart", view_func=JobRestartView.as_view("job_restart", *view_args))
+        bp.add_url_rule("/job/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete", *view_args))
 
-        bp.add_url_rule("/new_job", view_func=CreateJobView1.as_view("job_create_n"))
-        bp.add_url_rule("/new", view_func=CreateJobView.as_view("job_create"))
+        bp.add_url_rule("/new_job", view_func=CreateJobView1.as_view("job_create_n", *view_args))
+        bp.add_url_rule("/new", view_func=CreateJobView.as_view("job_create", *view_args))
 
-        bp.add_url_rule("/load", view_func=JobsLoadView.as_view("jobs_load"))
-        bp.add_url_rule("/export", view_func=JobsExportView.as_view("jobs_export"))
+        bp.add_url_rule("/load", view_func=JobsLoadView.as_view("jobs_load", *view_args))
+        bp.add_url_rule("/export", view_func=JobsExportView.as_view("jobs_export", *view_args))
 
-        bp.add_url_rule("/images", view_func=ImagesView.as_view("images"))
-        bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas"))
+        bp.add_url_rule("/images", view_func=ImagesView.as_view("images", *view_args))
+        bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas", *view_args))
 
 
 __all__ = [
