@@ -46,7 +46,7 @@ ADMIN_ROUTE_MODULES: list[RouteModule] = [
     RouteModule(route_cls=CheckErrorsView, name="errors", url_prefix="/errors"),
     RouteModule(route_cls=CheckErrorLogsView, name="error_logs", url_prefix="/error-logs"),
     RouteModule(route_cls=ToolforgeJobsView, name="tfj", url_prefix="/tfj"),
-    RouteModule(route_cls=ToolforgeTestJobsView, name="tfj_test", url_prefix="/tfj"),
+    RouteModule(route_cls=ToolforgeTestJobsView, name="tfj_test", url_prefix="/tfj/_test"),
 ]
 
 

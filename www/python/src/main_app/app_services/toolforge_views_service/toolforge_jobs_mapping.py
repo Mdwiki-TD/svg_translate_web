@@ -12,6 +12,8 @@ from .toolforge_mapping import (
     Message,
 )
 
+from .toolforge_jobs_forms import job_to_form_values
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_LOG_LINES = 200
@@ -126,6 +128,7 @@ class JobActionResult:
     redirect_endpoint: str = "jobs"
     redirect_job_id: str | None = None
 
+
 @dataclass
 class JobFormPage:
     """Data of the new/edit job form."""
@@ -140,6 +143,33 @@ class JobFormPage:
     @property
     def editing(self) -> bool:
         return self.job_id is not None
+
+    @classmethod
+    def form_page(
+        cls,
+        job_id: str | None,
+        images: list[str],
+        messages: list[Message],
+        invalid: Message | None,
+        job: ToolForgeJob | None,
+    ) -> JobFormPage:
+        """Build the empty form, or the form prefilled with an existing job when ``job_id`` is given."""
+        page = JobFormPage(job_id=job_id, images=images, messages=messages)
+        if job_id is None:
+            return page
+
+        page.error = True  # until the job is loaded
+        if invalid:
+            page.messages.append(invalid)
+            return page
+
+        if job is None:
+            page.messages.append((f"Job '{job_id}' was not found.", "danger"))
+            return page
+
+        page.values = job_to_form_values(job)
+        page.error = False
+        return page
 
 
 @dataclass

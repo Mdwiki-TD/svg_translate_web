@@ -3,7 +3,7 @@
 
 {% block admin_contents %}
 <div class="container-fluid py-3">
-    <p class="mb-2"><a href="{{ url_for('admin_panel.tfj.jobs') }}">&larr; Back to jobs</a></p>
+    <p class="mb-2"><a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a></p>
     <h2 class="mb-3">Create Toolforge job</h2>
 
     {% if page.error %}
@@ -141,7 +141,7 @@
 
         <div class="d-flex gap-2 mt-4">
             <button type="submit" class="btn btn-primary" {% if page.error or not page.images %}disabled{% endif %}>Create job</button>
-            <a href="{{ url_for('admin_panel.tfj.jobs') }}" class="btn btn-outline-secondary">Cancel</a>
+            <a href="{{ url_for('.jobs') }}" class="btn btn-outline-secondary">Cancel</a>
         </div>
     </form>
 </div>

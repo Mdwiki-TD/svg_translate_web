@@ -54,9 +54,9 @@ def mock_lang_worker(mock_base_worker, mock_before_run) -> AddLangCategoriesWork
 
 class TestPageInfo:
     def test_page_info_initialization(self):
-        info = PageInfo(title="OWID/test_page")
+        info = PageInfo(title="OWID/test_job")
 
-        assert info.title == "OWID/test_page"
+        assert info.title == "OWID/test_job"
         assert info.svg_file is None
         assert info.lang_codes == []
         assert info.categories_added == []
@@ -66,7 +66,7 @@ class TestPageInfo:
         assert info._categories == []
 
     def test_page_info_steps_initialized(self):
-        info = PageInfo(title="OWID/test_page")
+        info = PageInfo(title="OWID/test_job")
 
         expected_steps = [
             "load_page_text",
@@ -82,7 +82,7 @@ class TestPageInfo:
             assert step.msg is None
 
     def test_page_info_to_json(self):
-        info = PageInfo(title="OWID/test_page")
+        info = PageInfo(title="OWID/test_job")
         info.status = "completed"
         info.svg_file = "test.svg"
         info.lang_codes = ["en", "ar"]
@@ -90,7 +90,7 @@ class TestPageInfo:
 
         result = info.to_json()
 
-        assert result["title"] == "OWID/test_page"
+        assert result["title"] == "OWID/test_job"
         assert result["svg_file"] == "test.svg"
         assert result["lang_codes"] == ["en", "ar"]
         assert result["categories_added"] == ["[[Category:English-language SVG]]"]
@@ -541,7 +541,7 @@ class TestProcess:
         mock_lang_categories_services["get_user_site"].return_value = mock_site
 
         mock_page = MagicMock()
-        mock_page.name = "OWID/test_page"
+        mock_page.name = "OWID/test_job"
         mock_site.allpages.return_value = [mock_page]
 
         worker = AddLangCategoriesWorker(

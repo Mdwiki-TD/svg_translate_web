@@ -7,18 +7,18 @@
 <div class="container-fluid py-3">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <h2 class="mb-0 me-auto">Toolforge jobs</h2>
-        <a class="btn btn-sm btn-primary" href="{{ url_for('admin_panel.tfj.job_create') }}">{{ icon("plus") }} New job</a>
-        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_panel.tfj.jobs_load') }}">{{ icon("upload") }} Load YAML</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_panel.tfj.jobs_export') }}">{{ icon("download") }} Export YAML</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_panel.tfj.jobs') }}">{{ icon("restart") }} Refresh</a>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('.job_create') }}">{{ icon("plus") }} New job</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.jobs_load') }}">{{ icon("upload") }} Load YAML</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs_export') }}">{{ icon("download") }} Export YAML</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">{{ icon("restart") }} Refresh</a>
     </div>
 
     {% if page.error %}
-    <p class="text-muted">The jobs could not be loaded. <a href="{{ url_for('admin_panel.tfj.jobs') }}">Try again</a>.</p>
+    <p class="text-muted">The jobs could not be loaded. <a href="{{ url_for('.jobs') }}">Try again</a>.</p>
     {% elif not page.jobs %}
     <div class="alert alert-light border">
-        No jobs yet. <a href="{{ url_for('admin_panel.tfj.job_create') }}">Create the first one</a>
-        or <a href="{{ url_for('admin_panel.tfj.jobs_load') }}">load a YAML file</a>.
+        No jobs yet. <a href="{{ url_for('.job_create') }}">Create the first one</a>
+        or <a href="{{ url_for('.jobs_load') }}">load a YAML file</a>.
     </div>
     {% else %}
 
@@ -76,7 +76,7 @@
                     data-rank="{{ ranks.get(job.status_key, 5) }}"
                     data-search="{{ ((job.name or '') ~ ' ' ~ (job.cmd or '') ~ ' ' ~ (job.imagename or job.image or '')) | lower }}">
                     <td>
-                        <a href="{{ url_for(job_detail_endpoint, job_id=job.name) }}"><code>{{ job.name }}</code></a>
+                        <a href="{{ url_for('.job_detail', job_id=job.name) }}"><code>{{ job.name }}</code></a>
                         {{ type_badge(job.job_type) }}
                         {% if job.schedule %}
                         <br><small class="text-muted">cron <code>{{ job.schedule }}</code></small>
@@ -120,10 +120,10 @@
                     <td>
                         {% if job.filelog %}
                         <small>
-                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stdout') }}"
+                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stdout') }}"
                                 target="_blank">stdout</a>
                             <br>
-                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stderr') }}"
+                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stderr') }}"
                                 target="_blank">stderr</a>
                         </small>
                         {% endif %}

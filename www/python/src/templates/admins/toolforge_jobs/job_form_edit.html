@@ -18,8 +18,8 @@
 
 <div class="container-fluid py-3" style="max-width: 920px;">
   <p class="mb-2">
-    <a href="{{ url_for('admin_panel.tfj.jobs') }}">&larr; Back to jobs</a>
-    &middot; <a href="{{ url_for('admin_panel.tfj.job_detail', job_id=page.job_id) }}">Job details</a>
+    <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
+    &middot; <a href="{{ url_for('.job_detail', job_id=page.job_id) }}">Job details</a>
   </p>
   <h2 class="mb-3">Edit job <code>{{ page.job_id }}</code></h2>
 
@@ -79,7 +79,7 @@
 
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary">Save changes</button>
-      <a class="btn btn-outline-secondary" href="{{ url_for('admin_panel.tfj.jobs') }}">Cancel</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('.jobs') }}">Cancel</a>
     </div>
   </form>
 

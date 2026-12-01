@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, is_dataclass
@@ -20,12 +19,12 @@ import requests
 from dacite import DaciteError
 
 from ...api_services.clients import ToolforgeJobsService
+from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse
 from ...api_services.clients.toolforge.toolforge_jobs_api_service import ToolforgeApiError
 from .toolforge_jobs_forms import (
     JOB_NAME_MAX_LENGTH,
     JOB_NAME_PATTERN,
     build_job_payload,
-    job_to_form_values,
     jobs_to_yaml,
     parse_jobs_yaml,
     raw_from_form,
@@ -61,11 +60,6 @@ _LEVEL_TO_CATEGORY = {
     "warning": "warning",
     "error": "danger",
 }
-
-# Job name rules from the OpenAPI spec.
-JOB_NAME_PATTERN = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$")
-JOB_NAME_MAX_LENGTH = 52
-
 
 LOG_FILE_STREAMS = ("stdout", "stderr")
 ALLOWED_LOG_SUFFIXES = {".out", ".err", ".log"}
@@ -147,20 +141,21 @@ class JobsPageService(JobsPageServiceHelpers):
     # Pages
     # ------------------------------------------------------------------
 
-    def build_jobs_page(self, test_page: bool = False) -> JobsPage:
+    def build_jobs_page(self) -> JobsPage:
         """Fetch the jobs and build the page data, never raising."""
         action = "load Toolforge jobs"
-        if test_page:
-            payload = self.toolforge.list_jobs_test()
-        else:
-            try:
-                payload = self.toolforge.list_jobs()
-            except _API_ERRORS as exc:
-                return JobsPage(
-                    messages=self._failure_messages(action, exc),
-                    error=True,
-                )
 
+        try:
+            payload = self.toolforge.list_jobs()
+        except _API_ERRORS as exc:
+            return JobsPage(
+                messages=self._failure_messages(action, exc),
+                error=True,
+            )
+
+        return self.render_jobs_page(payload)
+
+    def render_jobs_page(self, payload: JobListResponse) -> JobsPage:
         # Problems first (failed, pending...), then by name.
         jobs = sorted(payload.jobs or [], key=lambda j: (STATUS_RANK.get(j.status_key, len(STATUS_RANK)), j.name or ""))
         summary = Counter(j.status_key for j in jobs)  # keeps the order of the sorted jobs
@@ -346,27 +341,23 @@ class JobsPageService(JobsPageServiceHelpers):
     def build_form_page(self, job_id: str | None = None) -> JobFormPage:
         """Build the empty form, or the form prefilled with an existing job when ``job_id`` is given."""
         images, messages = self._list_images()
-        page = JobFormPage(job_id=job_id, images=images, messages=messages)
-        if job_id is None:
-            return page
 
-        page.error = True  # until the job is loaded
-        invalid = self.invalid_name_message(job_id)
-        if invalid:
-            page.messages.append(invalid)
-            return page
+        invalid = self.invalid_name_message(job_id) if job_id else None
+        job = None
 
-        try:
-            job = self.toolforge.show_job(job_id).job
-        except _API_ERRORS as exc:
-            page.messages.extend(self._failure_messages(f"load job '{job_id}'", exc))
-            return page
-        if job is None:
-            page.messages.append((f"Job '{job_id}' was not found.", "danger"))
-            return page
+        if not invalid and job_id:
+            try:
+                job = self.toolforge.show_job(job_id).job
+            except _API_ERRORS as exc:
+                messages.extend(self._failure_messages(f"load job '{job_id}'", exc))
 
-        page.values = job_to_form_values(job)
-        page.error = False
+        page = JobFormPage.form_page(
+            job_id=job_id,
+            images=images,
+            messages=messages,
+            invalid=invalid,
+            job=job,
+        )
         return page
 
     def submit_job_form(self, form: Mapping[str, str], job_id: str | None = None) -> JobFormPage:
@@ -384,7 +375,11 @@ class JobsPageService(JobsPageServiceHelpers):
 
         validated = build_job_payload(raw_from_form(values), warn_dropped=False)
         if not validated.ok:
-            return self._form_again(values, job_id, [(text, "danger") for text in validated.errors])
+            return self._form_again(
+                values,
+                job_id,
+                [(text, "danger") for text in validated.errors],
+            )
 
         name = validated.name
         if job_id is None:
@@ -401,12 +396,27 @@ class JobsPageService(JobsPageServiceHelpers):
             )
 
         if not result.ok:
-            return self._form_again(values, job_id, result.messages)
+            return self._form_again(
+                values,
+                job_id,
+                result.messages,
+            )
+
         return JobFormPage(job_id=job_id, values=values, messages=result.messages, saved_job=name)
 
-    def _form_again(self, values: dict[str, str], job_id: str | None, messages: list[Message]) -> JobFormPage:
+    def _form_again(
+        self,
+        values: dict[str, str],
+        job_id: str | None,
+        messages: list[Message],
+    ) -> JobFormPage:
         images, image_messages = self._list_images()
-        return JobFormPage(job_id=job_id, values=values, images=images, messages=[*messages, *image_messages])
+        return JobFormPage(
+            job_id=job_id,
+            values=values,
+            images=images,
+            messages=[*messages, *image_messages],
+        )
 
     # ------------------------------------------------------------------
     # Load / export YAML
@@ -445,12 +455,18 @@ class JobsPageService(JobsPageServiceHelpers):
 
         if delete_missing and parsed.ok:
             in_file = {job.name for job in parsed.jobs}
-            page.deletions = [
-                LoadEntry(label=name, job_type=job.job_type or "", action="delete")
-                for name, job in sorted(current.items())
+            for name, job in sorted(current.items()):
                 # Webservice jobs are managed with the `webservice` command, not with jobs.yaml.
-                if name not in in_file and job.job_type != "webservice"
-            ]
+                if name in in_file:
+                    continue
+                if job.job_type == "webservice":
+                    continue
+                entry = LoadEntry(
+                    label=name or "",
+                    job_type=job.job_type or "",
+                    action="delete",
+                )
+                page.deletions.append(entry)
 
         page.ok = parsed.ok
         return page

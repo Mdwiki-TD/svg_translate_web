@@ -240,42 +240,6 @@ class ToolforgeJobsService:
         )
         return MessagesResponse.load(data)
 
-    def list_jobs_test(self, include_unset: bool | None = None) -> JobListResponse:
-        simple_job = self.simple_job()
-
-        return JobListResponse.load(
-            {
-                "jobs": [simple_job],
-                "messages": {"info": [], "warning": [], "error": []},
-            }
-        )
-
-    def simple_job(self):
-        return {
-            "name": "update",
-            "imagename": "python3.13",
-            "mount": "all",
-            "memory": "0.5Gi",
-            "cpu": "0.1",
-            "emails": "none",
-            "image": "python3.13",
-            "image_state": "stable",
-            "status_short": "Failed",
-            "status_long": 'Last run at 2026-11-03T22: 46: 26Z. Pod in "Failed" phase. State "terminated". Reason "Error". Started at "2026-11-03T22: 46: 30Z". Finished at "2026-11-03T22: 46: 30Z". Exit code "127".',
-            "filelog": True,
-            "filelog_stdout": "/data/project/z/update.out",
-            "filelog_stderr": "/data/project/z/update.err",
-            "cmd": "~/shs/update.shz",
-            "job_type": "one-off",
-            "retry": 0,
-            "status": {
-                "short": "failed",
-                "duration": "3s",
-                "up_to_date": True,
-                "messages": ["exitcode 127"],
-            },
-        }
-
     def healthcheck(self) -> Any:
         return self.api.healthcheck()
 

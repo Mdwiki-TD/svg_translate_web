@@ -8,9 +8,9 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h2 class="mb-0">Toolforge jobs</h2>
         <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary btn-sm" href="{{ url_for('admin_panel.tfj.job_create') }}">Create job</a>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin_panel.tfj.images') }}">Images</a>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin_panel.tfj.quotas') }}">Quotas</a>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('.job_create') }}">Create job</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('.images') }}">Images</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('.quotas') }}">Quotas</a>
         </div>
     </div>
 
@@ -72,7 +72,7 @@
                 <tr data-status="{{ job.status_key }}"
                     data-search="{{ [job.name, job.job_type, job.image, job.cmd, job.schedule, job.cpu, job.memory]|join(' ')|lower }}">
                     <td>
-                        <a href="{{ url_for(job_detail_endpoint, job_id=job.name) }}"><code>{{ job.name }}</code></a>
+                        <a href="{{ url_for('.job_detail', job_id=job.name) }}"><code>{{ job.name }}</code></a>
                     </td>
                     <td>
                         {{ job.job_type or "—" }}
@@ -103,12 +103,12 @@
                     <td>
                         {% if job.filelog %}
                         <small>
-                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stdout') }}" target="_blank">stdout</a>
+                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stdout') }}" target="_blank">stdout</a>
                             ·
-                            <a href="{{ url_for('admin_panel.tfj.job_logs_file', job_id=job.name, filelog='stderr') }}" target="_blank">stderr</a>
+                            <a href="{{ url_for('.job_logs_file', job_id=job.name, filelog='stderr') }}" target="_blank">stderr</a>
                         </small>
                         {% else %}
-                        <a href="{{ url_for('admin_panel.tfj.job_logs', job_id=job.name) }}">API logs</a>
+                        <a href="{{ url_for('.job_logs', job_id=job.name) }}">API logs</a>
                         {% endif %}
                     </td>
                     <td class="text-nowrap">{{ job_actions(job.name) }}</td>
