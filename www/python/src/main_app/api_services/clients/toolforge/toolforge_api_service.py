@@ -64,6 +64,7 @@ class ToolforgeApiService:
         self.api_url = API_URL if self.internal else EXTERNAL_API_URL
         # The internal cert is self-signed (internal to k8s); the external one is valid.
         self.verify = verify if verify is not None else not self.internal
+
         self.timeout = timeout or REQUEST_TIMEOUT
         self.api_route: API_ROUTES = api_route
 
@@ -84,8 +85,10 @@ class ToolforgeApiService:
             if value is None:
                 continue
             query[key] = str(value).lower() if isinstance(value, bool) else value
+
         if not self.internal:
             query["token"] = self.token
+
         url = f"{self.api_url}{path}"
         return f"{url}?{urlencode(query)}" if query else url
 
@@ -93,9 +96,11 @@ class ToolforgeApiService:
         """Hide the deploy token, which requests puts in error messages (it is in the URL)."""
         if not self.token:
             return text
+
         variants = {self.token, quote(self.token), quote(self.token, safe=""), quote_plus(self.token)}
         for variant in sorted(variants, key=len, reverse=True):
             text = text.replace(variant, "***")
+
         return text
 
     # ------------------------------------------------------------------
@@ -118,7 +123,11 @@ class ToolforgeApiService:
         if not self.internal and not self.token:
             raise ValueError(f"{TOKEN_ENV} is not set")
 
-        kwargs: dict[str, Any] = {"verify": self.verify, "timeout": self.timeout}
+        # The cert is currently self-signed, internal to k8s as we use the internal endpoint
+        # https://wikitech.wikimedia.org/wiki/Help:Toolforge/API
+        verify = False  # verify = self.verify
+
+        kwargs: dict[str, Any] = {"verify": verify, "timeout": self.timeout}
 
         if self.internal:
             # The client certificate is only used by the internal endpoint.
@@ -127,16 +136,24 @@ class ToolforgeApiService:
         if json is not None:
             kwargs["json"] = json
 
+        headers = {
+            "Accept": "application/json",
+        }
+
         # Relies on HttpClient exposing get/post/put/patch/delete.
+        url = self.build_url(path, params)
+
         response = self.http_client.request(
             method=method,
-            url=self.build_url(path, params),
+            url=url,
+            headers=headers,
             **kwargs,
         )
+        logger.debug("response url:[%s], status: %s", self.redact(url), response.status_code)
+
         if check:
             response.raise_for_status()
 
-        logger.debug("response status: %s", response.status_code)
         return response
 
     @staticmethod

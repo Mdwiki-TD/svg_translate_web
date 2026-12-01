@@ -68,7 +68,7 @@ def test_create_job_returns_created_job_for_redirect():
 
     assert result.ok is True
     assert result.redirect_endpoint == "job_detail"
-    assert result.redirect_job_id == "my-job"
+    assert result.saved_job == "my-job"
     assert ("Job 'my-job' created.", "success") in result.messages
     assert ("Created by API", "info") in result.messages
     toolforge.create_job.assert_called_once_with({"name": "my-job", "imagename": "python3.13", "job_type": "one-off"})

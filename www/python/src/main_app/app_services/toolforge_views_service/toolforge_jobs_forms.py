@@ -1,0 +1,259 @@
+"""Validation and conversion of Toolforge job definitions. Flask-free.
+
+Used by the "new / edit job" form and by the "load YAML" page, so both go through
+the same rules (taken from the OpenAPI spec, ``jobsNew*Job`` schemas):
+
+- ``ValidatedJob.build_payload``: raw values (HTML form or YAML entry) -> validated request body.
+- ``parse_jobs_yaml``: text of a ``jobs.yaml`` file -> one ValidatedJob per entry.
+
+The YAML format is the one of the ``toolforge jobs load`` command (``command``, ``image``,
+``continuous: true``, ``filelog-stdout``...). The API names (``cmd``, ``imagename``,
+``job_type``) are accepted too.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+import yaml
+
+from ...api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
+from .job.validated_job import ValidatedJob, is_truthy
+
+logger = logging.getLogger(__name__)
+# Job name rules from the OpenAPI spec.
+JOB_NAME_PATTERN = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$")
+JOB_NAME_MAX_LENGTH = 52
+
+MAX_YAML_BYTES = 200_000
+MAX_YAML_JOBS = 100
+
+JOB_TYPES = ("one-off", "scheduled", "continuous", "webservice")
+EMAIL_OPTIONS = ("none", "all", "onfinish", "onfailure")
+MOUNT_OPTIONS = ("all", "none")
+PORT_PROTOCOLS = ("tcp", "udp")
+HEALTH_CHECK_TYPES = ("script", "http")
+
+_FILELOG_FIELDS = {"filelog", "filelog_stdout", "filelog_stderr"}
+
+COMMON_FIELDS = frozenset({"name", "imagename", "job_type", "memory", "cpu", "emails", "mount"})
+
+# Fields accepted by each job type, besides COMMON_FIELDS.
+TYPE_FIELDS: dict[str, frozenset[str]] = {
+    "one-off": frozenset({"cmd", "retry"} | _FILELOG_FIELDS),
+    "scheduled": frozenset({"cmd", "retry", "schedule", "timeout"} | _FILELOG_FIELDS),
+    "continuous": frozenset({"cmd", "replicas", "port", "port_protocol", "publish", "health_check"} | _FILELOG_FIELDS),
+    "webservice": frozenset({"cmd", "replicas", "port", "health_check"}),
+}
+ALL_FIELDS = COMMON_FIELDS.union(*TYPE_FIELDS.values())
+
+_INT_RANGES: dict[str, tuple[int, int | None]] = {
+    "retry": (0, 5),
+    "timeout": (0, None),
+    "replicas": (1, None),
+    "port": (1, 65535),
+}
+_ENUMS: dict[str, tuple[str, ...]] = {
+    "emails": EMAIL_OPTIONS,
+    "mount": MOUNT_OPTIONS,
+    "port_protocol": PORT_PROTOCOLS,
+}
+
+# ``jobs.yaml`` keys (after "-" -> "_") that map to an API field.
+_YAML_ALIASES = {"command": "cmd", "image": "imagename", "type": "job_type"}
+# Keys of the toolforge CLI that have no meaning here.
+_IGNORED_YAML_KEYS = {"wait"}
+
+_TRUE_VALUES = {"true", "yes", "on", "1"}
+
+
+def _is_blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+@dataclass
+class YamlParseResult:
+    jobs: list[ValidatedJob] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)  # problems of the file itself
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors and all(job.ok for job in self.jobs)
+
+
+# ----------------------------------------------------------------------
+# HTML form <-> payload
+# ----------------------------------------------------------------------
+
+_FORM_TEXT_FIELDS = (
+    "name",
+    "imagename",
+    "job_type",
+    "cmd",
+    "schedule",
+    "timeout",
+    "retry",
+    "replicas",
+    "port",
+    "port_protocol",
+    "publish",
+    "memory",
+    "cpu",
+    "emails",
+    "mount",
+    "filelog_stdout",
+    "filelog_stderr",
+)
+
+
+def raw_from_form(form: Mapping[str, str]) -> dict[str, Any]:
+    """Turn the submitted form into the raw dict that ``ValidatedJob.build_payload`` expects."""
+    raw: dict[str, Any] = {key: form.get(key, "") for key in _FORM_TEXT_FIELDS}
+    raw["filelog"] = form.get("filelog") in ("on", "true", "1")
+
+    kind = form.get("health_check_type", "none")
+    if kind in HEALTH_CHECK_TYPES:
+        target_key = "script" if kind == "script" else "path"
+        raw["health_check"] = {"type": kind, target_key: form.get("health_check_value", "")}
+    return raw
+
+
+def job_to_form_values(job: ToolForgeJob) -> dict[str, str]:
+    """Values to prefill the edit form with (everything is a string)."""
+    values: dict[str, str] = {}
+    for key in ALL_FIELDS:
+        if key in ("health_check", "filelog", "imagename"):
+            continue
+        value = getattr(job, key, None)
+        if value is not None:
+            values[key] = str(value)
+
+    values["imagename"] = job.imagename or job.image or ""
+    if job.filelog:
+        values["filelog"] = "on"
+    if job.health_check and job.health_check.type:
+        values["health_check_type"] = job.health_check.type
+        values["health_check_value"] = job.health_check.script or job.health_check.path or ""
+    return values
+
+
+# ----------------------------------------------------------------------
+# YAML <-> jobs
+# ----------------------------------------------------------------------
+
+
+def _normalize_yaml_entry(entry: Mapping[Any, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Map the keys of one ``jobs.yaml`` entry to API field names."""
+    errors: list[str] = []
+    raw: dict[str, Any] = {}
+    for key, value in entry.items():
+        name = str(key).strip().replace("-", "_")
+        raw[_YAML_ALIASES.get(name, name)] = value
+
+    for key in _IGNORED_YAML_KEYS:
+        raw.pop(key, None)
+
+    script = raw.pop("health_check_script", None)
+    http_path = raw.pop("health_check_http", None)
+    if not _is_blank(script):
+        raw["health_check"] = {"type": "script", "script": script}
+    elif not _is_blank(http_path):
+        raw["health_check"] = {"type": "http", "path": http_path}
+
+    continuous = raw.pop("continuous", None)
+    if _is_blank(raw.get("job_type")):
+        if is_truthy(continuous) and not _is_blank(continuous):
+            raw["job_type"] = "continuous"
+        elif not _is_blank(raw.get("schedule")):
+            raw["job_type"] = "scheduled"
+        else:
+            raw["job_type"] = "one-off"
+        if raw["job_type"] == "continuous" and not _is_blank(raw.get("schedule")):
+            errors.append("A job cannot be both continuous and scheduled")
+    return raw, errors
+
+
+def parse_jobs_yaml(text: str) -> YamlParseResult:
+    """Parse and validate the text of a ``jobs.yaml`` file, never raising."""
+    result = YamlParseResult()
+    if len(text.encode("utf-8")) > MAX_YAML_BYTES:
+        result.errors.append(f"The YAML is too big (the limit is {MAX_YAML_BYTES // 1000} KB).")
+        return result
+    if not text.strip():
+        result.errors.append("The YAML is empty.")
+        return result
+
+    try:
+        document = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        result.errors.append(f"Invalid YAML: {str(exc)[:300]}")
+        return result
+
+    if isinstance(document, dict) and isinstance(document.get("jobs"), list):
+        document = document["jobs"]
+    elif isinstance(document, dict):
+        document = [document]  # a single job without the list
+
+    if not isinstance(document, list) or not document:
+        result.errors.append("Expected a list of jobs (each entry starts with '- name: ...').")
+        return result
+    if len(document) > MAX_YAML_JOBS:
+        result.errors.append(f"Too many jobs in the file (the limit is {MAX_YAML_JOBS}).")
+        return result
+
+    seen: set[str] = set()
+    for index, entry in enumerate(document, start=1):
+        if not isinstance(entry, Mapping):
+            job = ValidatedJob(index=index, errors=["The entry is not a mapping of fields"])
+        else:
+            raw, errors = _normalize_yaml_entry(entry)
+            job = ValidatedJob.build_payload(raw)
+            job.errors[:0] = errors
+            job.index = index
+            if job.name in seen:
+                job.errors.append("Duplicate job name in the file")
+            seen.add(job.name)
+        result.jobs.append(job)
+    return result
+
+
+_EXPORT_DEFAULTS = {"emails": "none", "mount": "all", "retry": 0, "port_protocol": "tcp"}
+_EXPORT_OPTIONAL = (
+    ("emails", "emails"),
+    ("mount", "mount"),
+    ("retry", "retry"),
+    ("memory", "memory"),
+    ("cpu", "cpu"),
+    ("timeout", "timeout"),
+    ("replicas", "replicas"),
+    ("port", "port"),
+    ("port-protocol", "port_protocol"),
+    ("publish", "publish"),
+)
+
+
+def invalid_name_message_1(job_id: str) -> tuple[str, str] | None:
+    """Return an error message when ``job_id`` cannot be a job name, else None."""
+    if len(job_id) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(job_id):
+        return None
+    return (f"Invalid job name: {job_id[:60]!r}", "danger")
+
+
+__all__ = [
+    "invalid_name_message_1",
+    "ALL_FIELDS",
+    "JOB_NAME_MAX_LENGTH",
+    "JOB_NAME_PATTERN",
+    "JOB_TYPES",
+    "MAX_YAML_BYTES",
+    "TYPE_FIELDS",
+    "ValidatedJob",
+    "YamlParseResult",
+    "job_to_form_values",
+    "parse_jobs_yaml",
+    "raw_from_form",
+]

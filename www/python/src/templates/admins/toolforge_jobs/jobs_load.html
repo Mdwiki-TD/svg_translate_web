@@ -1,0 +1,139 @@
+{% extends "admins/base1.html" %}
+
+{% block admin_contents %}
+{% from "admins/toolforge_jobs/_job_actions.html" import csrf_field, type_badge %}
+
+<div class="container-fluid py-3" style="max-width: 1000px;">
+  <p class="mb-2"><a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a></p>
+  <h2 class="mb-3">Load jobs from YAML</h2>
+
+  <p class="text-muted">
+    Same format as <code>toolforge jobs load</code>. Each job in the file is created, or updated if it already exists.
+    Use <strong>Preview</strong> first: nothing changes until you press <strong>Apply</strong>.
+  </p>
+
+  <form method="post" enctype="multipart/form-data" id="load-form">
+    {{ csrf_field() }}
+
+    <div class="mb-3">
+      <label class="form-label" for="yaml-text">YAML</label>
+      <textarea class="form-control font-monospace" id="yaml-text" name="text" rows="14" spellcheck="false"
+        placeholder="- name: daily-backup&#10;  command: ./backup.sh&#10;  image: python3.13&#10;  schedule: &quot;0 3 * * *&quot;">{{ page.text }}</textarea>
+    </div>
+
+    <div class="row g-3 align-items-center mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="yaml-file">Or upload a file (replaces the text above, max {{ max_kb }} KB)</label>
+        <input class="form-control form-control-sm" type="file" id="yaml-file" name="file" accept=".yaml,.yml,.txt">
+      </div>
+      <div class="col-md-6">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="delete-missing" name="delete_missing"
+            {% if page.delete_missing %}checked{% endif %}>
+          <label class="form-check-label" for="delete-missing">
+            Delete the jobs that are not in the file
+          </label>
+          <div class="form-text">Webservice jobs are never deleted. Deletions only run if every create/update succeeded.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mb-4">
+      <button type="submit" name="action" value="preview" class="btn btn-outline-primary">Preview</button>
+      <button type="submit" name="action" value="apply" class="btn btn-primary" id="apply-btn"
+        {% if not page.can_apply %}disabled{% endif %}>Apply</button>
+    </div>
+  </form>
+
+  {% for error in page.errors %}
+  <div class="alert alert-danger py-2">{{ error }}</div>
+  {% endfor %}
+
+  {% if page.rows %}
+  <h5>{% if page.applied %}Result{% else %}Preview{% endif %}</h5>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr><th>Job</th><th>Type</th><th>{% if page.applied %}Result{% else %}Action{% endif %}</th><th>Details</th></tr>
+      </thead>
+      <tbody>
+        {% for e in page.rows %}
+        {% set state = e.result or e.action %}
+        {% set css = {"create": "text-bg-success", "created": "text-bg-success",
+                      "update": "text-bg-primary", "updated": "text-bg-primary",
+                      "delete": "text-bg-danger", "deleted": "text-bg-danger",
+                      "failed": "text-bg-danger", "skipped": "text-bg-secondary",
+                      "unchanged": "text-bg-light border"}.get(state, "text-bg-secondary") %}
+        <tr>
+          <td><code>{{ e.label }}</code></td>
+          <td>{% if e.job_type %}{{ type_badge(e.job_type) }}{% endif %}</td>
+          <td>
+            {% if e.invalid %}<span class="badge text-bg-danger">invalid</span>
+            {% else %}<span class="badge {{ css }}">{{ state }}</span>{% endif %}
+          </td>
+          <td>
+            {% for text in e.errors %}<div class="text-danger"><small>{{ text }}</small></div>{% endfor %}
+            {% for text in e.warnings %}<div class="text-warning-emphasis"><small>{{ text }}</small></div>{% endfor %}
+            {% for text, category in e.messages %}
+            <div class="{{ 'text-danger' if category == 'danger' else 'text-muted' }}"><small>{{ text }}</small></div>
+            {% endfor %}
+            {% if e.action == "delete" and not e.result %}<small class="text-muted">Not in the file, will be deleted.</small>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.applied %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">Back to the jobs list</a>
+  {% endif %}
+  {% endif %}
+
+  <details class="mt-4">
+    <summary>Format reference</summary>
+<pre class="border rounded p-2 bg-light mt-2"><code>- name: daily-backup          # required
+  command: ./backup.sh        # required (not for webservice)
+  image: python3.13           # required
+  schedule: "0 3 * * *"       # makes it a scheduled job
+  emails: onfailure           # none | all | onfinish | onfailure
+  retry: 2                    # 0-5 (one-off and scheduled)
+  filelog: true               # write ~/&lt;name&gt;.out and ~/&lt;name&gt;.err
+  cpu: "0.5"
+  memory: 512Mi
+  mount: all                  # all | none
+
+- name: my-bot
+  command: python3 bot.py
+  image: python3.13
+  continuous: true            # makes it a continuous job
+  replicas: 1
+  health-check-script: ./check.sh</code></pre>
+    <p class="text-muted"><small>
+      The API names also work (<code>cmd</code>, <code>imagename</code>, <code>job_type</code>).
+      Unknown fields are reported as errors, so a typo does not change the kind of job silently.
+    </small></p>
+  </details>
+
+  <script>
+    (function () {
+      const applyBtn = document.getElementById("apply-btn");
+      const text = document.getElementById("yaml-text");
+      const file = document.getElementById("yaml-file");
+      const del = document.getElementById("delete-missing");
+
+      // The preview no longer matches once the input changes: preview again.
+      function invalidate() { applyBtn.disabled = true; }
+      text.addEventListener("input", invalidate);
+      file.addEventListener("change", invalidate);
+      del.addEventListener("change", invalidate);
+
+      applyBtn.addEventListener("click", function (event) {
+        const message = del.checked
+          ? "Apply the file? Jobs that are not in it will be DELETED."
+          : "Apply the file?";
+        if (!confirm(message)) event.preventDefault();
+      });
+    })();
+  </script>
+</div>
+{% endblock %}
