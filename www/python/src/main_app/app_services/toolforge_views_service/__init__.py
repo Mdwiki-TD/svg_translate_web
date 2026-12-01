@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .toolforge_create_job_service import CreateJobService
+from .validated_job import ValidatedJob
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
     MAX_LOG_LINES,
@@ -18,7 +18,7 @@ from .toolforge_mapping import (
 )
 
 __all__ = [
-    "CreateJobService",
+    "ValidatedJob",
     "JobsPageService",
     "JobFormPage",
     "DEFAULT_LOG_LINES",

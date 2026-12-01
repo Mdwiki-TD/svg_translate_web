@@ -23,7 +23,7 @@ from typing import Any
 import yaml
 
 from ...api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
-from .validated_job import ValidatedJob, _truthy
+from .validated_job import ValidatedJob, is_truthy
 
 logger = logging.getLogger(__name__)
 # Job name rules from the OpenAPI spec.
@@ -167,7 +167,7 @@ def _normalize_yaml_entry(entry: Mapping[Any, Any]) -> tuple[dict[str, Any], lis
 
     continuous = raw.pop("continuous", None)
     if _is_blank(raw.get("job_type")):
-        if _truthy(continuous) and not _is_blank(continuous):
+        if is_truthy(continuous) and not _is_blank(continuous):
             raw["job_type"] = "continuous"
         elif not _is_blank(raw.get("schedule")):
             raw["job_type"] = "scheduled"

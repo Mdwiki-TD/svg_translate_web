@@ -5,15 +5,15 @@ from __future__ import annotations
 from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     Image,
 )
-from src.main_app.app_services.toolforge_views_service.toolforge_create_job_service import (
-    CreateJobService,
+from src.main_app.app_services.toolforge_views_service.validated_job import (
+    ValidatedJob,
 )
 
 
 class TestCreateJobService:
     def test_create_job_form_builds_one_off_payload(self):
         images = [Image(shortname="python3.13", image="python:3.13")]
-        data = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "one-off",
                 "name": "daily-import",
@@ -45,7 +45,7 @@ class TestCreateJobService:
 
     def test_create_job_form_requires_schedule_for_scheduled_jobs(self):
         images = [Image(shortname="python3.13", image="python:3.13")]
-        data = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "scheduled",
                 "name": "hourly-import",
@@ -60,7 +60,7 @@ class TestCreateJobService:
 
     def test_create_job_form_builds_continuous_health_check(self):
         images = [Image(shortname="python3.13", image="python:3.13")]
-        data = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "continuous",
                 "name": "api-worker",
@@ -81,7 +81,7 @@ class TestCreateJobService:
         assert data.payload["publish"] == "/"
 
     def test_create_job_form_rejects_an_image_not_returned_by_api(self):
-        data = CreateJobService.build_payload(
+        data = ValidatedJob.build_payload(
             {
                 "job_type": "one-off",
                 "name": "my-job",

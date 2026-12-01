@@ -397,5 +397,5 @@ __all__ = [
     "invalid_name_message",
     "is_blank",
     "is_truthy",
-            ]
-    
+    ]
+

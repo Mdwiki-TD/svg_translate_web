@@ -15,7 +15,7 @@ from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
     DEFAULT_LOG_LINES,
-    CreateJobService,
+    ValidatedJob,
     JobDetailPage,
     JobsPage,
     JobsPageService,
@@ -170,7 +170,7 @@ class CreateJobView1(BaseJobsView):
         if page.error:
             return render_template(self.template, page=page)
 
-        payload = CreateJobService.build_payload(request.form, page.images)
+        payload = ValidatedJob.build_payload(request.form, page.images)
         if payload.errors:
             self._flash_all([(err, "danger") for err in payload.errors])
             return render_template(self.template, page=page)
