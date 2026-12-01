@@ -278,7 +278,15 @@ def jobs_to_yaml(jobs: list[ToolForgeJob]) -> str:
     return header + yaml.safe_dump(entries, sort_keys=False, allow_unicode=True, default_flow_style=False)
 
 
+def invalid_name_message(job_id: str) -> tuple[str, str] | None:
+    """Return an error message when ``job_id`` cannot be a job name, else None."""
+    if len(job_id) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(job_id):
+        return None
+    return (f"Invalid job name: {job_id[:60]!r}", "danger")
+
+
 __all__ = [
+    "invalid_name_message",
     "ALL_FIELDS",
     "JOB_NAME_MAX_LENGTH",
     "JOB_NAME_PATTERN",
