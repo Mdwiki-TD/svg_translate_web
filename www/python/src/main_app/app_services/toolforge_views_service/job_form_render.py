@@ -31,7 +31,8 @@ _MAIN_FIELDS = (
 _RESOURCE_FIELDS = (("cpu", 3), ("memory", 3), ("emails", 3), ("mount", 3))
 _LOG_FIELDS = (("filelog_stdout", 6), ("filelog_stderr", 6))
 
-_SCRIPT = Markup("""
+_SCRIPT = Markup(
+    """
 <script>
 (function () {
   // Show the field groups of the selected job type; disable the others so they are not submitted.
@@ -63,7 +64,8 @@ _SCRIPT = Markup("""
   update();
 })();
 </script>
-""")
+"""
+)
 
 
 def _join(parts: Iterable[Any]) -> Markup:
