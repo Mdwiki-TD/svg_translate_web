@@ -173,10 +173,36 @@ class ToolforgeJobsTestsService:
 
     def quotas(self) -> QuotaResponse:
         """GET /jobs/v1/tool/{tool}/quotas: ``{"quota": {"categories": [...]}, "messages"}``."""
-        data = self._json(
-            "GET",
-            self.api._tool_path("/quotas"),
-        )
+        data = {
+            "quota": {
+                "categories": [
+                    {
+                        "name": "Running jobs",
+                        "items": [
+                            {"name": "Total running jobs at once (Kubernetes pods)", "used": "2", "limit": "16"},
+                            {"name": "Running one-off and cron jobs", "used": "0", "limit": "15"},
+                            {"name": "CPU", "used": "6.0", "limit": "16.0"},
+                            {"name": "Memory", "used": "4.0Gi", "limit": "8.0Gi"},
+                        ],
+                    },
+                    {
+                        "name": "Per-job limits",
+                        "items": [
+                            {"name": "CPU", "limit": "3.0", "used": "—"},
+                            {"name": "Memory", "limit": "6.0Gi", "used": "—"},
+                        ],
+                    },
+                    {
+                        "name": "Job definitions",
+                        "items": [
+                            {"name": "Cron jobs", "limit": "50", "used": "1"},
+                            {"name": "Continuous jobs (including web services)", "limit": "16", "used": "1"},
+                        ],
+                    },
+                ]
+            },
+            "messages": {"info": [], "warning": [], "error": []},
+        }
         return QuotaResponse.load(data)
 
     def list_jobs(self, include_unset: bool | None = None) -> JobListResponse:
