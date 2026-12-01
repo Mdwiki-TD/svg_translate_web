@@ -1,6 +1,6 @@
 """Validation of one Toolforge job definition (merge of ``ValidatedJob`` and ``CreateJobService``).
 
-``ValidatedJob.build_payload`` turns raw values (HTML form or YAML entry, API field names)
+``ValidatedJob.build_payload`` turns raw values (HTML form, API field names)
 into the request body of create/update job, or into a list of errors. It is a pipeline of
 small functions, each one in charge of a group of inputs that are validated the same way:
 
@@ -51,17 +51,18 @@ SUPPORTED_PUBLISH_PATH = "/"
 # they are not listed by ``GET /images``, so they are not compared with that list.
 BUILD_IMAGE_SEPARATOR = "/"
 
-_FILELOG_FIELDS = ("filelog", "filelog_stdout", "filelog_stderr")
-
-COMMON_FIELDS = frozenset({"name", "imagename", "job_type", "memory", "cpu", "emails", "mount"})
+_FILELOG_FIELDS = {"filelog", "filelog_stdout", "filelog_stderr"}
 
 # Fields accepted by each job type, besides COMMON_FIELDS.
 TYPE_FIELDS: dict[str, frozenset[str]] = {
-    "one-off": frozenset({"cmd", "retry", *_FILELOG_FIELDS}),
-    "scheduled": frozenset({"cmd", "retry", "schedule", "timeout", *_FILELOG_FIELDS}),
-    "continuous": frozenset({"cmd", "replicas", "port", "port_protocol", "publish", "health_check", *_FILELOG_FIELDS}),
-    "webservice": frozenset({"cmd", "replicas", "port", "health_check"}),  # no filelog in the spec
+    "one-off": frozenset({"cmd", "retry"} | _FILELOG_FIELDS),
+    "scheduled": frozenset({"cmd", "retry", "schedule", "timeout"} | _FILELOG_FIELDS),
+    "continuous": frozenset({"cmd", "replicas", "port", "port_protocol", "publish", "health_check"} | _FILELOG_FIELDS),
+    "webservice": frozenset({"cmd", "replicas", "port", "health_check"}),
 }
+
+COMMON_FIELDS = frozenset({"name", "imagename", "job_type", "memory", "cpu", "emails", "mount"})
+
 ALL_FIELDS = COMMON_FIELDS.union(*TYPE_FIELDS.values())
 
 # Inputs grouped by how they are validated.
@@ -109,16 +110,6 @@ def is_truthy(value: Any) -> bool:
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in _TRUE_VALUES
-
-
-def invalid_name_message(name: str) -> str | None:
-    """Return why ``name`` cannot be a job name, or None when it is valid."""
-    if len(name) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(name):
-        return None
-    return (
-        f"Invalid job name {name[:60]!r}: use lowercase letters, digits, '.' and '-' "
-        f"(up to {JOB_NAME_MAX_LENGTH} characters)."
-    )
 
 
 def _label(key: str) -> str:
@@ -380,6 +371,16 @@ class ValidatedJob:
 
         result.payload = payload
         return result
+
+
+def invalid_name_message(name: str) -> str | None:
+    """Return why ``name`` cannot be a job name, or None when it is valid."""
+    if len(name) <= JOB_NAME_MAX_LENGTH and JOB_NAME_PATTERN.match(name):
+        return None
+    return (
+        f"Invalid job name {name[:60]!r}: use lowercase letters, digits, '.' and '-' "
+        f"(up to {JOB_NAME_MAX_LENGTH} characters)."
+    )
 
 
 __all__ = [

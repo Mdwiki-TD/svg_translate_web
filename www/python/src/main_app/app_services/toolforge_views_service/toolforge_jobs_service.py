@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import os
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from typing import Any
@@ -21,12 +21,10 @@ from dacite import DaciteError
 from ...api_services.clients import ToolforgeJobsService
 from ...api_services.clients.toolforge.toolforge_api_types import Image
 from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse, ToolforgeApiError
-from .toolforge_jobs_forms import (
+from .job.validated_job import (
     JOB_NAME_MAX_LENGTH,
     ValidatedJob,
-    invalid_name_message_1,
-    parse_jobs_yaml,
-    raw_from_form,
+    invalid_name_message,
 )
 from .toolforge_jobs_mapping import (
     DEFAULT_LOG_LINES,
@@ -36,9 +34,7 @@ from .toolforge_jobs_mapping import (
     JobDetailPage,
     JobFormPage,
     JobLogsPage,
-    JobsLoadPage,
     JobsPage,
-    LoadEntry,
 )
 from .toolforge_mapping import (
     ImagesPage,
@@ -210,9 +206,9 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def build_job_page(self, job_id: str) -> JobDetailPage:
         """Fetch one job and build the page data, never raising."""
-        invalid = invalid_name_message_1(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobDetailPage(job_id=job_id, messages=[invalid], error=True)
+            return JobDetailPage(job_id=job_id, messages=[(invalid, "danger")], error=True)
 
         action = f"load job '{job_id}'"
         try:
@@ -235,9 +231,14 @@ class JobsPageService(JobsPageServiceHelpers):
     def build_logs_page(self, job_id: str, lines: int = DEFAULT_LOG_LINES) -> JobLogsPage:
         """Fetch the logs (plain text) of one job and keep the last ``lines`` lines, never raising."""
         lines = min(max(lines, 1), MAX_LOG_LINES)
-        invalid = invalid_name_message_1(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
+            return JobLogsPage(
+                job_id=job_id,
+                lines=lines,
+                messages=[(invalid, "danger")],
+                error=True,
+            )
 
         action = f"load logs of job '{job_id}'"
         try:
@@ -289,9 +290,9 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def restart_job(self, job_id: str) -> JobActionResult:
         """Restart one job (a cronjob runs right now)."""
-        invalid = invalid_name_message_1(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobActionResult(messages=[invalid], ok=False)
+            return JobActionResult(messages=[(invalid, "danger")], ok=False)
 
         # self.toolforge.restart_job(job_id)
 
@@ -303,9 +304,9 @@ class JobsPageService(JobsPageServiceHelpers):
 
     def delete_job(self, job_id: str) -> JobActionResult:
         """Delete one job."""
-        invalid = invalid_name_message_1(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobActionResult(messages=[invalid], ok=False)
+            return JobActionResult(messages=[(invalid, "danger")], ok=False)
 
         return self._run_action(
             action=f"delete job '{job_id}'",
@@ -338,7 +339,7 @@ class JobsPageService(JobsPageServiceHelpers):
         """Build prefilled from with an existing job."""
         images, messages = self._list_images()
 
-        invalid = invalid_name_message_1(job_id) if job_id else None
+        invalid = invalid_name_message(job_id) if job_id else None
         job = None
 
         if not invalid and job_id:
@@ -351,30 +352,10 @@ class JobsPageService(JobsPageServiceHelpers):
             job_id=job_id,
             images=images,
             messages=messages,
-            invalid=invalid,
+            invalid=(invalid, "danger") if invalid else None,
             job=job,
         )
         return page
-
-    def submit_new_job_form(self, form: Mapping[str, str]) -> JobFormPage:
-        """Validate a raw submitted form (the legacy ``/new_job`` page) and create the job.
-
-        The Flask-WTF pages validate in ``JobForm`` and call ``save_new_job`` directly.
-        """
-        values = {key: value for key, value in form.items() if key != "csrf_token"}
-        validated = ValidatedJob.build_payload(raw_from_form(values), warn_dropped=False)
-        if not validated.ok:
-            return self._form_again(
-                values,
-                None,
-                [(text, "danger") for text in validated.errors],
-            )
-
-        result = self.save_new_job(validated)
-        if not result.ok:
-            return self._form_again(values, None, result.messages)
-
-        return JobFormPage(values=values, messages=result.messages, saved_job=result.saved_job)
 
     def save_new_job(self, validated: ValidatedJob) -> JobActionResult:
         """Create a job from a definition that already went through ``ValidatedJob.build_payload``.
@@ -396,9 +377,9 @@ class JobsPageService(JobsPageServiceHelpers):
 
         ``saved_job`` is set on success.
         """
-        invalid = invalid_name_message_1(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobActionResult(messages=[invalid], ok=False)
+            return JobActionResult(messages=[(invalid, "danger")], ok=False)
         if validated.name != job_id:  # the name of an existing job cannot change
             return JobActionResult(messages=[("The name of an existing job cannot change.", "danger")], ok=False)
 
@@ -424,105 +405,6 @@ class JobsPageService(JobsPageServiceHelpers):
             images=images,
             messages=[*messages, *image_messages],
         )
-
-    # ------------------------------------------------------------------
-    # Load / export YAML
-    # ------------------------------------------------------------------
-
-    def build_load_page(self, text: str = "", delete_missing: bool = False, *, preview: bool = True) -> JobsLoadPage:
-        """Validate the YAML and compare it with the current jobs, without changing anything."""
-        page = JobsLoadPage(text=text, delete_missing=delete_missing)
-        if not preview:
-            return page  # the empty page of the first visit
-        if not text.strip():
-            page.messages.append(("Paste a YAML definition or choose a file first.", "warning"))
-            return page
-
-        page.previewed = True
-        parsed = parse_jobs_yaml(text)
-        page.errors = parsed.errors
-
-        try:
-            current = {job.name: job for job in self.toolforge.list_jobs().jobs or []}
-        except _API_ERRORS as exc:
-            page.messages.extend(self._failure_messages("load Toolforge jobs", exc))
-            return page
-
-        for job in parsed.jobs:
-            page.entries.append(
-                LoadEntry(
-                    label=job.label,
-                    job_type=job.payload.get("job_type", ""),
-                    action="update" if job.name in current else "create",
-                    errors=job.errors,
-                    warnings=job.warnings,
-                    payload=job.payload,
-                )
-            )
-
-        if delete_missing and parsed.ok:
-            in_file = {job.name for job in parsed.jobs}
-            for name, job in sorted(current.items()):
-                # Webservice jobs are managed with the `webservice` command, not with jobs.yaml.
-                if name in in_file:
-                    continue
-                if job.job_type == "webservice":
-                    continue
-                entry = LoadEntry(
-                    label=name or "",
-                    job_type=job.job_type or "",
-                    action="delete",
-                )
-                page.deletions.append(entry)
-
-        page.ok = parsed.ok
-        return page
-
-    def apply_yaml(self, text: str, delete_missing: bool = False) -> JobsLoadPage:
-        """Create or update every job of the YAML (PATCH), then optionally delete the others.
-
-        Nothing is sent when anything in the file is invalid. Deletions only run when
-        every create/update succeeded.
-        """
-        page = self.build_load_page(text, delete_missing)
-        if not page.can_apply:
-            if page.previewed:
-                page.messages.append(("Nothing was applied: fix the problems first.", "danger"))
-            return page
-
-        failed = 0
-        for entry in page.entries:
-            try:
-                response = self.toolforge.update_job(entry.payload)
-            except _API_ERRORS as exc:
-                failed += 1
-                entry.result = "failed"
-                entry.messages = self._failure_messages(f"apply job '{entry.label}'", exc)
-                continue
-            entry.messages = self._convert_messages(self._extract_messages(response))
-            if any(category == "danger" for _, category in entry.messages):
-                failed += 1
-                entry.result = "failed"
-            elif response.job_changed is False:
-                entry.result = "unchanged"
-            else:
-                entry.result = "created" if entry.action == "create" else "updated"
-
-        for entry in page.deletions:
-            if failed:
-                entry.result = "skipped"
-                continue
-            outcome = self.delete_job(entry.label)
-            entry.messages = [m for m in outcome.messages if m[1] != "success"]
-            entry.result = "deleted" if outcome.ok else "failed"
-            failed += 0 if outcome.ok else 1
-
-        page.applied = True
-        if failed:
-            page.messages.append((f"{failed} operation(s) failed, see the table.", "danger"))
-        else:
-            page.messages.append(("All the jobs of the file were applied.", "success"))
-        return page
 
     @staticmethod
     def _body_of(response: requests.Response) -> Any:
@@ -562,9 +444,9 @@ class JobsPageService(JobsPageServiceHelpers):
                 error=True,
                 messages=[(f"Unknown log file: {filelog[:20]!r}", "danger")],
             )
-        invalid = invalid_name_message_1(job_id)
+        invalid = invalid_name_message(job_id)
         if invalid:
-            return JobLogsPage(job_id=job_id, lines=lines, messages=[invalid], error=True)
+            return JobLogsPage(job_id=job_id, lines=lines, messages=[(invalid, "danger")], error=True)
 
         action = f"read the {filelog} file of job '{job_id}'"
         try:

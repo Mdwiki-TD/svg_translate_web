@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import copy
 import logging
+import re
 from typing import Any
 from urllib.parse import quote
 
 import requests
-import re
-import copy
 from dacite import DaciteError
 
 from ..http_client import HttpClient

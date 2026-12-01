@@ -20,8 +20,6 @@ from ....app_services.toolforge_views_service import (
     JobsPageService,
 )
 from ....app_services.toolforge_views_service.job.job_form import JobForm
-from ....app_services.toolforge_views_service.toolforge_jobs_forms import MAX_YAML_BYTES
-from ....app_services.toolforge_views_service.toolforge_jobs_mapping import JobsLoadPage
 from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
@@ -152,43 +150,6 @@ class JobLogsFileView(BaseJobsView):
         )
 
 
-class JobsLoadView(BaseJobsView):
-    """Page to load a ``jobs.yaml`` definition: preview first, then apply."""
-
-    template = "admins/toolforge_jobs/jobs_load.html"
-
-    def get(self) -> str:
-        page = self.service.build_load_page(preview=False)
-        return render_template(self.template, page=page, max_kb=MAX_YAML_BYTES // 1000)
-
-    def post(self) -> str:
-        text = self._read_text()
-        delete_missing = request.form.get("delete_missing") == "on"
-
-        if text is None:
-            page = JobsLoadPage(delete_missing=delete_missing)
-            page.messages.append(("The file is not valid UTF-8 text.", "danger"))
-        elif request.form.get("action") == "apply":
-            page = self.service.apply_yaml(text, delete_missing)
-        else:
-            page = self.service.build_load_page(text, delete_missing)
-
-        self._flash_all(page.messages)
-        return render_template(self.template, page=page, max_kb=MAX_YAML_BYTES // 1000)
-
-    @staticmethod
-    def _read_text() -> str | None:
-        """Return the YAML of the uploaded file, else of the text area; None if the file is not text."""
-        uploaded = request.files.get("file")
-        if uploaded and uploaded.filename:
-            data = uploaded.read(MAX_YAML_BYTES + 1)  # one byte more than allowed, to detect big files
-            try:
-                return data.decode("utf-8-sig")
-            except UnicodeDecodeError:
-                return None
-        return request.form.get("text", "")
-
-
 class ImagesView(BaseJobsView):
     """Show container images available to Toolforge jobs."""
 
@@ -255,8 +216,6 @@ class ToolforgeJobsView:
         bp.add_url_rule("/job/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete", *view_args))
 
         bp.add_url_rule("/new", view_func=CreateJobView.as_view("job_create", *view_args))
-
-        bp.add_url_rule("/load", view_func=JobsLoadView.as_view("jobs_load", *view_args))
 
         bp.add_url_rule("/images", view_func=ImagesView.as_view("images", *view_args))
         bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas", *view_args))
