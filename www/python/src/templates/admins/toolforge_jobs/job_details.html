@@ -45,7 +45,7 @@
         </td>
       </tr>
       {% endif %}
-      {% for msg in page.job.status.messages %}
+      {% for msg in page.job.status.messages or [] %}
       <tr>
         <th class="pe-4">{% if loop.first %}Messages{% endif %}</th>
         <td><small>{{ msg }}</small></td>
