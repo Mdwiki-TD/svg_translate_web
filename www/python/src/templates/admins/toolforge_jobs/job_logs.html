@@ -3,9 +3,9 @@
 {% block admin_contents %}
 <div class="container-fluid py-3">
   <p class="mb-2">
-    <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
+    <a href="{{ url_for('admin_panel.tfj.jobs') }}">&larr; Back to jobs</a>
     &middot;
-    <a href="{{ url_for('.job_detail', job_id=job_id) }}">Job details</a>
+    <a href="{{ url_for('admin_panel.tfj.job_detail', job_id=job_id) }}">Job details</a>
   </p>
   <h2 class="mb-3">Logs of <code>{{ job_id }}</code></h2>
 

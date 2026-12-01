@@ -1,0 +1,50 @@
+{#
+  Create a job (page.editing is false) or edit one (page.editing is true).
+  Wrappers with data-types are shown only for those job types; the fields of the hidden
+  wrappers are disabled so the browser does not send them. data-required-types does the
+  same for the required attribute. The server validates everything again.
+#}
+
+{% macro text_field(name, label, v, types="", required_types="", cols=6, placeholder="", help="", type="text", extra="") -%}
+<div class="col-md-{{ cols }}" {% if types %}data-types="{{ types }}" {% endif %}>
+    <label class="form-label" for="f-{{ name }}">{{ label }}</label>
+    <input type="{{ type }}" class="form-control" id="f-{{ name }}" name="{{ name }}" value="{{ v.get(name, '') }}"
+        placeholder="{{ placeholder }}" {% if required_types %}data-required-types="{{ required_types }}"
+        {% endif %}{{ extra | safe }}>
+    {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro select_field(name, label, options, current, types="", cols=6, help="") -%}
+<div class="col-md-{{ cols }}" {% if types %}data-types="{{ types }}" {% endif %}>
+    <label class="form-label" for="f-{{ name }}">{{ label }}</label>
+    <select class="form-select" id="f-{{ name }}" name="{{ name }}">
+        {% for option in options %}
+        <option value="{{ option }}" {% if option == current %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+    </select>
+    {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro resource_and_log_fields(v, logged_types) -%}
+<h5>Resources and options</h5>
+<div class="row g-3 mb-4">
+    {{ text_field("cpu", "CPU", v, cols=3, placeholder="0.5") }}
+    {{ text_field("memory", "Memory", v, cols=3, placeholder="512Mi") }}
+    {{ select_field("emails", "Emails", ["none", "all", "onfinish", "onfailure"], v.get("emails", "none"), cols=3) }}
+    {{ select_field("mount", "Mount", ["all", "none"], v.get("mount", "all"), cols=3) }}
+</div>
+
+<div class="row g-3 mb-4" data-types="{{ logged_types }}">
+    <div class="col-12">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="f-filelog" name="filelog"
+                {% if v.get("filelog") == "on" %}checked{% endif %}>
+            <label class="form-check-label" for="f-filelog">Write stdout and stderr to files</label>
+        </div>
+    </div>
+    {{ text_field("filelog_stdout", "Stdout file", v, placeholder="default: ~/<name>.out") }}
+    {{ text_field("filelog_stderr", "Stderr file", v, placeholder="default: ~/<name>.err") }}
+</div>
+{%- endmacro %}

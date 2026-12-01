@@ -56,20 +56,6 @@ class JobsView(BaseJobsView):
         )
 
 
-class JobsTestView(BaseJobsView):
-    """View to list the Toolforge jobs and their current status."""
-
-    def get(self) -> str:
-        """Render the jobs table with a status summary."""
-        page: JobsPage = self.service.build_jobs_page(test_page=True)
-        self._flash_all(page.messages)
-        return render_template(
-            "admins/toolforge_jobs/index_new.html",
-            page=page,
-            job_detail_endpoint=".testjobs_detail",
-        )
-
-
 class JobDetailView(BaseJobsView):
     """View to show a single job."""
 
@@ -81,27 +67,6 @@ class JobDetailView(BaseJobsView):
         return render_template(
             "admins/toolforge_jobs/job_details.html",
             jobs_list_endpoint=".jobs",
-            page=page,
-        )
-
-
-class JobTestDetailView(BaseJobsView):
-    """View to show a single job."""
-
-    def get(self, job_id: str) -> str:
-        """Render the details of one job."""
-        # page: JobDetailPage = self.service.build_job_page(job_id)
-        _page: JobsPage = self.service.build_jobs_page(test_page=True)
-        self._flash_all(_page.messages)
-
-        page = JobDetailPage(
-            job_id=job_id,
-            job=_page.jobs[0],
-        )
-
-        return render_template(
-            "admins/toolforge_jobs/job_details.html",
-            jobs_list_endpoint=".testjobs",
             page=page,
         )
 
@@ -134,10 +99,30 @@ class JobLogsFileView(BaseJobsView):
             **page.to_context(),
         )
 
-class CreateJobView(BaseJobsView):
-    """Form to create a job (``/_new``) or to edit an existing one (``/<job_id>/edit``)."""
 
-    template = "admins/toolforge_jobs/job_form.html"
+class CreateJobView(BaseJobsView):
+    """Form to create a job (``/_new``)."""
+
+    template = "admins/toolforge_jobs/job_form_create.html"
+
+    def get(self) -> str:
+        page = self.service.build_form_page()
+        self._flash_all(page.messages)
+        return render_template(self.template, page=page)
+
+    def post(self) -> str | Response:
+        page = self.service.submit_job_form(request.form)
+        self._flash_all(page.messages)
+        if page.saved_job:
+            return redirect(url_for(".job_detail", job_id=page.saved_job))
+
+        return render_template(self.template, page=page)
+
+
+class EditJobView(BaseJobsView):
+    """Form to edit an existing one (``/<job_id>/edit``)."""
+
+    template = "admins/toolforge_jobs/job_form_edit.html"
 
     def get(self, job_id: str | None = None) -> str:
         page = self.service.build_form_page(job_id)
@@ -252,7 +237,6 @@ class QuotasView(BaseJobsView):
         return render_template("admins/toolforge_jobs/quotas.html", page=page)
 
 
-
 class JobRestartView(BaseJobsView):
     """View to restart a job (POST only)."""
 
@@ -293,20 +277,17 @@ class ToolforgeJobsView:
 
         # Like "_test", these names start with "_" so they cannot shadow a real job name
         # ("new" or "load" would be valid job names).
+        bp.add_url_rule("/_new_job", view_func=CreateJobView1.as_view("job_create_n"))
         bp.add_url_rule("/_new", view_func=CreateJobView.as_view("job_create"))
         bp.add_url_rule("/_load", view_func=JobsLoadView.as_view("jobs_load"))
         bp.add_url_rule("/_export", view_func=JobsExportView.as_view("jobs_export"))
-        bp.add_url_rule("/<job_id>/edit", view_func=CreateJobView.as_view("job_edit"))
+        bp.add_url_rule("/<job_id>/edit", view_func=EditJobView.as_view("job_edit"))
 
         bp.add_url_rule("/images", view_func=ImagesView.as_view("images"))
         bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas"))
 
         bp.add_url_rule("/<job_id>/restart", view_func=JobRestartView.as_view("job_restart"))
         bp.add_url_rule("/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete"))
-
-        # "_test" is not a valid job name, so it cannot shadow a real job (unlike "/test")
-        bp.add_url_rule("/_test", view_func=JobsTestView.as_view("testjobs"))
-        bp.add_url_rule("/_test/<job_id>", view_func=JobTestDetailView.as_view("testjobs_detail"))
 
 
 __all__ = [

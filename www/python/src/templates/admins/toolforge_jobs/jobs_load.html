@@ -4,7 +4,7 @@
 {% from "admins/toolforge_jobs/_job_actions.html" import csrf_field, type_badge %}
 
 <div class="container-fluid py-3" style="max-width: 1000px;">
-  <p class="mb-2"><a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a></p>
+  <p class="mb-2"><a href="{{ url_for('admin_panel.tfj.jobs') }}">&larr; Back to jobs</a></p>
   <h2 class="mb-3">Load jobs from YAML</h2>
 
   <p class="text-muted">
@@ -85,7 +85,7 @@
     </table>
   </div>
   {% if page.applied %}
-  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">Back to the jobs list</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_panel.tfj.jobs') }}">Back to the jobs list</a>
   {% endif %}
   {% endif %}
 

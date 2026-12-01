@@ -1,47 +1,25 @@
 {% extends "admins/base1.html" %}
 
 {#
-  Create a job (page.editing is false) or edit one (page.editing is true).
-  Wrappers with data-types are shown only for those job types; the fields of the hidden
-  wrappers are disabled so the browser does not send them. data-required-types does the
-  same for the required attribute. The server validates everything again.
+  Create a Toolforge job.
+  Wrappers with data-types are shown only for those job types; fields in hidden
+  wrappers are disabled so the browser does not submit them. data-required-types
+  toggles the required attribute dynamically. The server validates everything again.
 #}
 
-{% macro text_field(name, label, v, types="", required_types="", cols=6, placeholder="", help="", type="text", extra="") -%}
-<div class="col-md-{{ cols }}" {% if types %}data-types="{{ types }}" {% endif %}>
-  <label class="form-label" for="f-{{ name }}">{{ label }}</label>
-  <input type="{{ type }}" class="form-control" id="f-{{ name }}" name="{{ name }}" value="{{ v.get(name, '') }}"
-    placeholder="{{ placeholder }}" {% if required_types %}data-required-types="{{ required_types }}" {% endif %}{{ extra | safe }}>
-  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
-</div>
-{%- endmacro %}
-
-{% macro select_field(name, label, options, current, types="", cols=6, help="") -%}
-<div class="col-md-{{ cols }}" {% if types %}data-types="{{ types }}" {% endif %}>
-  <label class="form-label" for="f-{{ name }}">{{ label }}</label>
-  <select class="form-select" id="f-{{ name }}" name="{{ name }}">
-    {% for option in options %}
-    <option value="{{ option }}" {% if option == current %}selected{% endif %}>{{ option }}</option>
-    {% endfor %}
-  </select>
-  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
-</div>
-{%- endmacro %}
+{% from "admins/toolforge_jobs/_job_form_macros.html" import text_field, select_field, resource_and_log_fields %}
+{% from "admins/toolforge_jobs/_job_actions.html" import csrf_field %}
 
 {% block admin_contents %}
-{% from "admins/toolforge_jobs/_job_actions.html" import csrf_field %}
 {% set v = page.values %}
 {% set all_types = "one-off scheduled continuous webservice" %}
 {% set logged_types = "one-off scheduled continuous" %}
 
 <div class="container-fluid py-3" style="max-width: 920px;">
   <p class="mb-2">
-    <a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a>
-    {% if page.editing %}&middot; <a href="{{ url_for('.job_detail', job_id=page.job_id) }}">Job details</a>{% endif %}
+    <a href="{{ url_for('admin_panel.tfj.jobs') }}">&larr; Back to jobs</a>
   </p>
-  <h2 class="mb-3">
-    {% if page.editing %}Edit job <code>{{ page.job_id }}</code>{% else %}New job{% endif %}
-  </h2>
+  <h2 class="mb-3">Create Toolforge job</h2>
 
   {% if not page.error %}
   <form method="post" id="job-form">
@@ -50,23 +28,17 @@
     <div class="row g-3 mb-4">
       <div class="col-md-6">
         <label class="form-label" for="f-job_type">Type</label>
-        {% if page.editing %}
-        {# The type of an existing job cannot change. #}
-        <input type="hidden" id="f-job_type" name="job_type" value="{{ v.get('job_type', 'one-off') }}">
-        <input type="text" class="form-control" value="{{ v.get('job_type', 'one-off') }}" disabled>
-        {% else %}
         <select class="form-select" id="f-job_type" name="job_type">
           {% for option in ["one-off", "scheduled", "continuous", "webservice"] %}
-          <option value="{{ option }}" {% if option == v.get('job_type', 'one-off') %}selected{% endif %}>{{ option }}</option>
+          <option value="{{ option }}" {% if option == v.get('job_type', 'one-off') %}selected{% endif %}>{{ option }}
+          </option>
           {% endfor %}
         </select>
         <div class="form-text" id="type-help"></div>
-        {% endif %}
       </div>
 
       {{ text_field("name", "Name", v, required_types="one-off scheduled continuous",
-          placeholder="my-job", help="Lowercase letters, digits, '-' and '.' (max 52). Webservice: optional.",
-          extra=("readonly" if page.editing else "")) }}
+          placeholder="my-job", help="Lowercase letters, digits, '-' and '.' (max 52). Webservice: optional.") }}
 
       <div class="col-md-6">
         <label class="form-label" for="f-imagename">Image</label>
@@ -75,7 +47,8 @@
         <datalist id="images-list">
           {% for image in page.images %}<option value="{{ image }}">{% endfor %}
         </datalist>
-        <div class="form-text">Short name of a Toolforge image{% if page.images %} ({{ page.images | length }} available){% endif %}.</div>
+        <div class="form-text">Short name of a Toolforge image{% if page.images %} ({{ page.images | length }}
+          available){% endif %}.</div>
       </div>
 
       {{ text_field("cmd", "Command", v, required_types="one-off scheduled continuous",
@@ -100,34 +73,17 @@
           placeholder="./check.sh or /health") }}
     </div>
 
-    <h5>Resources and options</h5>
-    <div class="row g-3 mb-4">
-      {{ text_field("cpu", "CPU", v, cols=3, placeholder="0.5") }}
-      {{ text_field("memory", "Memory", v, cols=3, placeholder="512Mi") }}
-      {{ select_field("emails", "Emails", ["none", "all", "onfinish", "onfailure"], v.get("emails", "none"), cols=3) }}
-      {{ select_field("mount", "Mount", ["all", "none"], v.get("mount", "all"), cols=3) }}
-    </div>
-
-    <div class="row g-3 mb-4" data-types="{{ logged_types }}">
-      <div class="col-12">
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="f-filelog" name="filelog"
-            {% if v.get("filelog") == "on" %}checked{% endif %}>
-          <label class="form-check-label" for="f-filelog">Write stdout and stderr to files</label>
-        </div>
-      </div>
-      {{ text_field("filelog_stdout", "Stdout file", v, placeholder="default: ~/<name>.out") }}
-      {{ text_field("filelog_stderr", "Stderr file", v, placeholder="default: ~/<name>.err") }}
-    </div>
+    {{ resource_and_log_fields(v, logged_types) }}
 
     <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary">{% if page.editing %}Save changes{% else %}Create job{% endif %}</button>
-      <a class="btn btn-outline-secondary" href="{{ url_for('.jobs') }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">Create job</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('admin_panel.tfj.jobs') }}">Cancel</a>
     </div>
   </form>
 
   <script>
     (function () {
+      // Toggle type-specific field groups and required attributes when job type changes.
       const typeEl = document.getElementById("f-job_type");
       const groups = document.querySelectorAll("[data-types]");
       const hints = {

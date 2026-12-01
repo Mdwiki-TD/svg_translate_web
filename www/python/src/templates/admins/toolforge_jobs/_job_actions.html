@@ -65,19 +65,19 @@
 {% macro job_actions(name, show=True, logs=True, restart=True, delete=True, edit=True) -%}
 <div class="d-inline-flex gap-1" role="group" aria-label="Actions for {{ name }}">
     {% if show %}
-    <a href="{{ url_for('.job_detail', job_id=name) }}" class="btn btn-sm btn-outline-secondary" title="Show job"
+    <a href="{{ url_for('admin_panel.tfj.job_detail', job_id=name) }}" class="btn btn-sm btn-outline-secondary" title="Show job"
         aria-label="Show job {{ name }}">{{ icon("eye") }}</a>
     {% endif %}
     {% if logs %}
-    <a href="{{ url_for('.job_logs', job_id=name) }}" class="btn btn-sm btn-outline-secondary" title="Show logs"
+    <a href="{{ url_for('admin_panel.tfj.job_logs', job_id=name) }}" class="btn btn-sm btn-outline-secondary" title="Show logs"
         aria-label="Show logs of job {{ name }}">{{ icon("logs") }}</a>
     {% endif %}
     {% if edit %}
-    <a href="{{ url_for('.job_edit', job_id=name) }}" class="btn btn-sm btn-outline-secondary" title="Edit job"
+    <a href="{{ url_for('admin_panel.tfj.job_edit', job_id=name) }}" class="btn btn-sm btn-outline-secondary" title="Edit job"
         aria-label="Edit job {{ name }}">{{ icon("edit") }}</a>
     {% endif %}
     {% if restart %}
-    <form method="post" action="{{ url_for('.job_restart', job_id=name) }}" class="d-inline"
+    <form method="post" action="{{ url_for('admin_panel.tfj.job_restart', job_id=name) }}" class="d-inline"
         data-confirm="Restart job {{ name }}?" onsubmit="return confirm(this.dataset.confirm);">
         {{ csrf_field() }}
         <button type="submit" class="btn btn-sm btn-outline-warning" title="Restart job"
@@ -85,7 +85,7 @@
     </form>
     {% endif %}
     {% if delete %}
-    <form method="post" action="{{ url_for('.job_delete', job_id=name) }}" class="d-inline"
+    <form method="post" action="{{ url_for('admin_panel.tfj.job_delete', job_id=name) }}" class="d-inline"
         data-confirm="Delete job {{ name }}? This cannot be undone." onsubmit="return confirm(this.dataset.confirm);">
         {{ csrf_field() }}
         <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete job"

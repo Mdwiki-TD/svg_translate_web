@@ -9,6 +9,7 @@ from .owid_charts import OwidChartsRoutes
 from .settings import SettingsRoutes
 from .slug_redirects import SlugRedirectsRoutes
 from .templates import TemplatesRoutes
+from .toolforge_jobs_view_local_test import ToolforgeTestJobsView
 from .toolforge_jobs_view import ToolforgeJobsView
 from .users import UsersRoutes
 
@@ -21,5 +22,6 @@ __all__ = [
     "SlugRedirectsRoutes",
     "TemplatesRoutes",
     "ToolforgeJobsView",
+    "ToolforgeTestJobsView",
     "UsersRoutes",
 ]
