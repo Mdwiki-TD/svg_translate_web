@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ..db_base import db
 from ..exceptions import DuplicateRecordError
 from ..models.templates import TemplateRecord
-from ..templates_utils import ensure_template_data
+from ..templates_utils import TemplateDataHelper
 from .crud_service import CRUDService
 
 logger = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ class TemplateService(CRUDService[TemplateRecord]):
         if existing:
             raise DuplicateRecordError(f"Template '{title}' already exists")
 
-        data = ensure_template_data(data)
+        data = TemplateDataHelper.ensure_template_data(data)
 
         try:
             return self.create(**data)
@@ -71,7 +71,7 @@ class TemplateService(CRUDService[TemplateRecord]):
         template_id: int,
         template_data: dict[str, str],
     ) -> TemplateRecord | None:
-        template_data = ensure_template_data(template_data)
+        template_data = TemplateDataHelper.ensure_template_data(template_data)
         try:
             return self.update_by_id(pk=template_id, data=template_data)
         except Exception as exc:

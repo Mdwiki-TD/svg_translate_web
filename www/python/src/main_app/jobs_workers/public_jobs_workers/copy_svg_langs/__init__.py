@@ -3,7 +3,7 @@ from __future__ import annotations
 from .files_worker import OneFileProcessor
 from .forms import CopySvgLangsForm
 from .objects import FilesProcessedItem, SvgLangsConfig
-from .steps import ExtractSteps
+from .steps import ExtractText, ExtractTitles
 from .worker import CopySvgLangsWorker
 
 __all__ = [
@@ -11,6 +11,7 @@ __all__ = [
     "OneFileProcessor",
     "FilesProcessedItem",
     "SvgLangsConfig",
-    "ExtractSteps",
+    "ExtractText",
+    "ExtractTitles",
     "CopySvgLangsForm",
 ]

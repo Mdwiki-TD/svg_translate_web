@@ -20,7 +20,7 @@ class TestCheckSlugs:
     def _setup_mocks(self) -> None:
         """Patch extract_slug and add_new_slug_redirect for every test."""
         with patch(
-            "src.main_app.jobs_workers.admin_jobs_workers.slugs_helpers.extract_slug",
+            "src.main_app.jobs_workers.admin_jobs_workers.slugs_helpers.TemplateDataHelper.extract_slug",
         ) as mock_extract:
             with patch(
                 "src.main_app.jobs_workers.admin_jobs_workers.slugs_helpers.OwidSlugRedirectsService.add_new_slug_redirect",

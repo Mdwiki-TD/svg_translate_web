@@ -438,3 +438,20 @@ class TestCombinedOptions:
         text = make_info("{{Svg lang|dl=a|ar|dl=b|dl=}}")
         result = updater.add_svg_langs(text, ["de"], dl_position=position)
         assert result.count("dl=") == 1
+
+
+class TestSetSvgLangDl:
+    """tests for set_svg_lang_dl"""
+
+    def test_basic(self, updater: OtherVersionsUpdater) -> None:
+        text = make_info("")
+        result = updater.set_svg_lang_dl(text)
+        assert "{{Svg lang|dl=en}}" in result
+
+    def test_set_svg_lang_dl(self, updater: OtherVersionsUpdater) -> None:
+        temp = "{{Svg lang|dl=fr|ar|de|foo=1|foo=2}}"
+        text = make_info(temp)
+        assert temp in text
+
+        result = updater.set_svg_lang_dl(text)
+        assert "{{Svg lang|dl=en}}" in result

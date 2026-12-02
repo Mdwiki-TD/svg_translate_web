@@ -46,7 +46,7 @@ class ExplorerDataService:
 
         return candidate
 
-    def get_main_data(self, title, filename: str = "files_stats.json") -> dict[str, Any]:
+    def get_main_data(self, title: str, filename: str = "files_stats.json") -> dict[str, Any]:
 
         file_path = self._svg_data_path / title / (filename or "files_stats.json")
         if not file_path.exists():
@@ -58,7 +58,7 @@ class ExplorerDataService:
             logger.exception(f"Failed to read or parse {file_path}")
             return {}
 
-    def get_files_full_path(self, title, sub_dir) -> tuple:
+    def get_files_full_path(self, title: str, sub_dir: str) -> tuple:
         # title_path = svg_data_path / title / sub_dir
 
         try:
@@ -75,7 +75,7 @@ class ExplorerDataService:
 
         return files, title_path
 
-    def get_files(self, title, sub_dir) -> tuple:
+    def get_files(self, title: str, sub_dir: str) -> tuple:
         # title_path = svg_data_path / title / sub_dir
 
         try:
@@ -161,16 +161,6 @@ class ExplorerDataService:
         return result
 
 
-service = ExplorerDataService()
-get_files_full_path = service.get_files_full_path
-get_files = service.get_files
-get_languages = service.get_languages
-get_informations = service.get_informations
-
 __all__ = [
     "ExplorerDataService",
-    "get_files_full_path",
-    "get_files",
-    "get_languages",
-    "get_informations",
 ]

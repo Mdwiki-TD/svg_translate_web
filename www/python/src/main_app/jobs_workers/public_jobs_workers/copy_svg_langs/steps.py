@@ -31,27 +31,6 @@ class ExtractText:
             error=data.get("error"),
         )
 
-
-@dataclass
-class ExtractTitles:
-    success: bool
-    titles: list[str]
-    main_title: str | None
-    error: str | None
-    message: str | None
-
-    @classmethod
-    def load(cls, data: dict[str, Any]) -> ExtractTitles:
-        return cls(
-            success=data.get("success", False),
-            titles=data.get("titles") or [],
-            main_title=data.get("main_title"),
-            error=data.get("error"),
-            message=data.get("message"),
-        )
-
-
-class ExtractSteps:
     @staticmethod
     def extract_text_step(title: str, site: Site | None = None) -> ExtractText:
         """Fetch wikitext for a Commons file.
@@ -78,6 +57,25 @@ class ExtractSteps:
             return ExtractText(success=False, text="", error="No wikitext found")
 
         return ExtractText(success=True, text=text, error=None)
+
+
+@dataclass
+class ExtractTitles:
+    success: bool
+    titles: list[str]
+    main_title: str | None
+    error: str | None
+    message: str | None
+
+    @classmethod
+    def load(cls, data: dict[str, Any]) -> ExtractTitles:
+        return cls(
+            success=data.get("success", False),
+            titles=data.get("titles") or [],
+            main_title=data.get("main_title"),
+            error=data.get("error"),
+            message=data.get("message"),
+        )
 
     @staticmethod
     def extract_titles(
@@ -125,5 +123,4 @@ class ExtractSteps:
 __all__ = [
     "ExtractText",
     "ExtractTitles",
-    "ExtractSteps",
 ]

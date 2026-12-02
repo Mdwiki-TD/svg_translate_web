@@ -161,7 +161,7 @@ Configuration files:
 ### Running Tests
 
 ```bash
-# Run all tests (excludes network and todo markers by default)
+# Run all tests (excludes network and slow markers by default)
 pytest
 
 # Run specific test file

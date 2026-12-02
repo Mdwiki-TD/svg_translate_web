@@ -7,15 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from ....jobs.shared_objects import STATUS_LITERAL, OneItem, SharedMapToJson, SharedworkerObject, Summary
-
-
-@dataclass
-class StageDetail(SharedMapToJson):
-    name: str = ""
-    status: STATUS_LITERAL = "pending"
-    message: str = ""
-    data: Any = None
+from ....jobs.shared_objects import OneItem, SharedMapToJson, SharedworkerObject, StageDetail, StepResult, Summary
 
 
 @dataclass
@@ -38,24 +30,6 @@ class Stages(SharedMapToJson):
             message="process Files",
         )
     )
-
-
-@dataclass
-class StepResult:
-    result: bool | None = None
-    msg: str = ""
-    details: dict[str, Any] | None = None
-
-    def _update(self, result: bool | None | str = "z", msg: str = "", details: dict[str, Any] | None = None) -> None:
-
-        if result is None or isinstance(result, bool):
-            self.result = result
-
-        if msg:
-            self.msg = msg
-
-        if details:
-            self.details = details
 
 
 @dataclass

@@ -107,15 +107,6 @@ class TemplateDataHelper:
         return record
 
 
-extract_slug = TemplateDataHelper.extract_slug
-match_last_world_year = TemplateDataHelper.match_last_world_year
-ensure_template_data = TemplateDataHelper.ensure_template_data
-ensure_template_data_record = TemplateDataHelper.ensure_template_data_record
-
 __all__ = [
     "TemplateDataHelper",
-    "extract_slug",
-    "match_last_world_year",
-    "ensure_template_data",
-    "ensure_template_data_record",
 ]

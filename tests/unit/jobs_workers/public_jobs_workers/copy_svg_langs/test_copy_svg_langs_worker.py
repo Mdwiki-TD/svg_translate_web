@@ -43,13 +43,13 @@ def mock_steps(monkeypatch: pytest.MonkeyPatch) -> MockSteps:
 
     mock_text = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractSteps.extract_text_step",
+        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractText.extract_text_step",
         mock_text,
     )
 
     mock_titles = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractSteps.extract_titles",
+        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractTitles.extract_titles",
         mock_titles,
     )
 
@@ -693,7 +693,8 @@ class TestCopySvgLangsWorkerProcessAdvanced:
 
         # periodic check breaks loop early - only first file processed
         assert len(result.files_success) == 1
-        assert len(result.files_processed) == 0
+        assert len(result.files_processed) == 1
+        assert result.files_processed[0].title == "Main.svg"
 
     def test_process_multiple_files_progress_save(
         self,
@@ -758,7 +759,69 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         assert {item.title for item in result.files_skipped} == {"F1.svg"}
 
 
-class TestCopySvgLangsWorkerStageMethods:
+class TestCopySvgLangsWorkerMainTitle:
+    def test_main_title_runs_download_and_update_langs_only(
+        self,
+        mock_worker: CopySvgLangsWorker,
+        mock_copylangs_services: MockServices,
+        tmp_path: Path,
+    ):
+        mock_worker.main_title = "Main.svg"
+        mock_worker.config.output_dir_files = tmp_path
+        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(
+            result="success",
+            path=str(tmp_path / "Main.svg"),
+        )
+        mock_worker.files_processor._step_update_langs = MagicMock(return_value=True)
+
+        info = FilesProcessedItem(title="Main.svg")
+        result = mock_worker._process_main_title_step(info)
+
+        assert result is True
+        assert info.steps.download.result is True
+        assert info.steps.update_langs.result is None
+        assert info.steps.nested.msg == "skipped"
+        assert info.steps.translations.msg == "skipped"
+        assert info.steps.inject.msg == "skipped"
+        assert info.steps.upload.msg == "skipped"
+
+        mock_worker.files_processor._step_update_langs.assert_called_once_with(info)
+        mock_copylangs_services.detect.assert_not_called()
+        mock_copylangs_services.inject.assert_not_called()
+        mock_copylangs_services.upload_svg.assert_not_called()
+
+        assert mock_worker.result.summary.processed == 1
+        assert len(mock_worker.result.files_processed) == 1
+        assert mock_worker.result.files_processed[0].title == "Main.svg"
+
+
+# ----------------------------------------------
+# Stage 1: Extract Text
+
+
+class TestCopySvgLangsWorkerExtractTextStep:
+    def test_extract_text_step_exception(
+        self,
+        mock_worker: CopySvgLangsWorker,
+        mock_steps: MockSteps,
+    ):
+        mock_worker.title = "File:Test.svg"
+        mock_worker.site = MagicMock()
+
+        mock_steps.text.side_effect = ValueError("connection error")
+
+        result = mock_worker._extract_text_step()
+
+        assert result is False
+        assert mock_worker.result.stages.text.status == "failed"
+        assert mock_worker.result.status == "failed"
+
+
+# ----------------------------------------------
+# Stage 2: Extract Titles
+
+
+class TestCopySvgLangsWorkerExtractTitlesStep:
     def test_extract_titles_step_cancelled(
         self,
         mock_worker: CopySvgLangsWorker,
@@ -814,6 +877,15 @@ class TestCopySvgLangsWorkerStageMethods:
 
         assert mock_worker.result.stages.titles.message == "error"
 
+
+# ----------------------------------------------
+# Stage 3: Download main_title file
+
+# ----------------------------------------------
+# Stage 4: Extract Translations
+
+
+class TestCopySvgLangsWorkerExtractTranslationsStep:
     def test_extract_translations_step_exception(
         self,
         mock_copylangs_services: MockServices,
@@ -827,7 +899,7 @@ class TestCopySvgLangsWorkerStageMethods:
 
         mock_steps.translations.side_effect = RuntimeError("DB error")
 
-        result = mock_worker._extract_translations_step()
+        result = mock_worker._extract_translations_step(str(tmp_path))
 
         assert result is False
         assert mock_worker.result.stages.translations.status == "failed"
@@ -846,23 +918,7 @@ class TestCopySvgLangsWorkerStageMethods:
 
         mock_steps.translations.return_value = ExtractResult.from_any({"success": False, "error": "No translations"})
 
-        result = mock_worker._extract_translations_step()
+        result = mock_worker._extract_translations_step(str(tmp_path))
 
         assert result is False
         assert mock_worker.result.stages.translations.status == "failed"
-
-    def test_extract_text_step_exception(
-        self,
-        mock_worker: CopySvgLangsWorker,
-        mock_steps: MockSteps,
-    ):
-        mock_worker.title = "File:Test.svg"
-        mock_worker.site = MagicMock()
-
-        mock_steps.text.side_effect = ValueError("connection error")
-
-        result = mock_worker._extract_text_step()
-
-        assert result is False
-        assert mock_worker.result.stages.text.status == "failed"
-        assert mock_worker.result.status == "failed"

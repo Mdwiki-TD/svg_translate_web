@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from src.main_app.database.models.templates import TemplateRecord
-from src.main_app.database.templates_utils import ensure_template_data_record
+from src.main_app.database.templates_utils import TemplateDataHelper
 
 
 def test_template_record_slug_generation():
@@ -15,7 +15,7 @@ def test_template_record_slug_generation():
     )
 
     # Slug should be generated from source
-    rec = ensure_template_data_record(rec)
+    rec = TemplateDataHelper.ensure_template_data_record(rec)
 
     assert rec.to_json()["slug"] == "health-expenditure"
 
@@ -31,7 +31,7 @@ def test_template_record_slug_generation_with_query_params():
     )
 
     # Slug should exclude query parameters
-    rec = ensure_template_data_record(rec)
+    rec = TemplateDataHelper.ensure_template_data_record(rec)
 
     assert rec.to_json()["slug"] == "health-expenditure"
 
@@ -45,7 +45,7 @@ def test_template_record_last_world_year_from_cropped_file():
         last_world_file="File:Health-expenditure-government-expenditure,World,2022 (cropped).svg",
     )
 
-    rec = ensure_template_data_record(rec)
+    rec = TemplateDataHelper.ensure_template_data_record(rec)
     # Year should be extracted from filename
     assert rec.to_json()["last_world_year"] == 2022
 
@@ -60,6 +60,6 @@ def test_template_record_last_world_year_from_file():
     )
 
     # Year should be extracted from filename
-    rec = ensure_template_data_record(rec)
+    rec = TemplateDataHelper.ensure_template_data_record(rec)
 
     assert rec.to_json()["last_world_year"] == 2022

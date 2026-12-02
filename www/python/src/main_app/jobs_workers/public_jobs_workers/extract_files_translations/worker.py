@@ -17,9 +17,7 @@ from ....app_services.copysvg_wrapper import (
 from ....app_services.copysvg_wrapper.mapping import TranslationMapping
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
-from ..copy_svg_langs.steps import (
-    ExtractSteps,
-)
+from ..copy_svg_langs.steps import ExtractText, ExtractTitles
 from .objects import (
     ExtractFilesTranslationsObject,
     FilesProcessedItem,
@@ -87,7 +85,7 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
         self.save_result()
 
         try:
-            step_result = ExtractSteps.extract_titles(self.text)
+            step_result = ExtractTitles.extract_titles(self.text)
 
         except Exception as e:
             logger.exception("Error in stage titles")
@@ -126,7 +124,7 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
             return False
 
         try:
-            step_result = ExtractSteps.extract_text_step(
+            step_result = ExtractText.extract_text_step(
                 self.title,  # pyright: ignore[reportArgumentType]
                 self.site,
             )

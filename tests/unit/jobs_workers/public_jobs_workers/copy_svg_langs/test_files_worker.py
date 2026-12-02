@@ -9,7 +9,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.api_services.files_service import DownloadAndSaveData, FileLanguagesMap, UploadResult
+from src.main_app.api_services.files_service import DownloadAndSaveData, UploadResult
 from src.main_app.api_services.mwclient_page.mwclient_wraper import EditPageResult
 from src.main_app.app_services.copysvg_wrapper import InjectResult, RepairResult
 from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs import (
@@ -25,7 +25,6 @@ def mock_deps(tmp_path) -> MagicMock:
     services = MagicMock()
 
     # Default successful states
-    services.files_service.get_file_languages.return_value = FileLanguagesMap(langs=["en", "de", "fr"])
     dl_path = tmp_path / "test.svg"
     dl_path.write_text("<svg></svg>")
     services.files_service.download_and_save.return_value = DownloadAndSaveData(result="success", path=str(dl_path))
@@ -292,13 +291,49 @@ class TestUpdateLangsStep:
         assert title_info.steps.update_langs.result is True
 
         summary = mock_deps.mw_page.edit.call_args.kwargs["summary"]
-        assert summary == "Insert Svg lang (de,fr)"
+        assert summary == "Set Svg lang to dl=en"
 
         new_text = mock_deps.mw_page.edit.call_args.args[0]
-        assert "{{Svg lang|dl=en|de|fr}}" in new_text
+        assert "{{Svg lang|dl=en}}" in new_text
+        assert "de" not in new_text
+        assert "fr" not in new_text
+        mock_deps.files_service.get_file_languages.assert_not_called()
 
         assert title_info.steps.update_langs.details is not None
         assert title_info.steps.update_langs.details["newrevid"] == 999
+
+    def test_update_langs_removes_existing_language_list(
+        self,
+        files_processor: OneFileProcessor,
+        mock_deps,
+    ):
+        self._prepare_upload_success(mock_deps)
+        mock_deps.mw_page.get_text.return_value = "{{Information\n|other versions={{Svg lang|de|fr|dl=fr}}\n}}"
+        title_info = FilesProcessedItem(title="File:Test.svg")
+
+        result = files_processor.process_one_item(title_info, "File:Main.svg")
+
+        assert result is True
+        new_text = mock_deps.mw_page.edit.call_args.args[0]
+        assert "{{Svg lang|dl=en}}" in new_text
+        assert "|de" not in new_text
+        assert "|fr" not in new_text
+        mock_deps.files_service.get_file_languages.assert_not_called()
+
+    def test_update_langs_adds_template_when_missing(
+        self,
+        files_processor: OneFileProcessor,
+        mock_deps,
+    ):
+        self._prepare_upload_success(mock_deps)
+        mock_deps.mw_page.get_text.return_value = "{{Information\n|other versions=\n}}"
+        title_info = FilesProcessedItem(title="File:Test.svg")
+
+        result = files_processor.process_one_item(title_info, "File:Main.svg")
+
+        assert result is True
+        new_text = mock_deps.mw_page.edit.call_args.args[0]
+        assert "{{Svg lang|dl=en}}" in new_text
 
     def test_update_langs_skipped_when_upload_skipped(
         self,
@@ -336,23 +371,6 @@ class TestUpdateLangsStep:
         assert title_info.steps.update_langs.result is False
         assert title_info.error is None
 
-    def test_update_langs_no_langs(
-        self,
-        files_processor: OneFileProcessor,
-        mock_deps,
-    ):
-        self._prepare_upload_success(mock_deps)
-        mock_deps.files_service.get_file_languages.return_value = FileLanguagesMap(langs=["en"])
-        title_info = FilesProcessedItem(title="File:Test.svg")
-
-        result = files_processor.process_one_item(title_info, "File:Main.svg")
-
-        assert result is True
-        assert title_info.status == "success"
-        assert title_info.steps.update_langs.result is None
-        assert title_info.steps.update_langs.msg == "Skipped - no languages found"
-        mock_deps.mw_page.edit.assert_not_called()
-
     def test_update_langs_edit_failed(
         self,
         files_processor: OneFileProcessor,
@@ -378,7 +396,7 @@ class TestUpdateLangsStep:
         mock_deps,
     ):
         self._prepare_upload_success(mock_deps)
-        mock_deps.files_service.get_file_languages.side_effect = ValueError("API error")
+        mock_deps.mw_page.get_text.side_effect = ValueError("API error")
         title_info = FilesProcessedItem(title="File:Test.svg")
 
         result = files_processor.process_one_item(title_info, "File:Main.svg")
@@ -391,29 +409,6 @@ class TestUpdateLangsStep:
 
         assert title_info.steps.update_langs.details is not None
         assert "API error" in title_info.steps.update_langs.details["error"]
-
-    def test_update_langs_load_langs_error(
-        self,
-        files_processor: OneFileProcessor,
-        mock_deps,
-    ):
-        self._prepare_upload_success(mock_deps)
-        mock_deps.files_service.get_file_languages.return_value = FileLanguagesMap(
-            langs=None, error="Metadata not found for File:Test.svg"
-        )
-        title_info = FilesProcessedItem(title="File:Test.svg")
-
-        result = files_processor.process_one_item(title_info, "File:Main.svg")
-
-        assert result is True
-        assert title_info.status == "success"
-        assert title_info.error is None
-        assert title_info.steps.update_langs.result is False
-        assert title_info.steps.update_langs.msg == "Could not load file languages"
-
-        assert title_info.steps.update_langs.details is not None
-        assert title_info.steps.update_langs.details["error"] == "Metadata not found for File:Test.svg"
-        mock_deps.mw_page.edit.assert_not_called()
 
     def test_update_langs_prefixes_file_title(
         self,
@@ -430,7 +425,7 @@ class TestUpdateLangsStep:
 
         used_title = mock_deps.mw_client_page.load.call_args.args[0]
         assert used_title == "File:Total daily covid deaths, Africa, Apr 13, 2024.svg"
-        assert mock_deps.files_service.get_file_languages.call_args.args[0] == used_title
+        mock_deps.files_service.get_file_languages.assert_not_called()
 
     def test_update_langs_identical(
         self,
@@ -438,10 +433,10 @@ class TestUpdateLangsStep:
         mock_deps,
     ):
         self._prepare_upload_success(mock_deps)
-        original_text = "{{Information\n|other versions={{Svg lang|de|fr}}\n}}"
+        original_text = "{{Information\n|other versions={{Svg lang|dl=en}}\n}}"
         mock_deps.mw_page.get_text.return_value = original_text
 
-        files_processor.other_versions_updater.add_svg_langs = MagicMock(return_value=original_text)
+        files_processor.other_versions_updater.set_svg_lang_dl = MagicMock(return_value=original_text)
 
         title_info = FilesProcessedItem(title="File:Test.svg")
 

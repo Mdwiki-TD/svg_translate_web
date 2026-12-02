@@ -70,7 +70,7 @@ class SvgFilesCollector:
         if filter_duplicates:
             titles = list(set(titles))
 
-        main_title = self.title_finder.find_main_title(text)
+        main_title = self.title_finder.find_main_title(text, remove_prefix=True)
 
         return {"main_title": main_title, "titles": titles}
 

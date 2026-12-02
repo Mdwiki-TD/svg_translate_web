@@ -8,28 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ....jobs.shared_objects import STATUS_LITERAL, SharedworkerObject
-
-
-@dataclass
-class StageDetail:
-    name: str = ""
-    status: str = "pending"
-    message: str = ""
-
-    def failed(self, message: str) -> None:
-        self.status = "failed"
-        self.message = message
-
-    def skipped(self, message: str) -> None:
-        self.status = "skipped"
-        self.message = message
-
-    def _update(self, status: str, message: str) -> None:
-        if status:
-            self.status = status
-        if message:
-            self.message = message
+from ....jobs.shared_objects import STATUS_LITERAL, SharedworkerObject, StageDetail
 
 
 @dataclass

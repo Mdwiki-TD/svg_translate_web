@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from flask import Blueprint, Flask
@@ -25,7 +26,7 @@ def patch_templates(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     captured: dict[str, dict] = {}
 
     def fake_render(template: str, **context):
-        captured["template"] = template
+        captured["template"] = template  # pyright: ignore[reportArgumentType]
         captured["context"] = context
         return template
 
@@ -38,8 +39,8 @@ def patch_templates(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 def test_by_title_downloaded_renders_list(explorer_app, monkeypatch: pytest.MonkeyPatch, patch_templates: dict) -> None:
     monkeypatch.setattr(
-        "src.main_app.routes.public.views.explorer_routes.get_files",
-        lambda title, subdir: (["a.svg"], Path(f"/data/{subdir}")),
+        "src.main_app.routes.public.views.explorer_routes.ExplorerDataService.get_files",
+        lambda self, title, subdir: (["a.svg"], Path(f"/data/{subdir}")),
     )
 
     client = explorer_app.test_client()
@@ -55,8 +56,8 @@ def test_by_title_translated_sets_compare_link(
     explorer_app, monkeypatch: pytest.MonkeyPatch, patch_templates: dict
 ) -> None:
     monkeypatch.setattr(
-        "src.main_app.routes.public.views.explorer_routes.get_files",
-        lambda title, subdir: (["b.svg"], Path("/data")),
+        "src.main_app.routes.public.views.explorer_routes.ExplorerDataService.get_files",
+        lambda self, title, subdir: (["b.svg"], Path("/data")),
     )
 
     client = explorer_app.test_client()
@@ -68,13 +69,13 @@ def test_by_title_translated_sets_compare_link(
 
 
 def test_by_title_not_translated_filters(explorer_app, monkeypatch: pytest.MonkeyPatch, patch_templates: dict) -> None:
-    def fake_get_files(title: str, subdir: str):
+    def fake_get_files(self, title: str, subdir: str):
         if subdir == "files":
             return (["one.svg", "two.svg"], Path("/files"))
         return (["one.svg"], Path("/translated"))
 
     monkeypatch.setattr(
-        "src.main_app.routes.public.views.explorer_routes.get_files",
+        "src.main_app.routes.public.views.explorer_routes.ExplorerDataService.get_files",
         fake_get_files,
     )
 
@@ -87,8 +88,8 @@ def test_by_title_not_translated_filters(explorer_app, monkeypatch: pytest.Monke
 
 def test_by_title_renders_information(explorer_app, monkeypatch: pytest.MonkeyPatch, patch_templates: dict) -> None:
     monkeypatch.setattr(
-        "src.main_app.routes.public.views.explorer_routes.get_informations",
-        lambda title: {"title": "Topic"},
+        "src.main_app.routes.public.views.explorer_routes.ExplorerDataService.get_informations",
+        MagicMock(return_value={"title": "Topic"}),
     )
 
     client = explorer_app.test_client()
@@ -106,7 +107,7 @@ def test_main_lists_titles(
     (root / "beta").mkdir()
     monkeypatch.setattr("src.main_app.routes.public.views.explorer_routes.load_svg_data_path", lambda: root)
 
-    def fake_get_files(title: str, subdir: str):
+    def fake_get_files(self, title: str, subdir: str):
         if title == "alpha" and subdir == "files":
             return (["a.svg"], Path("alpha/files"))
         if subdir == "translated":
@@ -114,7 +115,7 @@ def test_main_lists_titles(
         return ([], Path("empty"))
 
     monkeypatch.setattr(
-        "src.main_app.routes.public.views.explorer_routes.get_files",
+        "src.main_app.routes.public.views.explorer_routes.ExplorerDataService.get_files",
         fake_get_files,
     )
 
