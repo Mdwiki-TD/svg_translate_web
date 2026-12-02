@@ -17,7 +17,7 @@ def mock_find_last_world(monkeypatch: pytest.MonkeyPatch):
     """Mock find_newest_world_file to return None by default."""
     mock = MagicMock(return_value=None)
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.SlidersGalleryReader.find_newest_world_file",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor.SlidersGalleryReader.find_newest_world_file",
         mock,
     )
     return mock
@@ -28,7 +28,7 @@ def mock_find_source(monkeypatch: pytest.MonkeyPatch):
     """Mock find_template_source to return empty string by default."""
     mock = MagicMock(return_value="")
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.OwidSourceFinder.find_template_source",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor.OwidSourceFinder.find_template_source",
         mock,
     )
     return mock
@@ -65,18 +65,6 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
     mock_template_service.get_template_by_title = MagicMock()
 
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService.update_template_data",
-        mocks["update_template_data"],
-    )
-    monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService.list_items",
-        mocks["list"],
-    )
-    monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService.add_template_data",
-        mocks["add_template_data"],
-    )
-    monkeypatch.setattr(
         "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService",
         MagicMock(return_value=mock_template_service),
     )
@@ -94,11 +82,11 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
         mocks["get_category_members"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.MwClientPage",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor.MwClientPage",
         mocks["MwClientPage"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.MainTitleFinder.find_main_title",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor.MainTitleFinder.find_main_title",
         mocks["find_main_title"],
     )
 
@@ -111,7 +99,7 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
         "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.OwidChartsService", _mock_class
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.OwidClient.fetch_grapher_metadata_raw",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor.OwidClient.fetch_grapher_metadata_raw",
         mocks["fetch_grapher_metadata_raw"],
     )
 
@@ -193,7 +181,7 @@ class TestRunner:
         self.services["MwClientPage"].assert_called_once_with("Template:Test", magic)
 
         # Should find main title
-        self.services["find_main_title"].assert_called_with("{{SVGLanguages|test.svg}}")
+        self.services["find_main_title"].assert_called_with("{{SVGLanguages|test.svg}}", remove_prefix=True)
 
         # Should update template with main_file
         self.services["update_template_data"].assert_called_once_with(
@@ -541,6 +529,7 @@ class TestRunner:
         # Exact count depends on when cancellation is detected
         assert len(result_dict["pages_updated"]) == 2  # Should process 2 templates before cancellation
 
+    @pytest.mark.slow
     def test_collect_templates_data_progress_saving_frequency(self, monkeypatch: pytest.MonkeyPatch):
         """Test that progress is saved every 10 templates."""
         # Create 25 templates to process

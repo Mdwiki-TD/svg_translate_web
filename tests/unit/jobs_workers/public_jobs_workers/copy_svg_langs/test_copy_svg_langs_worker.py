@@ -43,13 +43,13 @@ def mock_steps(monkeypatch: pytest.MonkeyPatch) -> MockSteps:
 
     mock_text = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractSteps.extract_text_step",
+        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractText.extract_text_step",
         mock_text,
     )
 
     mock_titles = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractSteps.extract_titles",
+        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.ExtractTitles.extract_titles",
         mock_titles,
     )
 

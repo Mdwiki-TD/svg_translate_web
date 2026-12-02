@@ -3,7 +3,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.steps import ExtractSteps
+from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.steps import ExtractText, ExtractTitles
 
 WIKITEXT = """*[[Commons:List of interactive graphs|Return to list]]
 
@@ -42,7 +42,7 @@ File:absolute change co2, Asia, 1761.svg!year=1761
 
 def test_titles_task_success():
 
-    data = ExtractSteps.extract_titles(WIKITEXT)
+    data = ExtractTitles.extract_titles(WIKITEXT)
 
     assert data.success is True
     assert data.main_title == "absolute change co2, World, 1751.svg"
@@ -78,7 +78,7 @@ class TestextractText:
     def test_text_task_success(self, mock_extract_text_services):
         mock_extract_text_services["MwClientPage"].return_value.get_text.return_value = "content"
 
-        result = ExtractSteps.extract_text_step("Title")
+        result = ExtractText.extract_text_step("Title")
 
         assert result.success is True
         assert result.text == "content"
@@ -86,7 +86,7 @@ class TestextractText:
     def test_text_task_fail(self, mock_extract_text_services):
         mock_extract_text_services["MwClientPage"].return_value.get_text.return_value = None
 
-        result = ExtractSteps.extract_text_step("Title")
+        result = ExtractText.extract_text_step("Title")
 
         assert result.success is False
         assert result.text == ""
@@ -94,7 +94,7 @@ class TestextractText:
     def test_extract_text_step_success(self, mock_extract_text_services):
         mock_extract_text_services["MwClientPage"].return_value.get_text.return_value = "some wikitext"
 
-        result = ExtractSteps.extract_text_step("File:Example.svg")
+        result = ExtractText.extract_text_step("File:Example.svg")
 
         assert result.success is True
         assert result.text == "some wikitext"
@@ -104,21 +104,21 @@ class TestextractText:
     def test_extract_text_step_fail(self, mock_extract_text_services):
         mock_extract_text_services["MwClientPage"].return_value.get_text.return_value = ""
 
-        result = ExtractSteps.extract_text_step("File:Example.svg")
+        result = ExtractText.extract_text_step("File:Example.svg")
 
         assert result.success is False
         assert result.text == ""
         assert result.error == "No wikitext found"
 
     def test_extract_text_step_empty_title(self):
-        result = ExtractSteps.extract_text_step("")
+        result = ExtractText.extract_text_step("")
 
         assert result.success is False
         assert result.text == ""
         assert result.error == "No title found"
 
     def test_extract_text_step_none_title(self):
-        result = ExtractSteps.extract_text_step(None)  # pyright: ignore[reportArgumentType]
+        result = ExtractText.extract_text_step(None)  # pyright: ignore[reportArgumentType]
 
         assert result.success is False
         assert result.text == ""
@@ -132,7 +132,7 @@ class TestextractTitles:
             "titles": ["f1.svg", "f2.svg"],
         }
 
-        data = ExtractSteps.extract_titles("wikitext")
+        data = ExtractTitles.extract_titles("wikitext")
 
         assert data.success is True
         assert data.main_title == "Main.svg"
@@ -144,14 +144,14 @@ class TestextractTitles:
             "titles": ["f1.svg"],
         }
 
-        data = ExtractSteps.extract_titles("wikitext", manual_main_title="Manual.svg")
+        data = ExtractTitles.extract_titles("wikitext", manual_main_title="Manual.svg")
 
         assert data.main_title == "Manual.svg"
 
     def test_titles_task_fail(self, mock_extract_titles_services):
         mock_extract_titles_services["get_files_list_data"].return_value = {"main_title": None, "titles": []}
 
-        data = ExtractSteps.extract_titles("wikitext")
+        data = ExtractTitles.extract_titles("wikitext")
 
         assert data.success is False
 
@@ -161,7 +161,7 @@ class TestextractTitles:
             "titles": ["File1.svg", "File2.svg"],
         }
 
-        result = ExtractSteps.extract_titles("some text")
+        result = ExtractTitles.extract_titles("some text")
 
         assert result.success is True
         assert result.main_title == "Main.svg"
@@ -174,7 +174,7 @@ class TestextractTitles:
             "titles": ["File1.svg", "File2.svg"],
         }
 
-        result = ExtractSteps.extract_titles("some text", manual_main_title="Manual.svg")
+        result = ExtractTitles.extract_titles("some text", manual_main_title="Manual.svg")
 
         assert result.success is True
         assert result.main_title == "Manual.svg"

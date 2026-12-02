@@ -16,6 +16,7 @@ from src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker 
 )
 
 WORKER_PATH = "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker"
+FILES_PROCESSOR_PATH = "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor"
 
 # The db.models.TemplateRecord.__init__ also uses hasattr(self, key) but
 # works because SQLAlchemy declarative base sets up descriptors on the class.
@@ -35,26 +36,13 @@ def patch_extractors(monkeypatch: pytest.MonkeyPatch):
         source: str | None = "src",
         slug: str | None = "test-slug",
     ) -> None:
-        monkeypatch.setattr(
-            f"{WORKER_PATH}.MainTitleFinder.find_main_title",
-            lambda text, remove_prefix=False: main_title,
-        )
-        monkeypatch.setattr(
-            f"{WORKER_PATH}.SlidersGalleryReader.find_newest_world_file",
-            lambda text, remove_prefix=False: world_file,
-        )
-        monkeypatch.setattr(
-            f"{WORKER_PATH}.SlidersGalleryReader.find_newest_year",
-            lambda text: year,
-        )
-        monkeypatch.setattr(
-            f"{WORKER_PATH}.OwidSourceFinder.find_template_source",
-            lambda text, check_grapher=False: source,
-        )
-        monkeypatch.setattr(
-            f"{WORKER_PATH}.OneFileProcessor._load_slug",
-            lambda self, title, slug_arg, source_arg: slug,
-        )
+        text = f"{{{{SVGLanguages|{main_title}}}}}" if main_title else ""
+        # if source: text += f"*'''Source''': {source}"
+
+        monkeypatch.setattr(f"{FILES_PROCESSOR_PATH}.MwClientPage.get_text", MagicMock(return_value=text))
+        # monkeypatch.setattr( f"{WORKER_PATH}.SlidersGalleryReader.find_newest_world_file", MagicMock(return_value=world_file) )
+        # monkeypatch.setattr(f"{WORKER_PATH}.SlidersGalleryReader.find_newest_year", MagicMock(return_value=year))
+        monkeypatch.setattr(f"{WORKER_PATH}.OneFileProcessor._load_slug", MagicMock(return_value=slug))
 
     return _apply
 
@@ -170,10 +158,6 @@ class TestProcessOneItemWithTemplateData:
         )
         w.site = MagicMock()
         w.template_service = MagicMock()
-        monkeypatch.setattr(
-            f"{WORKER_PATH}.MwClientPage",
-            lambda title, site: MagicMock(get_text=MagicMock(return_value="wikitext")),
-        )
         # Default extracted values; individual tests override via patch_extractors(...)
         patch_extractors()
         return w
@@ -206,7 +190,13 @@ class TestProcessOneItemWithTemplateData:
         assert result is False
 
     def test_marks_failed_when_no_data_extracted(self, worker, patch_extractors):
-        patch_extractors(main_title=None, world_file=None, year=None, source=None, slug=None)
+        patch_extractors(
+            main_title=None,
+            world_file=None,
+            year=None,
+            source=None,
+            slug=None,
+        )
         template = TemplateData(id=1, title="T", main_file=None, last_world_file=None, slug="", source="")
         result = worker._process_one_item(template)
         assert result is False
@@ -216,7 +206,13 @@ class TestProcessOneItemWithTemplateData:
         worker.template_service.update_template_data = MagicMock()
         patch_extractors(slug="new-slug")
         template = TemplateData(
-            id=1, title="T", main_file=None, last_world_file=None, last_world_year=None, slug="old-slug", source=""
+            id=1,
+            title="T",
+            main_file=None,
+            last_world_file=None,
+            last_world_year=None,
+            slug="old-slug",
+            source="",
         )
         result = worker._process_one_item(template)
         assert result is True

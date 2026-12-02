@@ -21,7 +21,7 @@ from .objects import (
     FilesProcessedItem,
     SvgLangsConfig,
 )
-from .steps import ExtractSteps
+from .steps import ExtractText, ExtractTitles
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
         self.save_progress()
 
         try:
-            step_result = ExtractSteps.extract_titles(
+            step_result = ExtractTitles.extract_titles(
                 self.text,
                 manual_main_title=self.manual_main_title,
             )
@@ -159,7 +159,7 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
             return False
 
         try:
-            step_result = ExtractSteps.extract_text_step(
+            step_result = ExtractText.extract_text_step(
                 self.title,  # pyright: ignore[reportArgumentType]
                 self.site,
             )

@@ -30,12 +30,12 @@ The application will be available at `http://localhost:5000`
 ### Testing
 
 ```bash
-pytest                           # Run all tests (excludes network and todo markers)
+pytest                           # Run all tests (excludes network and slow markers)
 pytest tests/test_file.py       # Run specific test file
 pytest tests/test_file.py::test_func  # Run single test function
 pytest --cov=www/python/src     # Run with coverage
 pytest -m "not network"         # Skip network tests
-pytest -m "not network and not todo"  # Skip network and todo tests
+pytest -m "not network and not slow"  # Skip network and slow tests
 ```
 
 Test markers:
@@ -43,7 +43,7 @@ Test markers:
 - `unit`: unit tests
 - `integration`: integration tests
 - `network`: tests requiring network access
-- `todo`: tests not yet implemented
+- `slow`: slow tests
 
 ### Code Formatting
 
