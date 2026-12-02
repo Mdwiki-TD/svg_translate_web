@@ -5,7 +5,6 @@ from unittest.mock import MagicMock
 import pytest
 from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.steps import ExtractSteps
 
-
 WIKITEXT = """*[[Commons:List of interactive graphs|Return to list]]
 
 {{owidslider
@@ -76,7 +75,6 @@ def mock_extract_text_services(monkeypatch: pytest.MonkeyPatch):
 
 
 class TestextractText:
-
     def test_text_task_success(self, mock_extract_text_services):
         mock_extract_text_services["MwClientPage"].return_value.get_text.return_value = "content"
 
@@ -128,7 +126,6 @@ class TestextractText:
 
 
 class TestextractTitles:
-
     def test_titles_task_success(self, mock_extract_titles_services):
         mock_extract_titles_services["get_files_list_data"].return_value = {
             "main_title": "Main.svg",
