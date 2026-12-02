@@ -40,7 +40,7 @@ def patch_templates(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 def test_by_title_downloaded_renders_list(explorer_app, monkeypatch: pytest.MonkeyPatch, patch_templates: dict) -> None:
     monkeypatch.setattr(
         "src.main_app.routes.public.views.explorer_routes.ExplorerDataService.get_files",
-        lambda title, subdir: (["a.svg"], Path(f"/data/{subdir}")),
+        lambda self, title, subdir: (["a.svg"], Path(f"/data/{subdir}")),
     )
 
     client = explorer_app.test_client()
@@ -57,7 +57,7 @@ def test_by_title_translated_sets_compare_link(
 ) -> None:
     monkeypatch.setattr(
         "src.main_app.routes.public.views.explorer_routes.ExplorerDataService.get_files",
-        lambda title, subdir: (["b.svg"], Path("/data")),
+        lambda self, title, subdir: (["b.svg"], Path("/data")),
     )
 
     client = explorer_app.test_client()

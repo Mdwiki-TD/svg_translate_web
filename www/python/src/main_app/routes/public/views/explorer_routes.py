@@ -36,17 +36,24 @@ def load_svg_data_path() -> Path:
     return Path(app_settings.paths.flask_data_dir / "svg_data")
 
 
-class ExplorerMainView(MethodView):
+class ExplorerBase(MethodView):
+    def __init__(self) -> None:
+        self.explorer_service = ExplorerDataService()
+        self.svg_data_path = load_svg_data_path()
+        self.thumb_path = load_thumb_path()
+
+
+class ExplorerMainView(ExplorerBase):
     """View to handle the main explorer overview dashboard."""
 
     def get(self) -> str:
         """Render main explorer index showing summary statistics per title directory."""
-        svg_data_path = load_svg_data_path()
+        svg_data_path = self.svg_data_path
         titles = [x.name for x in svg_data_path.iterdir() if x.is_dir()]
         data: dict[str, Any] = {}
         for title in titles:
-            downloaded, _ = ExplorerDataService().get_files(title, "files")
-            translated, _ = ExplorerDataService().get_files(title, "translated")
+            downloaded, _ = self.explorer_service.get_files(title, "files")
+            translated, _ = self.explorer_service.get_files(title, "translated")
             # Instantiating set(translated) once avoids redundant conversions during set operations
             translated_set = set(translated)
             data[title] = {
@@ -57,12 +64,12 @@ class ExplorerMainView(MethodView):
         return render_template("explorer/index.html", data=data)
 
 
-class ExplorerDownloadedView(MethodView):
+class ExplorerDownloadedView(ExplorerBase):
     """View to list downloaded SVG files for a given title directory."""
 
     def get(self, title_dir: str) -> str:
         """Render list of downloaded files for a directory."""
-        files, title_path = ExplorerDataService().get_files(title_dir, "files")
+        files, title_path = self.explorer_service.get_files(title_dir, "files")
 
         # title = get_temp_title(title_dir)
         title = title_dir
@@ -78,12 +85,12 @@ class ExplorerDownloadedView(MethodView):
         )
 
 
-class ExplorerTranslatedView(MethodView):
+class ExplorerTranslatedView(ExplorerBase):
     """View to list translated SVG files for a given title directory."""
 
     def get(self, title_dir: str) -> str:
         """Render list of translated files for a directory."""
-        files, title_path = ExplorerDataService().get_files(title_dir, "translated")
+        files, title_path = self.explorer_service.get_files(title_dir, "translated")
 
         # title = get_temp_title(title_dir)
         title = title_dir
@@ -100,13 +107,13 @@ class ExplorerTranslatedView(MethodView):
         )
 
 
-class ExplorerNotTranslatedView(MethodView):
+class ExplorerNotTranslatedView(ExplorerBase):
     """View to list files that have not yet been translated."""
 
     def get(self, title_dir: str) -> str:
         """Render list of non-translated files for a directory."""
-        downloaded, title_path = ExplorerDataService().get_files(title_dir, "files")
-        translated, _ = ExplorerDataService().get_files(title_dir, "translated")
+        downloaded, title_path = self.explorer_service.get_files(title_dir, "files")
+        translated, _ = self.explorer_service.get_files(title_dir, "translated")
 
         # title = get_temp_title(title_dir)
         title = title_dir
@@ -126,12 +133,12 @@ class ExplorerNotTranslatedView(MethodView):
         )
 
 
-class ExplorerByTitleView(MethodView):
+class ExplorerByTitleView(ExplorerBase):
     """View to display detailed directory folder information."""
 
     def get(self, title: str) -> str:
         """Render folder information for a title."""
-        infos = ExplorerDataService().get_informations(title)
+        infos = self.explorer_service.get_informations(title)
 
         return render_template(
             "explorer/folder.html",
@@ -139,12 +146,12 @@ class ExplorerByTitleView(MethodView):
         )
 
 
-class ExplorerServeMediaView(MethodView):
+class ExplorerServeMediaView(ExplorerBase):
     """View to securely serve static SVG files."""
 
     def get(self, title_dir: str, subdir: str, filename: str) -> Response | tuple[str, int]:
         """Serve requested SVG file with security headers applied."""
-        svg_data_path = load_svg_data_path().resolve()
+        svg_data_path = self.svg_data_path.resolve()
         dir_path = (svg_data_path / title_dir / subdir).resolve()
 
         if not dir_path.is_relative_to(svg_data_path):
@@ -156,13 +163,13 @@ class ExplorerServeMediaView(MethodView):
         return response
 
 
-class ExplorerServeThumbView(MethodView):
+class ExplorerServeThumbView(ExplorerBase):
     """View to generate and serve cached thumbnail images for SVGs."""
 
     def get(self, title_dir: str, subdir: str, filename: str) -> Response | tuple[str, int]:
         """Generate thumbnail if missing and serve image with security headers."""
-        svg_data_path = load_svg_data_path().resolve()
-        thumb_base_path = load_thumb_path().resolve()
+        svg_data_path = self.svg_data_path.resolve()
+        thumb_base_path = self.thumb_path.resolve()
         dir_path = (svg_data_path / title_dir / subdir).resolve()
         thumb_path = (thumb_base_path / title_dir / subdir).resolve()
 
@@ -185,12 +192,12 @@ class ExplorerServeThumbView(MethodView):
         return response
 
 
-class ExplorerCompareView(MethodView):
+class ExplorerCompareView(ExplorerBase):
     """View to compare downloaded and translated versions of an SVG."""
 
     def get(self, title_dir: str, filename: str) -> str:
         """Analyze original and translated files and render comparison view."""
-        svg_data_path = load_svg_data_path()
+        svg_data_path = self.svg_data_path
         file_path = svg_data_path / title_dir / "files" / filename
         translated_path = svg_data_path / title_dir / "translated" / filename
 
