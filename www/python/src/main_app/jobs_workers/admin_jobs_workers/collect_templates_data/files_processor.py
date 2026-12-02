@@ -16,7 +16,7 @@ from ....database.services import (
     OwidChartsService,
     TemplateService,
 )
-from ....database.templates_utils import extract_slug
+from ....database.templates_utils import TemplateDataHelper
 from ..slugs_helpers import check_slugs
 from .objects import (
     CollectStepResult,
@@ -230,7 +230,7 @@ class OneFileProcessor:
         if template_source is None:
             template_source = ""
 
-        _slug = extract_slug(template_source)
+        _slug = TemplateDataHelper.extract_slug(template_source)
 
         if not _slug:
             _slug = self._slugify_title(template_title)

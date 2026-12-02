@@ -15,9 +15,6 @@ from src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker 
     TemplateData,
 )
 
-WORKER_PATH = "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker"
-FILES_PROCESSOR_PATH = "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor"
-
 # The db.models.TemplateRecord.__init__ also uses hasattr(self, key) but
 # works because SQLAlchemy declarative base sets up descriptors on the class.
 # TemplateData (a plain dataclass) does NOT have that, so __init__ must
@@ -39,10 +36,14 @@ def patch_extractors(monkeypatch: pytest.MonkeyPatch):
         text = f"{{{{SVGLanguages|{main_title}}}}}" if main_title else ""
         # if source: text += f"*'''Source''': {source}"
 
-        monkeypatch.setattr(f"{FILES_PROCESSOR_PATH}.MwClientPage.get_text", MagicMock(return_value=text))
-        # monkeypatch.setattr( f"{WORKER_PATH}.SlidersGalleryReader.find_newest_world_file", MagicMock(return_value=world_file) )
-        # monkeypatch.setattr(f"{WORKER_PATH}.SlidersGalleryReader.find_newest_year", MagicMock(return_value=year))
-        monkeypatch.setattr(f"{WORKER_PATH}.OneFileProcessor._load_slug", MagicMock(return_value=slug))
+        monkeypatch.setattr(
+            "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor.MwClientPage.get_text",
+            MagicMock(return_value=text),
+        )
+        monkeypatch.setattr(
+            "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.OneFileProcessor._load_slug",
+            MagicMock(return_value=slug),
+        )
 
     return _apply
 

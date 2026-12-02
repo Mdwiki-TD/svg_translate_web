@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ...db_base import db
 from ...models import OwidChartRecord, TemplateRecord
-from ...templates_utils import extract_slug
+from ...templates_utils import TemplateDataHelper
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +131,7 @@ class ChartsAndTemplatesService:
         if template is None:
             return None
 
-        slug = template.slug or extract_slug(template.source)
+        slug = template.slug or TemplateDataHelper.extract_slug(template.source)
         if not slug:
             return None
 

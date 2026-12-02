@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from ...database.services import OwidSlugRedirectsService
-from ...database.templates_utils import extract_slug
+from ...database.templates_utils import TemplateDataHelper
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ def check_slugs_url(slug_to_check: str, original_chart_url: str | None) -> bool:
     if not original_chart_url:
         return False
 
-    original_slug = extract_slug(original_chart_url)
+    original_slug = TemplateDataHelper.extract_slug(original_chart_url)
 
     if not original_slug:
         return False
