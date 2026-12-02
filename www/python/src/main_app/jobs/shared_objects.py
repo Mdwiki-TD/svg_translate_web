@@ -37,6 +37,58 @@ OUTCOME_STATUS = Literal[
 
 
 @dataclass
+class SharedMapToJson:
+    def to_json(self) -> dict[str, Any]:
+        """
+        Converts the dataclass instance back to its original dictionary format.
+        """
+        return asdict(self)
+
+
+@dataclass
+class Summary(SharedMapToJson):
+    changed: int = 0
+    errors: int = 0
+    failed: int = 0
+    processed: int = 0
+    skipped: int = 0
+    success: int = 0
+    total: int = 0
+
+
+# ===============================
+# Stages
+# ===============================
+
+
+@dataclass
+class StageDetail(SharedMapToJson):
+    name: str = ""
+    status: STATUS_LITERAL = "pending"
+    message: str = ""
+    data: Any = None
+
+    def failed(self, message: str) -> None:
+        self.status = "failed"
+        self.message = message
+
+    def skipped(self, message: str) -> None:
+        self.status = "skipped"
+        self.message = message
+
+    def _update(self, status: STATUS_LITERAL, message: str) -> None:
+        if status:
+            self.status = status
+        if message:
+            self.message = message
+
+
+# ===============================
+# Steps
+# ===============================
+
+
+@dataclass
 class OneStep:
     result: bool | None = None
     msg: str | None = None
@@ -55,18 +107,48 @@ class StepInfo:
 
 
 @dataclass
-class SharedMapToJson:
-    def to_json(self) -> dict[str, Any]:
-        """
-        Converts the dataclass instance back to its original dictionary format.
-        """
-        return asdict(self)
+class StepResult:
+    result: bool | None = None
+    msg: str = ""
+    details: dict[str, Any] | None = None
+
+    def _update(self, result: bool | None = None, msg: str = "", details: dict[str, Any] | None = None) -> None:
+        self.result = result
+
+        if msg:
+            self.msg = msg
+
+        if details:
+            self.details = details
+
+    def skipped(self, details: dict[str, Any] | None = None) -> None:
+        self.result = None
+        self.msg = "skipped"
+        if details:
+            self.details = details
+
+
+# ===============================
+# Items / Files / Titles
+# ===============================
 
 
 @dataclass
 class OneItem(SharedMapToJson):
     title: str = ""
     status: STATUS_LITERAL = "pending"
+
+    @property
+    def prefixed_file_title(self) -> str:
+        # titles are stored without the namespace prefix, the description page needs `File:`
+        file_name = self.title.strip()
+        if not file_name:
+            return file_name
+
+        if not file_name.startswith("File:"):
+            file_name = "File:" + file_name
+
+        return file_name
 
 
 @dataclass
@@ -80,15 +162,9 @@ class UpdaterOutcome(SharedMapToJson):
     error_data: dict[str, Any] = field(default_factory=dict)
 
 
-@dataclass
-class Summary(SharedMapToJson):
-    changed: int = 0
-    errors: int = 0
-    failed: int = 0
-    processed: int = 0
-    skipped: int = 0
-    success: int = 0
-    total: int = 0
+# ===============================
+# Workers
+# ===============================
 
 
 @dataclass
@@ -125,8 +201,16 @@ class SharedworkerObject(WorkerMapping):
 
 
 __all__ = [
+    "OneItem",
     "OneStep",
-    "UpdaterOutcome",
+    "OUTCOME_STATUS",
+    "SharedMapToJson",
     "SharedworkerObject",
+    "StageDetail",
+    "STATUS_LITERAL",
+    "StepInfo",
+    "StepResult",
     "Summary",
+    "UpdaterOutcome",
+    "WorkerMapping",
 ]

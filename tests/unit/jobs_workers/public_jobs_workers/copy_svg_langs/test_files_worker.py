@@ -308,9 +308,7 @@ class TestUpdateLangsStep:
         mock_deps,
     ):
         self._prepare_upload_success(mock_deps)
-        mock_deps.mw_page.get_text.return_value = (
-            "{{Information\n|other versions={{Svg lang|de|fr|dl=fr}}\n}}"
-        )
+        mock_deps.mw_page.get_text.return_value = "{{Information\n|other versions={{Svg lang|de|fr|dl=fr}}\n}}"
         title_info = FilesProcessedItem(title="File:Test.svg")
 
         result = files_processor.process_one_item(title_info, "File:Main.svg")

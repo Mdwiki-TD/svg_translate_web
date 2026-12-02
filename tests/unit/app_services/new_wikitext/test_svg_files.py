@@ -9,12 +9,6 @@ GALLERY = (
     "[[File:a, World, 1950.svg|thumb]] [[File:b, World, 1950 (cropped).svg|thumb]]"
 )
 
-
-def get_files_list(text: str, filter_duplicates: bool = True) -> tuple:
-    data = SvgFilesCollector().get_files_list_data(text, filter_duplicates=filter_duplicates)
-    return data["main_title"], data["titles"]
-
-
 # ── texts fixtures ───────────────────────────────────────────────────────────────────
 
 
@@ -152,9 +146,11 @@ def test_get_titles_regex_variants(block, expected_count):
 
 def test_get_files_list_prefers_svglanguages(sample_with_both_titles, sample_multiple_owidslidersrcs):
     """get_files_list should return (main_title, titles) preferring SVGLanguages."""
-    main, titles = get_files_list(
+    data = SvgFilesCollector().get_files_list_data(
         sample_with_both_titles + "\n" + sample_multiple_owidslidersrcs, filter_duplicates=False
     )
+    main, titles = data["main_title"], data["titles"]
+
     assert main == "some_main_title,World,2010.svg".replace("_", " ")
     assert len(titles) == 4
     assert "Gamma, 2002 to 2003, CCC.svg" in titles
@@ -162,15 +158,19 @@ def test_get_files_list_prefers_svglanguages(sample_with_both_titles, sample_mul
 
 def test_get_files_list_falls_back_to_translate(sample_from_prompt):
     """If no SVGLanguages then fallback to Translate regex."""
-    main, titles = get_files_list(sample_from_prompt)
-    assert main == "File:health-expenditure-government-expenditure,World,2000.svg"
+    data = SvgFilesCollector().get_files_list_data(sample_from_prompt)
+    main, titles = data["main_title"], data["titles"]
+
+    assert main == "health-expenditure-government-expenditure,World,2000.svg"
     assert "health-expenditure-government-expenditure, 2000 to 2022, YEM.svg" in titles
     assert len(titles) == 9
 
 
 def test_get_files_list_no_titles_no_main(sample_without_titles):
     """When neither titles nor main title exist."""
-    main, titles = get_files_list(sample_without_titles)
+    data = SvgFilesCollector().get_files_list_data(sample_without_titles)
+    main, titles = data["main_title"], data["titles"]
+
     assert main is None
     assert titles == []
 
@@ -314,14 +314,18 @@ class TestGetFilesList:
         {{SVGLanguages|test-file,World,2020.svg}}
         {{owidslidersrcs|File:title1.svg!year=2020}}
         """
-        main_title, titles = get_files_list(text)
+        data = SvgFilesCollector().get_files_list_data(text)
+        main_title, titles = data["main_title"], data["titles"]
+
         assert main_title == "test-file,World,2020.svg"
         assert "title1.svg" in titles
 
     def test_main_title_underscores_to_spaces(self) -> None:
         """Test that underscores in main title are converted to spaces."""
         text = "{{SVGLanguages|test_file_name.svg}}"
-        main_title, titles = get_files_list(text)
+        data = SvgFilesCollector().get_files_list_data(text)
+        main_title, titles = data["main_title"], data["titles"]
+
         assert main_title == "test file name.svg"
 
     def test_filter_duplicates(self) -> None:
@@ -330,20 +334,25 @@ class TestGetFilesList:
         {{SVGLanguages|test.svg}}
         {{owidslidersrcs|File:test.svg!year=2020}}
         """
-        main_title, titles = get_files_list(text, filter_duplicates=True)
+        data = SvgFilesCollector().get_files_list_data(text, filter_duplicates=True)
+        main_title, titles = data["main_title"], data["titles"]
+
         assert "test.svg" in titles
         assert titles.count("test.svg") == 1
 
     def test_empty_text(self) -> None:
         """Test with empty text."""
-        main_title, titles = get_files_list("")
+        data = SvgFilesCollector().get_files_list_data("")
+        main_title, titles = data["main_title"], data["titles"]
         assert main_title is None
         assert titles == []
 
     def test_no_main_title(self) -> None:
         """Test when no main title can be found."""
         text = "{{owidslidersrcs|File:test.svg!year=2020}}"
-        main_title, titles = get_files_list(text)
+        data = SvgFilesCollector().get_files_list_data(text)
+        main_title, titles = data["main_title"], data["titles"]
+
         assert main_title is None
         assert "test.svg" in titles
 
@@ -354,14 +363,16 @@ class TestGetFilesList:
         {{owidslidersrcs|File:file1.svg!year=2020}}
         [[File:file2.svg|thumb|Description]]
         """
-        main_title, titles = get_files_list(text)
+        data = SvgFilesCollector().get_files_list_data(text)
+        main_title, titles = data["main_title"], data["titles"]
+
         assert main_title == "main.svg"
         assert "file1.svg" in titles
         assert "file2.svg" in titles
 
 
 class FakeTitleFinder:
-    def find_main_title(self, text):
+    def find_main_title(self, text: str, remove_prefix: bool = False) -> str | None:
         return "FAKE TITLE"
 
 

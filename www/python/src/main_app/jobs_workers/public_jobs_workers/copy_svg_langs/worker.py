@@ -46,7 +46,6 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
         self.config = self._load_config(self.args)
         self.text: str = ""
         self.main_title: str = ""
-        self.main_title_info: FilesProcessedItem | None = None
         self.titles: list[str] = []
 
         self.files_service = files_service or FilesService()
@@ -103,6 +102,8 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
             self.main_title = step_result.main_title
             self.result.main_title = self.main_title
             self.titles = list(step_result.titles)
+            if self.main_title in self.titles:
+                self.titles.remove(self.main_title)
 
             self.titles.sort()
 
@@ -113,28 +114,9 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
         self.result.status = "failed"
         return False
 
-    def _extract_translations_step(self) -> bool | None:
+    def _extract_translations_step(self, main_title_path: str) -> bool | None:
         stage = self.result.stages.translations
         stage.status = "running"
-        main_title_path = self.main_title_info.file_path if self.main_title_info else None
-
-        if not main_title_path:
-            output_dir_main = self.config.output_dir_files
-            main_file_download = self.files_service.download_and_save(
-                title=self.main_title,
-                out_dir=output_dir_main,  # pyright: ignore[reportArgumentType]
-                overwrite_download=self.config.overwrite_download,
-            )
-
-            if main_file_download.result != "success" or not main_file_download.path:
-                error = f"Error when downloading main file: {self.main_title}, error: {main_file_download.error}"
-                logger.error(error)
-                stage.status = "failed"
-                stage.message = error
-                self.result.status = "failed"
-                return False
-
-            main_title_path = str(main_file_download.path)
 
         try:
             step_result: ExtractResult = SvgTranslationExtractor().extract(
@@ -200,22 +182,20 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
 
         return False
 
-    def _process_main_title_step(self) -> bool:
+    def _process_main_title_step(self, title_info: FilesProcessedItem) -> bool:
         """Download the main SVG and update its description-page Svg lang template only."""
-        title_info = FilesProcessedItem(title=self.main_title)
-        self.main_title_info = title_info
-
-        title_info.steps.nested._update(result=None, msg="skipped")
-        title_info.steps.translations._update(result=None, msg="skipped")
-        title_info.steps.inject._update(result=None, msg="skipped")
-        title_info.steps.upload._update(result=None, msg="skipped")
-
         downloaded_path = self.files_processor._step_download(title_info)
+
         if downloaded_path:
             title_info.file_path = downloaded_path
-            self.files_processor._step_update_langs(title_info)
-        else:
-            title_info.steps.update_langs._update(result=None, msg="skipped - download failed")
+
+        # Updating the `Svg lang` template does not depend on the download result.
+        self.files_processor._step_update_langs(title_info)
+
+        title_info.steps.nested.skipped()
+        title_info.steps.translations.skipped()
+        title_info.steps.inject.skipped()
+        title_info.steps.upload.skipped()
 
         self.update_status(title_info)
         return bool(downloaded_path)
@@ -317,22 +297,26 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
             return self.result
 
         # ----------------------------------------------
-        # Process the main file: download and update Svg lang only.
-
-        title_to_work = [
-            title for title in self.titles
-            if title.removeprefix("File:") != self.main_title.removeprefix("File:")
-        ]
-        title_to_work = self._apply_limits(title_to_work, self.config.limit_items)
+        title_to_work = self._apply_limits(self.titles, self.config.limit_items)
         self.result.summary.total = len(title_to_work) + 1
 
-        if not self._process_main_title_step():
+        # ----------------------------------------------
+        # Stage 3: Process the main file: download and update Svg lang only.
+
+        main_title_info = FilesProcessedItem(title=self.main_title)
+        if not self._process_main_title_step(main_title_info):
+            return self.result
+
+        if not main_title_info.file_path:
+            error = f"Error when downloading main file: {main_title_info.title}, error: {main_title_info.error}"
+            self.result.stages.translations.status = "failed"
+            self.result.stages.translations.message = error
             return self.result
 
         # ----------------------------------------------
-        # Stage 3: Extract Translations
+        # Stage 4: Extract Translations
 
-        if not self._extract_translations_step():
+        if not self._extract_translations_step(main_title_info.file_path):
             return self.result
 
         self.process_titles(title_to_work)

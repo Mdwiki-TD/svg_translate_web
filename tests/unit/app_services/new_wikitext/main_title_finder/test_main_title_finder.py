@@ -10,19 +10,19 @@ def test_find_main_title_svglanguages():
         "{{SVGLanguages|parkinsons-disease-prevalence-ihme,World,1990.svg}}\nSome other text...\n"
     )
     got = MainTitleFinder.find_main_title(sample_svglanguages_only)
-    assert got == "parkinsons-disease-prevalence-ihme,World,1990.svg".replace("_", " ")
+    assert got == "parkinsons-disease-prevalence-ihme,World,1990.svg"
 
 
 def test_find_main_title_prefers_svglanguages_over_translate():
     """SVGLanguages takes precedence when both exist."""
 
     with_both_titles = (
-        "{{SVGLanguages|some_main_title,World,2010.svg}}\n"
+        "{{SVGLanguages|File:some_main_title,World,2010.svg}}\n"
         "*'''Translate''': https://svgtranslate.toolforge.org/File:another-title,World,2005.svg\n"
     )
 
-    got = MainTitleFinder.find_main_title(with_both_titles)
-    assert got == "some_main_title,World,2010.svg".replace("_", " ")
+    got = MainTitleFinder.find_main_title(with_both_titles, remove_prefix=True)
+    assert got == "some main title,World,2010.svg"
 
 
 # ---------- Robustness and corner cases ----------

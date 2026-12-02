@@ -215,6 +215,7 @@ class OtherVersionsUpdater:
 
         return self._update(text, replace_template)
 
+
 __all__ = [
     "OtherVersionsUpdater",
 ]

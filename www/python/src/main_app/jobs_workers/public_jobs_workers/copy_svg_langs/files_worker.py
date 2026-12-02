@@ -24,7 +24,6 @@ from ....app_services.copysvg_wrapper import (
     SvgTranslationExtractor,
     TranslationMapping,
 )
-from ....app_services.new_wikitext.file_references import FileReferenceUpdater
 from ....app_services.new_wikitext.other_versions import OtherVersionsUpdater
 from .objects import (
     FilesProcessedItem,
@@ -100,8 +99,8 @@ class OneFileProcessor:
             return self._upload_and_update_langs(title_info, summary, file_path)
 
         # inject result is None/False and nothing was fixed: nothing to upload
-        title_info.steps.upload._update(result=None, msg="skipped")
-        title_info.steps.update_langs._update(result=None, msg="skipped")
+        title_info.steps.upload.skipped()
+        title_info.steps.update_langs.skipped()
         return False
 
     def update_translations(self, mapping: TranslationMapping) -> None:
@@ -138,6 +137,7 @@ class OneFileProcessor:
 
     def _step_download(self, title_info: FilesProcessedItem) -> str | None:
         step = title_info.steps.download
+
         try:
             file_data: DownloadAndSaveData = self.files_service.download_and_save(
                 title=title_info.title,
@@ -151,7 +151,8 @@ class OneFileProcessor:
             title_info.error = "Error downloading"
             return None
 
-        if file_data.result != "success":
+        # if file_data.result != "success":
+        if file_data.result != "success" or not file_data.path:
             step._update(
                 result=False,
                 msg="Failed to download file",
@@ -358,7 +359,6 @@ class OneFileProcessor:
         is_no_changes = upload_result.error in {"skipped", "fileexists-no-change"}
         if upload_result.ok is None and is_no_changes:
             title_info.steps.upload._update(
-                result=None,
                 msg=upload_result.msg or "",
                 details=error_and_details,
             )
@@ -371,11 +371,7 @@ class OneFileProcessor:
         return False
 
     def _skip_upload(self, title_info: FilesProcessedItem, reason: str, summary: str) -> bool:
-        title_info.steps.upload._update(
-            result=None,
-            msg="skipped",
-            details={"error": reason, "summary": summary},
-        )
+        title_info.steps.upload.skipped(details={"error": reason, "summary": summary})
         title_info.status = "skipped"
         return False
 
@@ -393,7 +389,9 @@ class OneFileProcessor:
             True when the page was saved, False otherwise.
         """
         step = title_info.steps.update_langs
-        file_title = FileReferenceUpdater.ensure_prefix(title_info.title)
+
+        # titles are stored without the namespace prefix, the description page needs `File:`
+        file_title = title_info.prefixed_file_title
 
         try:
             page = self.mw_client_cls.load(file_title, self.site)
@@ -405,10 +403,7 @@ class OneFileProcessor:
 
             new_wikitext = self.other_versions_updater.set_svg_lang_dl(text)
             if new_wikitext.strip() == text.strip():
-                step._update(
-                    result=None,
-                    msg="Skipped - page content is already identical",
-                )
+                step.msg = "Skipped - page content is already identical"
                 return False
 
             return self._save_langs_page(step, page, file_title, new_wikitext)
