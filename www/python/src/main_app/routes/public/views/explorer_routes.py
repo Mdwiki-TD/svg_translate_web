@@ -17,8 +17,7 @@ from flask.wrappers import Response
 from ....config import get_settings
 from ..routes_services.compare import analyze_file
 from ..routes_services.explorer_utils import (
-    get_files,
-    get_informations,
+    ExplorerDataService,
 )
 from ..routes_services.thumbnail_utils import save_thumb
 
@@ -46,8 +45,8 @@ class ExplorerMainView(MethodView):
         titles = [x.name for x in svg_data_path.iterdir() if x.is_dir()]
         data: dict[str, Any] = {}
         for title in titles:
-            downloaded, _ = get_files(title, "files")
-            translated, _ = get_files(title, "translated")
+            downloaded, _ = ExplorerDataService().get_files(title, "files")
+            translated, _ = ExplorerDataService().get_files(title, "translated")
             # Instantiating set(translated) once avoids redundant conversions during set operations
             translated_set = set(translated)
             data[title] = {
@@ -63,7 +62,7 @@ class ExplorerDownloadedView(MethodView):
 
     def get(self, title_dir: str) -> str:
         """Render list of downloaded files for a directory."""
-        files, title_path = get_files(title_dir, "files")
+        files, title_path = ExplorerDataService().get_files(title_dir, "files")
 
         # title = get_temp_title(title_dir)
         title = title_dir
@@ -84,7 +83,7 @@ class ExplorerTranslatedView(MethodView):
 
     def get(self, title_dir: str) -> str:
         """Render list of translated files for a directory."""
-        files, title_path = get_files(title_dir, "translated")
+        files, title_path = ExplorerDataService().get_files(title_dir, "translated")
 
         # title = get_temp_title(title_dir)
         title = title_dir
@@ -106,8 +105,8 @@ class ExplorerNotTranslatedView(MethodView):
 
     def get(self, title_dir: str) -> str:
         """Render list of non-translated files for a directory."""
-        downloaded, title_path = get_files(title_dir, "files")
-        translated, _ = get_files(title_dir, "translated")
+        downloaded, title_path = ExplorerDataService().get_files(title_dir, "files")
+        translated, _ = ExplorerDataService().get_files(title_dir, "translated")
 
         # title = get_temp_title(title_dir)
         title = title_dir
@@ -132,7 +131,7 @@ class ExplorerByTitleView(MethodView):
 
     def get(self, title: str) -> str:
         """Render folder information for a title."""
-        infos = get_informations(title)
+        infos = ExplorerDataService().get_informations(title)
 
         return render_template(
             "explorer/folder.html",
