@@ -54,9 +54,11 @@ class WikiSiteClient:
         if not access_token or not access_secret:
             return None
 
+        crypto_service = CryptoService()
+
         try:
-            _access_key = CryptoService().decrypt(access_token)
-            _access_secret = CryptoService().decrypt(access_secret)
+            _access_key = crypto_service.decrypt(access_token)
+            _access_secret = crypto_service.decrypt(access_secret)
             site = Site(
                 wiki_domain,
                 scheme="https",

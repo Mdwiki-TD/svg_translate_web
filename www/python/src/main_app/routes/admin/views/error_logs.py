@@ -26,7 +26,12 @@ PERIOD_LIMIT = 25  # rows in the selected-period "top failing paths" table
 HISTORY_DEFAULT_DAYS = 90
 
 
-class ErrorLogsView(MethodView):
+class ErrorLogsBase(MethodView):
+    def __init__(self):
+        self.service = ErrorLogService()
+
+
+class ErrorLogsView(ErrorLogsBase):
     """View to browse, filter and paginate error log rows stored in the database."""
 
     decorators = [admin_required]
@@ -50,15 +55,13 @@ class ErrorLogsView(MethodView):
         filters = self._parse_filters()
         page = max(request.args.get("page", 1, type=int), 1)
 
-        service = ErrorLogService()
-
         # Detailed rows exist only for DETAIL_RETENTION_DAYS; statistics come from
         # the long-term daily counters and can cover the whole requested period
         search_filters = {**filters, "days": min(filters["days"], DETAIL_RETENTION_DAYS)}
-        pagination = service.search(**search_filters, page=page, per_page=PER_PAGE)
+        pagination = self.service.search(**search_filters, page=page, per_page=PER_PAGE)
 
-        summary = service.status_summary(filters["days"])
-        top_paths = service.top_paths(days=filters["days"], limit=PERIOD_LIMIT)
+        summary = self.service.status_summary(filters["days"])
+        top_paths = self.service.top_paths(days=filters["days"], limit=PERIOD_LIMIT)
 
         # Active filters only, reused by the form and the pagination links
         link_args = {
@@ -82,17 +85,15 @@ class ErrorLogsView(MethodView):
         )
 
 
-class ErrorLogsStatisticsView(MethodView):
+class ErrorLogsStatisticsView(ErrorLogsBase):
     decorators = [admin_required]
 
     def get(self) -> str:
         """Render the overall stats page."""
 
-        service = ErrorLogService()
-
         # All-time statistics (days=None)
-        overall_summary = service.status_summary(days=None)
-        overall_paths = service.top_paths(days=None, limit=OVERALL_LIMIT)
+        overall_summary = self.service.status_summary(days=None)
+        overall_paths = self.service.top_paths(days=None, limit=OVERALL_LIMIT)
 
         return render_template(
             "admins/error_logs_statistics.html",
@@ -104,7 +105,7 @@ class ErrorLogsStatisticsView(MethodView):
         )
 
 
-class ErrorPathHistoryView(MethodView):
+class ErrorPathHistoryView(ErrorLogsBase):
     """Per-day hit counts for one failing path (read from the daily counters)."""
 
     decorators = [admin_required]
@@ -118,7 +119,7 @@ class ErrorPathHistoryView(MethodView):
         days = request.args.get("days", HISTORY_DEFAULT_DAYS, type=int)
         days = min(max(days, 1), MAX_DAYS)
 
-        history = ErrorLogService().path_history(path, days=days)
+        history = self.service.path_history(path, days=days)
         total_hits = sum(row["hits"] for row in history)
         total_bot_hits = sum(row["bot_hits"] for row in history)
         peak = max(history, key=lambda row: row["hits"], default=None)

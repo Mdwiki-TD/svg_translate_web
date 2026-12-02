@@ -20,6 +20,8 @@ def register_error_log_commands(app: Flask) -> None:
     Weekly cron example:
         0 3 * * 0  cd /path/to/app && flask error-logs purge
     """
+    error_service = ErrorLogService()
+
     group = AppGroup("error-logs", help="Maintain the error_logs and error_log_daily tables.")
 
     @group.command("purge")
@@ -27,7 +29,7 @@ def register_error_log_commands(app: Flask) -> None:
     @click.option("--batch", default=5000, show_default=True, type=int)
     def purge_command(days: int, batch: int) -> None:
         """Delete detailed rows older than DAYS (daily counters are kept)."""
-        deleted = ErrorLogService().purge_older_than(days=days, batch=batch)
+        deleted = error_service.purge_older_than(days=days, batch=batch)
         click.echo(f"Deleted {deleted} rows from error_logs older than {days} days")
 
     @group.command("backfill")
@@ -43,7 +45,7 @@ def register_error_log_commands(app: Flask) -> None:
         flask --app "$HOME/www/python/src/app.py" error-logs backfill --before "2026-11-18 20:32:12"
         """
         try:
-            affected = ErrorLogService().backfill_daily(before)
+            affected = error_service.backfill_daily(before)
         except BackfillAlreadyDoneError as exc:
             # Non-zero exit code, nothing was written
             raise click.ClickException(str(exc)) from exc

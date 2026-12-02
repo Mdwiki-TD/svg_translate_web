@@ -26,7 +26,7 @@ def patch_templates(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     captured: dict[str, dict] = {}
 
     def fake_render(template: str, **context):
-        captured["template"] = template
+        captured["template"] = template  # pyright: ignore[reportArgumentType]
         captured["context"] = context
         return template
 
