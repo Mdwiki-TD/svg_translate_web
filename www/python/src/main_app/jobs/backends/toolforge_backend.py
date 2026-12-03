@@ -6,7 +6,7 @@ import logging
 import re
 from pathlib import Path
 from typing import Any
-
+import requests
 from requests import HTTPError
 
 from ...api_services.clients.toolforge import ToolforgeJobsService
@@ -70,7 +70,20 @@ class ToolforgeBackend(JobBackend):
             "filelog_stderr": f"{home}/data/logs/tfj_jobs/{name}.err",
         }
 
-        self.svc.create_job(body)
+        try:
+            self.svc.create_job(body)
+        except (
+            requests.Timeout,
+            requests.ConnectionError,
+            requests.RequestException,
+        ) as exc:
+            logger.error("Failed to create Toolforge job '%s'", str(exc))
+            raise
+
+        except Exception as exc:
+            logger.exception("Failed to create Toolforge job")
+            raise
+
         logger.info("Created Toolforge job '%s' for db job %s", name, job.id)
         return name
 

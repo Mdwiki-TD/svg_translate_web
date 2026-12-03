@@ -67,11 +67,13 @@
             {
                 data: null,
                 title: '#',
-                // @ts-ignore
-                render: function (data, type, row, meta) { return meta.row + 1; },
+                name: 'index',
+                render: function (data, type, row, meta) { return row.index ?? meta.row + 1; },
             },
             {
+
                 data: 'title',
+                name: 'title',
                 title: 'Title',
                 render: renderCommonsLink,
             },
