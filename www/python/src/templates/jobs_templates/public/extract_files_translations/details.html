@@ -126,7 +126,7 @@
                 title: "#",
                 // @ts-ignore
                 render: function (data, type, row, meta) {
-                    return meta.row + 1;
+                    return row.index ?? meta.row + 1;
                 },
             },
             {
@@ -136,6 +136,7 @@
             },
             {
                 data: 'status',
+                name: 'status',
                 title: 'Status',
                 render: renderStatus,
                 visible: show_status,

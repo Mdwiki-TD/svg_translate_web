@@ -87,11 +87,12 @@
                 title: "#",
                 // @ts-ignore
                 render: function (data, type, row, meta) {
-                    return meta.row + 1;
+                    return row.index ?? meta.row + 1;
                 },
             },
             {
                 data: 'title',
+                name: 'title',
                 title: 'Title',
                 render: function (data, type, row) {
                     return renderWikiLink(WIKIDOMAIN, data);

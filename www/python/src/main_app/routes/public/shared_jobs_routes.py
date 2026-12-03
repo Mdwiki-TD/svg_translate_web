@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from flask import (
+    Request,
     abort,
     flash,
     jsonify,
@@ -31,6 +32,7 @@ from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from ...jobs.objects import JobData
 from .routes_utils import RequestContextHelper
+from .datatable_ajax_helper import DataTableAjaxHelper
 
 logger = logging.getLogger(__name__)
 
@@ -444,7 +446,10 @@ class ReadJobResultFileView(BaseJobView):
 
 
 class DrawResultFileView(BaseJobView):
-    """View to fetch paginated/filtered result entries for DataTables."""
+    """
+    View to fetch paginated/filtered result entries for DataTables.
+    ?draw=4&start=0&length=10&search[value]=Q1615537&search[regex]=false
+    """
 
     def get(
         self,
@@ -455,20 +460,11 @@ class DrawResultFileView(BaseJobView):
         if job_type not in self.jobs_data_infos:
             abort(404)
 
-        # DataTables' default GET param names
-        draw = request.args.get("draw", 1, type=int)
-        start = request.args.get("start", 0, type=int)
-        length = request.args.get("length", 10, type=int)
-        search_value = request.args.get("search[value]", "", type=str).strip().lower()
-
         data = self.read_result_file(
+            request=request,
             file_number=file_number,
             job_type=job_type,
             list_name=list_name,
-            draw=draw,
-            start=start,
-            length=length,
-            search_value=search_value,
         )
 
         return jsonify(data)
@@ -478,7 +474,7 @@ class DrawResultFileView(BaseJobView):
         result_data: dict[str, Any],
         result_file: str,
         list_name: str = "files_failed",
-    ):
+    ) -> list[Any]:
         list_data = result_data.get(list_name) or []
         if list_data and not isinstance(list_data, list):
             logger.warning(
@@ -496,13 +492,10 @@ class DrawResultFileView(BaseJobView):
 
     def read_result_file(
         self,
+        request: Request,
         file_number: int,
         job_type: str,
         list_name: str = "files_failed",
-        draw: int = 1,
-        start: int = 0,
-        length: int = 10,
-        search_value: str = "",
     ) -> ResponseReturnValue:
         """
         http://127.0.0.1:5000/jobs/copy_svg_langs/file/439/files_failed
@@ -516,47 +509,11 @@ class DrawResultFileView(BaseJobView):
         if result_data:
             list_data = self._load_list(result_data, result_file, list_name)
 
-        records_total = len(list_data)
-
-        # --- search/filter ---
-        if search_value:
-            filtered = [item for item in list_data if self._row_matches_search(item, search_value)]
-        else:
-            filtered = list_data
-
-        records_filtered = len(filtered)
-
-        # --- pagination ---
-        if length == -1:
-            # DataTables sends length=-1 for "show all"
-            page = filtered[start:]
-        else:
-            page = filtered[start : start + length]
-
-        return {
-            "draw": draw,
-            "recordsTotal": records_total,
-            "recordsFiltered": records_filtered,
-            "data": page,
-        }
-
-    @staticmethod
-    def _row_matches_search(item: dict | Any, search_value: str) -> bool:
-        """
-        Basic substring search across the fields that matter for this table.
-        Extend this list if you want status/step messages searchable too.
-        """
-        title = str(item.get("title", "")).lower()
-        from_title = str(item.get("from_title", "")).lower()
-        redirect_to = str(item.get("redirect_to", "")).lower()
-        final_target = str(item.get("final_target", "")).lower()
-        status = str(item.get("status", "")).lower()
-        return (
-            search_value in title
-            or search_value in from_title
-            or search_value in redirect_to
-            or search_value in final_target
-            or search_value in status
+        return DataTableAjaxHelper.ajax_result(
+            raw=dict(request.args),
+            list_data=list_data,
+            row_keys=[],
+            add_index=True,
         )
 
     @staticmethod

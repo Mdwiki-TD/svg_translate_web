@@ -33,7 +33,7 @@ function initServerTable(
                 // Remap DataTables' param names to your endpoint's names.
                 // Drop this if you update the Flask view to accept start/length natively.
                 delete d.columns; // Erases extensive column definitions from the string
-                delete d.order; // Erases extensive column definitions from the string
+                // delete d.order; // Erases extensive column definitions from the string
             }
         },
         columns: columns,
