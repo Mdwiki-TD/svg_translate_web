@@ -155,6 +155,7 @@
             },
             {
                 data: 'title',
+                name: 'title',
                 title: 'File',
                 render: (title) => renderCommonsFileLink(title),
             },
@@ -167,6 +168,7 @@
             },
             {
                 data: 'steps.download',
+                name: 'steps.download',
                 title: 'Download',
                 render: renderStep,
                 orderable: false,
@@ -174,6 +176,7 @@
             },
             {
                 data: 'steps.nested',
+                name: 'steps.nested',
                 title: "Nested tags",
                 render: renderStep,
                 orderable: false,
@@ -181,6 +184,7 @@
             },
             {
                 data: null,
+                name: 'steps.translations',
                 orderable: false,
                 title: "Translations Inserted",
                 // @ts-ignore
@@ -189,6 +193,7 @@
             },
             {
                 data: null,
+                name: 'steps.translations',
                 orderable: false,
                 title: "Translations Updated",
                 // @ts-ignore
@@ -197,18 +202,21 @@
             },
             {
                 data: 'steps.inject',
+                name: 'steps.inject',
                 title: 'Inject',
                 orderable: false,
                 render: renderStep
             },
             {
                 data: 'steps.upload',
+                name: 'steps.upload',
                 title: 'Upload',
                 orderable: false,
                 render: renderStep
             },
             {
                 data: null,
+                name: 'steps.update_langs',
                 title: 'Update langs',
                 orderable: false,
                 // @ts-ignore
@@ -217,6 +225,7 @@
             },
             {
                 data: 'error',
+                name: 'error',
                 title: 'Error',
                 render: undefined,
                 visible: err_colmn

@@ -75,15 +75,18 @@
         return [
             {
                 data: 'template_id',
+                name: 'template_id',
                 title: '#',
             },
             {
                 data: 'filename',
+                name: 'filename',
                 title: 'Filename',
                 render: (title) => renderCommonsFileLink(title),
             },
             {
                 data: null,
+                name: 'path',
                 title: 'View',
                 orderable: false,
                 // @ts-ignore
@@ -95,6 +98,7 @@
             },
             {
                 data: 'size_bytes',
+                name: 'size_bytes',
                 title: 'Size',
                 render: function (data) { return data || '-'; },
             },
@@ -108,15 +112,18 @@
         return [
             {
                 data: 'template_id',
+                name: 'template_id',
                 title: '#',
             },
             {
                 data: 'template_title',
+                name: 'template_title',
                 title: 'Template Title',
                 render: renderCommonsLink,
             },
             {
                 data: 'filename',
+                name: 'filename',
                 title: 'Filename',
                 render: function (data) {
                     return data ? `<code>${data}</code>` : '-';
@@ -124,6 +131,7 @@
             },
             {
                 data: null,
+                name: 'reason',
                 title: 'Reason',
                 orderable: false,
                 // @ts-ignore

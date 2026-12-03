@@ -131,6 +131,7 @@
             },
             {
                 data: 'title',
+                name: 'title',
                 title: 'File',
                 render: (title) => renderCommonsFileLink(title),
             },
@@ -143,6 +144,7 @@
             },
             {
                 data: 'steps.download',
+                name: 'steps.download',
                 title: 'Download',
                 render: renderStep,
                 orderable: false,
@@ -150,6 +152,7 @@
             },
             {
                 data: null,
+                name: 'steps.load_mapping',
                 title: 'Translations',
                 orderable: false,
                 // @ts-ignore
@@ -157,6 +160,7 @@
             },
             {
                 data: null,
+                name: 'steps.languages',
                 title: 'Languages',
                 orderable: false,
                 // @ts-ignore
@@ -167,6 +171,7 @@
             },
             {
                 data: 'error',
+                name: 'error',
                 title: 'Error',
                 render: undefined,
                 visible: err_colmn

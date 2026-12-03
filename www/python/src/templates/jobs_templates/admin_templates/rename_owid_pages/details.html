@@ -106,11 +106,13 @@
             },
             {
                 data: 'old_title',
+                name: 'old_title',
                 title: old_title_label,
                 render: renderCommonsLink,
             },
             {
                 data: 'new_title',
+                name: 'new_title',
                 title: new_title_label,
                 render: function (title) {
                     if (!title) return '-';
@@ -119,6 +121,7 @@
             },
             {
                 data: 'msg',
+                name: 'msg',
                 title: 'Message',
                 render: function (data) {
                     return data ? `<small class="text-muted">${data}</small>` : '-';

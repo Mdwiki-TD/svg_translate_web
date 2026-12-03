@@ -115,18 +115,21 @@
             },
             {
                 data: 'template_title',
+                name: 'template_title',
                 title: 'Template',
                 render: renderCropTemplate,
                 width: '20%',
             },
             {
                 data: 'original_file',
+                name: 'original_file',
                 title: 'File',
                 render: renderCommonsFileLinkShort,
             },
             {
                 // Cropped — conditional on cropped_filename + status
                 data: null,
+                name: 'cropped_filename',
                 title: 'Cropped',
                 orderable: false,
                 // @ts-ignore
@@ -140,6 +143,7 @@
             {
                 // Compare — conditional link
                 data: null,
+                name: 'original_file',
                 title: 'Compare',
                 orderable: false,
                 // @ts-ignore
@@ -155,36 +159,42 @@
             },
             {
                 data: 'steps.download',
+                name: 'steps.download',
                 title: 'Download',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.crop',
+                name: 'steps.crop',
                 title: 'Crop',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.upload_cropped',
+                name: 'steps.upload_cropped',
                 title: 'Upload',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.update_original',
+                name: 'steps.update_original',
                 title: 'Update File',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.update_template',
+                name: 'steps.update_template',
                 title: 'Update Template',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps',
+                name: 'steps',
                 title: 'Update Page',
                 orderable: false,
                 render: function (row) {
@@ -193,6 +203,7 @@
             },
             {
                 data: 'steps',
+                name: 'steps',
                 title: 'Update Cropped',
                 orderable: false,
                 render: function (row) {

@@ -92,6 +92,7 @@
             },
             {
                 data: 'slug',
+                name: 'slug',
                 title: 'Slug',
                 render: renderOwidSlug,
                 width: '30rem',
@@ -99,6 +100,7 @@
             {
                 // Min time: .min_time.after or .new_min_time
                 data: null,
+                name: 'new_min_time',
                 title: 'Min time',
                 className: 'text-center',
                 orderable: false,
@@ -113,6 +115,7 @@
             {
                 // Max time: .max_time.after or .new_max_time
                 data: null,
+                name: 'new_max_time',
                 title: 'Max time',
                 className: 'text-center',
                 orderable: false,
@@ -127,6 +130,7 @@
             {
                 // Years: .len_years.after or .new_len_years
                 data: null,
+                name: 'new_len_years',
                 title: 'Years',
                 className: 'text-center',
                 orderable: false,
@@ -141,6 +145,7 @@
             {
                 // Variable id: .variable_id.after or .owid_variable_id
                 data: null,
+                name: 'owid_variable_id',
                 title: 'Variable id',
                 className: 'text-center',
                 orderable: false,
@@ -155,6 +160,7 @@
             {
                 // Source: .source.after or '-'
                 data: null,
+                name: 'source',
                 title: 'Source',
                 className: 'text-center',
                 orderable: false,
@@ -182,11 +188,13 @@
             },
             {
                 data: 'slug',
+                name: 'slug',
                 title: 'Slug',
                 render: renderOwidSlug,
             },
             {
                 data: 'error',
+                name: 'error',
                 title: 'Error',
                 render: function (data) {
                     return `<span class="text-danger">${data || '-'}</span>`;
@@ -208,11 +216,13 @@
             },
             {
                 data: 'slug',
+                name: 'slug',
                 title: 'Slug',
                 render: renderOwidSlug,
             },
             {
                 data: 'skip_reason',
+                name: 'skip_reason',
                 title: 'Reason',
                 render: function (data) { return data || '-'; },
             },
