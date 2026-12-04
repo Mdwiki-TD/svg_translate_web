@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from .admins import AdminView
-from .request_error_logs import CheckErrorLogsView
 from .errors_route import CheckErrorsView
 from .owid_charts import OwidChartsRoutes
+from .request_error_logs import CheckErrorLogsView
 from .settings import SettingsRoutes
 from .slug_redirects import SlugRedirectsRoutes
 from .templates import TemplatesRoutes
