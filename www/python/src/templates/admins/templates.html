@@ -98,28 +98,34 @@
             columns: [
                 {
                     data: null,
+                    name: "index",
                     render: function (data, type, row, meta) {
                         return row.index ?? meta.row + 1;
                     },
                 },
                 {
                     data: "title",
+                    name: "title",
                     render: (title) => renderWikiLink(WIKIDOMAIN, title),
                 },
                 {
                     data: "main_file",
+                    name: "main_file",
                     render: (title) => renderCommonsFileLink(title),
                 },
                 {
                     data: "last_world_file",
+                    name: "last_world_file",
                     render: (title) => renderCommonsFileLink(title),
                 },
                 {
                     data: "last_world_year",
+                    name: "last_world_year",
                     title: "Newest Year",
                 },
                 {
                     data: "source",
+                    name: "source",
                     render: function (data, type, row) {
                         if (!data) return "";
                         if (type === 'filter' || type === 'search') {
@@ -132,6 +138,7 @@
                 },
                 {
                     data: "id",
+                    name: "id",
                     render: function (data, type, row) {
                         // const edit_url = `/admin_panel/templates/${data}/edit`;
                         const base_url = "{{ url_for('admin_panel.templates.edit_template', template_id='0123456789') }}";

@@ -104,19 +104,23 @@
             columns: [
                 {
                     data: null,
+                    name: "index",
                     render: function (data, type, row, meta) {
                         return row.index ?? meta.row + 1;
                     },
                 },
                 {
                     data: "title",
+                    name: "title",
                     render: (title) => renderWikiLink(WIKIDOMAIN, title),
                 },
                 {
                     data: "files",
+                    name: "files",
                 },
                 {
                     data: "main_file",
+                    name: "main_file",
                     render: function (data, type, row) {
                         if (!data) return "";
                         return `
@@ -126,6 +130,7 @@
                 },
                 {
                     data: "main_file",
+                    name: "main_file",
                     render: function (data, type, row) {
                         if (!data) return "";
                         return `
@@ -136,9 +141,16 @@
                         </span>`;
                     }
                 },
-                { data: "last_world_year", title: "Newest Year", visible: false },
+                {
+                    data: "last_world_year",
+                    name: "last_world_year",
+                    title: "Newest Year",
+                    visible: false,
+
+                },
                 {
                     data: "source",
+                    name: "source",
                     visible: false,
                     render: function (data, type, row) {
                         if (!data) return "";
@@ -152,6 +164,7 @@
                 },
                 {
                     data: "title",
+                    name: "title",
                     title: "Start Job",
                     render: function (data, type, row) {
                         return `<a href="/jobs/copy_svg_langs/?title=${data}" target="_blank">Start Job</a>`;

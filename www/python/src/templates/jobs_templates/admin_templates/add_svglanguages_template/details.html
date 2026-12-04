@@ -84,36 +84,41 @@
             {
                 data: null,
                 title: "#",
-                // @ts-ignore
+                name: "index",
                 render: function (data, type, row, meta) {
                     return row.index ?? meta.row + 1;
                 },
             },
             {
                 data: 'template_title',
+                name: 'template_title',
                 title: 'Template',
                 render: (title) => renderWikiLink(WIKIDOMAIN, title),
             },
             {
                 data: 'steps.load_template_text',
+                name: 'steps.load_template_text',
                 title: 'Load Text',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.generate_template_text',
+                name: 'steps.generate_template_text',
                 title: 'Generate Text',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.add_template_text',
+                name: 'steps.add_template_text',
                 title: 'Add Text',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.save_new_text',
+                name: 'steps.save_new_text',
                 title: 'Save Page',
                 orderable: false,
                 render: renderStep,
@@ -130,7 +135,7 @@
             {
                 data: null,
                 title: "#",
-                // @ts-ignore
+                name: "index",
                 render: function (data, type, row, meta) {
                     return row.index ?? meta.row + 1;
                 },
@@ -143,6 +148,7 @@
             },
             {
                 data: null,
+                name: 'reason',
                 title: 'Reason',
                 // @ts-ignore
                 render: function (row) {

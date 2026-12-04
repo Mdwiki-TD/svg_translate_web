@@ -116,11 +116,13 @@
             },
             {
                 data: 'template_title',
+                name: 'template_title',
                 title: 'Template',
                 render: (template_title) => renderOwidTemplate(WIKIDOMAIN, template_title),
             },
             {
                 data: 'new_page_title',
+                name: 'new_page_title',
                 title: 'New Page',
                 render: function (title) {
                     if (!title) return '-';
@@ -129,24 +131,28 @@
             },
             {
                 data: 'steps.load_template_text',
+                name: 'steps.load_template_text',
                 title: 'Load Text',
                 orderable: false,
                 render: renderStep
             },
             {
                 data: 'steps.create_new_text',
+                name: 'steps.create_new_text',
                 title: 'Generate Text',
                 orderable: false,
                 render: renderStep
             },
             {
                 data: 'steps.update_text',
+                name: 'steps.update_text',
                 title: 'Update Page',
                 orderable: false,
                 render: renderStep
             },
             {
                 data: 'steps.create_new_page',
+                name: 'steps.create_new_page',
                 title: 'Create Page',
                 orderable: false,
                 render: renderStep

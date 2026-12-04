@@ -85,7 +85,7 @@
             {
                 data: null,
                 title: "#",
-                // @ts-ignore
+                name: "index",
                 render: function (data, type, row, meta) {
                     return row.index ?? meta.row + 1;
                 },
@@ -100,6 +100,7 @@
             },
             {
                 data: null,
+                name: 'status',
                 title: 'Status',
                 orderable: false,
                 // @ts-ignore
@@ -110,6 +111,7 @@
             },
             {
                 data: null,
+                name: 'newrevid',
                 title: 'Diff',
                 orderable: false,
                 // @ts-ignore
@@ -120,6 +122,7 @@
             },
             {
                 data: null,
+                name: 'msg',
                 title: 'Message',
                 orderable: false,
                 // @ts-ignore
@@ -130,6 +133,7 @@
             },
             {
                 data: null,
+                name: 'error',
                 title: 'Error',
                 orderable: false,
                 // @ts-ignore

@@ -73,7 +73,7 @@ class ErrorLogsView(ErrorLogsBase):
         }
 
         return render_template(
-            "admins/error_logs.html",
+            "admins/request_error_logs/error_logs.html",
             pagination=pagination,
             summary=summary,
             total_hits=sum(row["hits"] for row in summary),
@@ -96,7 +96,7 @@ class ErrorLogsStatisticsView(ErrorLogsBase):
         overall_paths = self.service.top_paths(days=None, limit=OVERALL_LIMIT)
 
         return render_template(
-            "admins/error_logs_statistics.html",
+            "admins/request_error_logs/statistics.html",
             overall_summary=overall_summary,
             overall_total_hits=sum(row["hits"] for row in overall_summary),
             overall_total_bot_hits=sum(row["bot_hits"] for row in overall_summary),
@@ -125,7 +125,7 @@ class ErrorPathHistoryView(ErrorLogsBase):
         peak = max(history, key=lambda row: row["hits"], default=None)
 
         return render_template(
-            "admins/error_log_path.html",
+            "admins/request_error_logs/error_log_path.html",
             path=path,
             days=days,
             history=history,

@@ -78,6 +78,7 @@
             {
                 // OWID Page — commons_link (page link, not file link)
                 data: null,
+                name: 'page_title',
                 title: 'OWID Page',
                 render: function (row) {
                     return renderCommonsLink(row.page_title || row.title);
@@ -87,12 +88,14 @@
             {
                 // SVG File — conditional File: link
                 data: 'svg_file',
+                name: 'svg_file',
                 title: 'SVG File',
                 render: renderCommonsFileLinkShort,
             },
             {
                 // Languages — join array
                 data: 'lang_codes',
+                name: 'lang_codes',
                 title: 'Languages',
                 render: function (langs) {
                     return (langs && langs.length) ? langs.join(', ') : '-';
@@ -101,6 +104,7 @@
             {
                 // Categories Added — join array
                 data: 'categories_added',
+                name: 'categories_added',
                 title: 'Categories Added',
                 render: function (cats) {
                     return (cats && cats.length) ? cats.join(', ') : '-';
@@ -108,36 +112,42 @@
             },
             {
                 data: 'steps.load_page_text',
+                name: 'steps.load_page_text',
                 title: 'Load Text',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.extract_file_name',
+                name: 'steps.extract_file_name',
                 title: 'Extract SVG',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.get_languages',
+                name: 'steps.get_languages',
                 title: 'Get Langs',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.build_categories',
+                name: 'steps.build_categories',
                 title: 'Build Cats',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.check_existing',
+                name: 'steps.check_existing',
                 title: 'Check Exist',
                 orderable: false,
                 render: renderStep,
             },
             {
                 data: 'steps.save_page',
+                name: 'steps.save_page',
                 title: 'Save Page',
                 orderable: false,
                 render: renderStep,

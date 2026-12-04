@@ -6,6 +6,7 @@ import logging
 import re
 from pathlib import Path
 from typing import Any
+
 import requests
 from requests import HTTPError
 

@@ -4,7 +4,7 @@
 {% block admin_contents %}
 
 {# ---- helpers ---- #}
-{% macro num(v) %}{{ "{:,}".format(v or 0) }}{% endmacro %}
+{% macro num(v) %}{{ v or 0 | commas }}{% endmacro %}
 {% macro pct(part, whole) %}{{ ((part / whole * 100) | round(1)) if whole else 0 }}%{% endmacro %}
 {% macro tile(label, value, cls='') %}
 <div class="col-6 col-md-3">

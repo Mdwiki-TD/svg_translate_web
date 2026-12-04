@@ -74,40 +74,47 @@
             columns: [
                 {
                     data: null,
+                    name: "index",
                     render: function (data, type, row, meta) {
                         return row.index ?? meta.row + 1;
                     },
                 },
                 {
                     data: "template_title",
+                    name: "template_title",
                     render: (template_title) => renderWikiLink(WIKIDOMAIN, template_title),
                 },
                 {
                     data: "slug",
+                    name: "slug",
                     render: function (data, type, row) {
                         return `<a href="https://ourworldindata.org/grapher/${data}" target="_blank" rel="noopener noreferrer"><code>${data}</code></a>`;
                     }
                 },
                 {
                     data: "last_world_year",
+                    name: "last_world_year",
                     render: function (data, type, row) {
                         return data ? data : '<span class="text-muted">-</span>';
                     }
                 },
                 {
                     data: "max_time",
+                    name: "max_time",
                     render: function (data, type, row) {
                         return data ? data : '<span class="text-muted">-</span>';
                     }
                 },
                 {
                     data: "difference",
+                    name: "difference",
                     render: function (data, type, row) {
                         return data !== null ? data : '<span class="text-muted">-</span>';
                     }
                 },
                 {
                     data: "owid_variable_id",
+                    name: "owid_variable_id",
                     render: function (data, type, row) {
                         // if data is null return ''
                         if (!data) {

@@ -229,3 +229,10 @@ class JobForm(FlaskForm):
     def payload(self) -> dict[str, Any]:
         """Request body of create/update job; only meaningful after a successful validation."""
         return self.result.payload if self.result else {}
+
+
+__all__ = [
+    "JobForm",
+    "raw_from_form",
+    "applicable_types",
+]

@@ -70,16 +70,16 @@
             <h5 class="card-title mb-0">{{ selected_file }}</h5>
             <span class="text-muted small">
                 {% if query %}
-                {{ '{:,}'.format(total) }}{{ '+' if capped }} matches for &ldquo;{{ query }}&rdquo;
+                {{ total | commas }}{{ '+' if capped }} matches for &ldquo;{{ query }}&rdquo;
                 {% else %}
-                {{ '{:,}'.format(total) }} lines
+                {{ total | commas }} lines
                 {% endif %}
             </span>
         </div>
 
         {% if capped %}
         <div class="alert alert-warning py-1 small">
-            Search stopped after {{ '{:,}'.format(max_matches) }} matches. Use a more specific query to narrow it down.
+            Search stopped after {{ max_matches | commas }} matches. Use a more specific query to narrow it down.
         </div>
         {% endif %}
 
