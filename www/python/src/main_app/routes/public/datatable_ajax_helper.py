@@ -112,6 +112,9 @@ class DataTableAjaxHelper:
 
         return {
             "draw": draw,
+            "start": start,
+            "length": length,
+            "page_length": len(page),
             "recordsTotal": records_total,
             "recordsFiltered": records_filtered,
             "data": page,
