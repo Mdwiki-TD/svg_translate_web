@@ -367,7 +367,11 @@ class StartJobView(BaseJobView):
                 return self.shared_service.jobs_list_handler(template_data, form)
             form_data = form.data
 
-        args = request.form.to_dict()
+        if template_data.request_form_handler:
+            args = template_data.request_form_handler(request.form)
+        else:
+            args = request.form.to_dict()
+
         job_id = self.shared_service.start_job_handler(
             job_type,
             args,
