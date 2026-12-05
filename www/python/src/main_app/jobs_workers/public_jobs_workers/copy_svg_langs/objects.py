@@ -160,6 +160,23 @@ class CopySvgLangsWorkerObject(SharedworkerObject):
     mapping_mereged: int = 0
     note: str = ""
 
+    def update_status(self, info: FilesProcessedItem) -> None:
+        self.summary.processed += 1
+
+        if info.status in ["pending", "running"]:
+            info.status = "completed"
+
+        if info.status == "success":
+            self.files_success.append(info)
+
+        elif info.status == "skipped":
+            self.files_skipped.append(info)
+
+        elif info.status == "failed":
+            self.files_failed.append(info)
+        else:
+            self.files_processed.append(info)
+
 
 __all__ = [
     "SvgLangsConfig",

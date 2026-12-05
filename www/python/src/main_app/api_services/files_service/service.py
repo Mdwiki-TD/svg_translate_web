@@ -65,7 +65,7 @@ class FilesService:
         if iiprops:
             iiprops = [p for p in iiprops if p in ALL_II_PROPS]
         else:
-            iiprops = ["metadata"]
+            iiprops = ["metadata", "url"]
 
         if not prefixed_file_name:
             return FileInfo(error="No file name provided")
@@ -223,7 +223,11 @@ class FilesService:
         # save part
         saved = write_bytes_to_file(content=content, filename=title, output_dir=out_dir)
         if saved.success:
-            return DownloadAndSaveData(result="success", path=str(saved.path), size_bytes=size_bytes)
+            return DownloadAndSaveData(
+                result="success",
+                path=str(saved.path),
+                size_bytes=size_bytes,
+            )
         else:
             msg = f"Failed to save file: {saved.error}"
             return DownloadAndSaveData(result="failed", error=msg, size_bytes=size_bytes)
