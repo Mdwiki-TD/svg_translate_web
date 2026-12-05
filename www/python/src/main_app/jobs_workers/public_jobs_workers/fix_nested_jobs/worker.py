@@ -75,7 +75,7 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
             out_dir=temp_dir,
         )
 
-        if download_result.result == "success":
+        if download_result.success:
             download_path = str(download_result.path)
             download_stage._update(status="success", message="Downloaded success")
             self.result.file_result = FileResult(

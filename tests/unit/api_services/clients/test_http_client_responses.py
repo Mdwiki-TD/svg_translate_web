@@ -236,9 +236,7 @@ def test_request_with_retry_success_first_attempt(client: HttpClient, no_sleep: 
 
 
 @responses.activate
-def test_request_with_retry_recovers_after_transient_errors(
-    client: HttpClient, no_sleep: list[float]
-) -> None:
+def test_request_with_retry_recovers_after_transient_errors(client: HttpClient, no_sleep: list[float]) -> None:
     responses.add(responses.GET, BASE_URL, body="busy", status=503)
     responses.add(responses.GET, BASE_URL, body="busy", status=429)
     responses.add(responses.GET, BASE_URL, json={"ok": True}, status=200)
@@ -253,9 +251,7 @@ def test_request_with_retry_recovers_after_transient_errors(
 
 
 @responses.activate
-def test_request_with_retry_exhausts_retries_on_500(
-    client: HttpClient, no_sleep: list[float]
-) -> None:
+def test_request_with_retry_exhausts_retries_on_500(client: HttpClient, no_sleep: list[float]) -> None:
     responses.add(responses.GET, BASE_URL, body="err", status=500)
     responses.add(responses.GET, BASE_URL, body="err", status=502)
     responses.add(responses.GET, BASE_URL, body="err", status=504)
@@ -279,9 +275,7 @@ def test_request_with_retry_fatal_status_is_not_retried(client: HttpClient, no_s
 
 
 @responses.activate
-def test_request_with_retry_corrupt_json_raises_immediately(
-    client: HttpClient, no_sleep: list[float]
-) -> None:
+def test_request_with_retry_corrupt_json_raises_immediately(client: HttpClient, no_sleep: list[float]) -> None:
     responses.add(responses.GET, BASE_URL, body="{not-valid-json", status=200)
 
     with pytest.raises(ApiRequestError, match="Corrupt JSON response"):
@@ -292,9 +286,7 @@ def test_request_with_retry_corrupt_json_raises_immediately(
 
 
 @responses.activate
-def test_request_with_retry_retries_connection_errors(
-    client: HttpClient, no_sleep: list[float]
-) -> None:
+def test_request_with_retry_retries_connection_errors(client: HttpClient, no_sleep: list[float]) -> None:
     responses.add(responses.GET, BASE_URL, body=requests.ConnectionError("refused"))
     responses.add(responses.GET, BASE_URL, body=requests.Timeout())
     responses.add(responses.GET, BASE_URL, body=requests.ConnectionError("refused"))
