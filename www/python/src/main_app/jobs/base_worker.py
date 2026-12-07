@@ -294,14 +294,18 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
 
         return True
 
-    def _check_site(self) -> bool:
+    def get_site(self, wiki_domain: str) -> Site | None:
+        return self.wikisite_client.get_user_site(wiki_domain, self.user)
+
+    def _check_site(self, log_error: bool = True) -> bool:
         if self._site:
             return True
 
         site = self.wikisite_client.get_user_site(self.wiki_domain, self.user)
         if not site:
             logger.warning(f"Job {self.job_id}: No site authentication available")
-            self.log_no_site_error()
+            if log_error:
+                self.log_no_site_error()
             return False
 
         self._site = site
