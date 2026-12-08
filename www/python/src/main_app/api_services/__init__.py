@@ -2,7 +2,6 @@
 
 from .clients import (
     CategoryMembersService,
-    CommonsSession,
     OwidClient,
 )
 from .files_service import FilesService, UploadService
@@ -16,7 +15,6 @@ __all__ = [
     "WikiSiteClient",
     "UploadService",
     "FilesService",
-    "CommonsSession",
     "MwClientPage",
     "OwidClient",
 ]

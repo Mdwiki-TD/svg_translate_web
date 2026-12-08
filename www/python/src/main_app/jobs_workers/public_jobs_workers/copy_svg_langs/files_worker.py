@@ -139,7 +139,7 @@ class OneFileProcessor:
         step = title_info.steps.download
 
         try:
-            file_data: DownloadAndSaveData = self.files_service.download_and_save(
+            file_data: DownloadAndSaveData = self.files_service.commons_download_and_save(
                 title=title_info.title,
                 out_dir=self.config.output_dir_files,  # pyright: ignore[reportArgumentType]
                 overwrite_download=self.config.overwrite_download,
@@ -334,7 +334,7 @@ class OneFileProcessor:
         if self.config.upload_limit > 0 and self.upload_done >= self.config.upload_limit:
             return self._skip_upload(title_info, "Upload limit reached", summary)
 
-        upload_result = self.upload_service.upload_svg(title_info.title, new_path, summary=summary)
+        upload_result = self.upload_service.upload_file(title_info.title, new_path, summary=summary)
 
         if upload_result.ok is True:
             title_info.steps.upload._update(

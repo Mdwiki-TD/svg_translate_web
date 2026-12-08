@@ -16,7 +16,7 @@ from src.main_app.jobs_workers.admin_jobs_workers.download_main_files import Dow
 @dataclass
 class MockServices:
     all_templates: MagicMock
-    download_and_save: MagicMock
+    commons_download_and_save: MagicMock
     generate_main_files_zip: MagicMock
     before_run: MagicMock
 
@@ -43,7 +43,7 @@ def mock_download_main_services(monkeypatch: pytest.MonkeyPatch, mock_before_run
 
     mock_download_and_save = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.download_main_files.worker.FilesService.download_and_save",
+        "src.main_app.jobs_workers.admin_jobs_workers.download_main_files.worker.FilesService.commons_download_and_save",
         mock_download_and_save,
     )
 
@@ -55,7 +55,7 @@ def mock_download_main_services(monkeypatch: pytest.MonkeyPatch, mock_before_run
 
     return MockServices(
         all_templates=mock_list_templates,
-        download_and_save=mock_download_and_save,
+        commons_download_and_save=mock_download_and_save,
         generate_main_files_zip=mock_generate_main_files_zip,
         before_run=mock_before_run,
     )
@@ -88,7 +88,7 @@ def test_download_main_files_skips_templates_without_main_file(
         TemplateRecord(id=2, title="T2", main_file="file2.svg"),
     ]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.return_value = DownloadAndSaveData(result="success", path="file2.svg")
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path="file2.svg")
 
     worker = DownloadMainFilesWorker(
         JobsRunner(
@@ -100,7 +100,7 @@ def test_download_main_files_skips_templates_without_main_file(
 
     result_dict = mock_base_worker["save_result"].call_args[0][1]
     assert result_dict["summary"]["total"] == 1
-    assert mock_download_main_services.download_and_save.call_count == 1
+    assert mock_download_main_services.commons_download_and_save.call_count == 1
 
 
 def test_download_main_files_downloads_template_with_main_file(
@@ -109,7 +109,7 @@ def test_download_main_files_downloads_template_with_main_file(
     """Test successful download workflow."""
     templates = [TemplateRecord(id=1, title="T1", main_file="file1.svg")]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.return_value = DownloadAndSaveData(
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(
         result="success",
         path="file1.svg",
         error=None,
@@ -134,7 +134,7 @@ def test_download_main_files_handles_download_failure(
     """Test handled failure during file download."""
     templates = [TemplateRecord(id=1, title="T1", main_file="file1.svg")]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.return_value = DownloadAndSaveData(result="failed", error="NotFound")
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(result="failed", error="NotFound")
 
     worker = DownloadMainFilesWorker(
         JobsRunner(
@@ -155,7 +155,7 @@ def test_download_main_files_handles_exception(
     """Test unhandled exception during processing."""
     templates = [TemplateRecord(id=1, title="T1", main_file="file1.svg")]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.side_effect = Exception("Fatal error")
+    mock_download_main_services.commons_download_and_save.side_effect = Exception("Fatal error")
 
     worker = DownloadMainFilesWorker(
         JobsRunner(
@@ -185,7 +185,7 @@ def test_download_main_files_processes_multiple_templates(
             return DownloadAndSaveData(result="success", path="file1.svg")
         return DownloadAndSaveData(result="failed", error="Fail")
 
-    mock_download_main_services.download_and_save.side_effect = download_side_effect
+    mock_download_main_services.commons_download_and_save.side_effect = download_side_effect
 
     worker = DownloadMainFilesWorker(
         JobsRunner(
@@ -209,7 +209,7 @@ def test_download_main_files_respects_cancellation(
         TemplateRecord(id=2, title="T2", main_file="file2.svg"),
     ]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.return_value = DownloadAndSaveData(result="success")
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success")
 
     cancel_event = threading.Event()
 
@@ -217,7 +217,7 @@ def test_download_main_files_respects_cancellation(
         cancel_event.set()
         return DownloadAndSaveData(result="success", path="file.svg")
 
-    mock_download_main_services.download_and_save.side_effect = download_with_cancel
+    mock_download_main_services.commons_download_and_save.side_effect = download_with_cancel
 
     worker = DownloadMainFilesWorker(
         JobsRunner(
@@ -239,7 +239,7 @@ def test_download_main_files_handles_file_with_file_prefix(
     """Test that 'File:' prefix is handled correctly."""
     templates = [TemplateRecord(id=1, title="T1", main_file="File:Example.svg")]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.return_value = DownloadAndSaveData(
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(
         result="success", path="Example.svg"
     )
 
@@ -251,7 +251,7 @@ def test_download_main_files_handles_file_with_file_prefix(
     )
     worker.run()
 
-    _call = mock_download_main_services.download_and_save.call_args[1]
+    _call = mock_download_main_services.commons_download_and_save.call_args[1]
     passed_filename = _call["title"]
     assert passed_filename == "File:Example.svg"
 
@@ -262,7 +262,7 @@ def test_download_main_files_checks_if_file_exists(
     """Test worker handles existing files (overwrites by design)."""
     templates = [TemplateRecord(id=1, title="T1", main_file="exists.svg")]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.return_value = DownloadAndSaveData(
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(
         result="success", path="exists.svg"
     )
 
@@ -273,7 +273,7 @@ def test_download_main_files_checks_if_file_exists(
         )
     )
     worker.run()
-    assert mock_download_main_services.download_and_save.called
+    assert mock_download_main_services.commons_download_and_save.called
 
 
 @pytest.mark.skip(reason="This test is flaky")
@@ -305,7 +305,7 @@ def test_download_main_files_saves_progress_periodically(
     """Test that save_progress is called."""
     templates = [TemplateRecord(id=i, title=f"T{i}", main_file=f"f{i}.svg") for i in range(1, 5)]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.download_and_save.return_value = DownloadAndSaveData(
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(
         result="success",
         path=None,
         error=None,

@@ -61,7 +61,7 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
 
     def _process_one_item(self, file_info: FileInfo) -> bool:
         try:
-            file_data: DownloadAndSaveData = self.files_service.download_and_save(
+            file_data: DownloadAndSaveData = self.files_service.commons_download_and_save(
                 title=file_info.filename,
                 out_dir=self.output_dir,
                 overwrite_download=True,

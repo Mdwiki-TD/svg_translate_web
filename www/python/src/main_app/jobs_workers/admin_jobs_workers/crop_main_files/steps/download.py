@@ -45,7 +45,7 @@ def download_file_for_cropping(
     clean_filename = filename.removeprefix("File:")
 
     try:
-        d_result = files_service.download_and_save(
+        d_result = files_service.commons_download_and_save(
             title=clean_filename,
             out_dir=output_dir,
             overwrite_download=True,

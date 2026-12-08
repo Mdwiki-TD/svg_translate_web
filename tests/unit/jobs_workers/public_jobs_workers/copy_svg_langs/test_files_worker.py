@@ -27,9 +27,9 @@ def mock_deps(tmp_path) -> MagicMock:
     # Default successful states
     dl_path = tmp_path / "test.svg"
     dl_path.write_text("<svg></svg>")
-    services.files_service.download_and_save.return_value = DownloadAndSaveData(result="success", path=str(dl_path))
+    services.files_service.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path=str(dl_path))
 
-    services.upload_service.upload_svg.return_value = UploadResult(ok=True, error="", msg="uploaded")
+    services.upload_service.upload_file.return_value = UploadResult(ok=True, error="", msg="uploaded")
     services.svg_injector.inject_one_file.return_value = InjectResult(result=None, msg="No changes")
 
     services.nested_processor.analyze_file.return_value = []
@@ -77,7 +77,7 @@ class TestCopySvgLangsWorkerProcessOne:
         files_processor: OneFileProcessor,
         mock_deps,
     ):
-        mock_deps.files_service.download_and_save.side_effect = ValueError("Network error")
+        mock_deps.files_service.commons_download_and_save.side_effect = ValueError("Network error")
         title_info = FilesProcessedItem(title="File:Test.svg")
 
         result = files_processor.process_one_item(title_info, "")
@@ -92,7 +92,7 @@ class TestCopySvgLangsWorkerProcessOne:
         files_processor: OneFileProcessor,
         mock_deps,
     ):
-        mock_deps.files_service.download_and_save.return_value = DownloadAndSaveData(result="failed", path=None)
+        mock_deps.files_service.commons_download_and_save.return_value = DownloadAndSaveData(result="failed", path=None)
         title_info = FilesProcessedItem(title="File:Test.svg")
 
         result = files_processor.process_one_item(title_info, "")
@@ -106,7 +106,7 @@ class TestCopySvgLangsWorkerProcessOne:
         files_processor: OneFileProcessor,
         mock_deps,
     ):
-        mock_deps.files_service.download_and_save.return_value = DownloadAndSaveData(result="error", path=None)
+        mock_deps.files_service.commons_download_and_save.return_value = DownloadAndSaveData(result="error", path=None)
         title_info = FilesProcessedItem(title="File:Test.svg")
 
         result = files_processor.process_one_item(title_info, "")
@@ -175,7 +175,7 @@ class TestCopySvgLangsWorkerProcessOne:
         mock_deps.svg_injector.inject_one_file.return_value = InjectResult(
             result=True, msg="ok", new_languages_count=1, updated_translations=0
         )
-        mock_deps.upload_service.upload_svg.return_value = UploadResult(ok=True, error="", msg="uploaded")
+        mock_deps.upload_service.upload_file.return_value = UploadResult(ok=True, error="", msg="uploaded")
         title_info = FilesProcessedItem(title="File:Test.svg")
 
         result = files_processor.process_one_item(title_info, "Main.svg")
@@ -222,7 +222,7 @@ class TestCopySvgLangsWorkerProcessOne:
             success=True, len_tags_before_fix=2, len_tags_after_fix=0
         )
         mock_deps.svg_injector.inject_one_file.return_value = InjectResult(result=False, msg="Failed")
-        mock_deps.upload_service.upload_svg.return_value = UploadResult(ok=True, msg="uploaded", error="")
+        mock_deps.upload_service.upload_file.return_value = UploadResult(ok=True, msg="uploaded", error="")
 
         title_info = FilesProcessedItem(title="File:Test.svg")
 
@@ -274,7 +274,7 @@ class TestUpdateLangsStep:
         mock_deps.svg_injector.inject_one_file.return_value = InjectResult(
             result=True, msg="ok", new_languages_count=1, updated_translations=0
         )
-        mock_deps.upload_service.upload_svg.return_value = UploadResult(ok=True, error="", msg="uploaded")
+        mock_deps.upload_service.upload_file.return_value = UploadResult(ok=True, error="", msg="uploaded")
 
     def test_update_langs_after_upload(
         self,

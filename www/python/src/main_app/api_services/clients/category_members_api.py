@@ -52,6 +52,10 @@ class CategoryMember:
             data=page,
         )
 
+    def has_lang(self, lang_code: str) -> bool:
+        langlinks = self.data.get("langlinks", [])
+        return any(ll.get("lang") == lang_code for ll in langlinks)
+
 
 class CategoryMembersService:
     """Query a MediaWiki site for the members of a category.
@@ -116,6 +120,7 @@ class CategoryMembersService:
         ns: int | None = None,
         *,
         raise_on_error: bool = False,
+        lllang: str | None = None,
     ) -> list[CategoryMember]:
         """Return the members of *cat* together with their current revid.
 
@@ -146,9 +151,15 @@ class CategoryMembersService:
             "prop": "info",
             "formatversion": 2,
         }
+
         if ns is not None:
             # Filter on the server to avoid fetching members we would discard.
             params["gcmnamespace"] = ns
+
+        if lllang is not None:
+            params["lllang"] = lllang
+            params["lllimit"] = "max"
+            params["prop"] = "langlinks|info"
 
         members: dict[str, CategoryMember] = {}  # keyed by title: ordered and de-duplicated
 

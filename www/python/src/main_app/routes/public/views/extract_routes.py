@@ -107,7 +107,7 @@ class ExtractProcessView(MethodView):
         """Download file and perform translation extraction."""
         logger.info("Starting extract translations for file: %s", filename)
 
-        # Reject invalid filesystem filenames before calling download_and_save()
+        # Reject invalid filesystem filenames before calling commons_download_and_save()
         if not filename or filename != Path(filename).name or filename in {".", ".."}:
             flash(f"Invalid file name: {filename}", "danger")
             return None
@@ -116,7 +116,7 @@ class ExtractProcessView(MethodView):
         temp_dir = Path(tempfile.mkdtemp())
         try:
             # Download the file
-            download_result = self.files_service.download_and_save(
+            download_result = self.files_service.commons_download_and_save(
                 title=filename,
                 out_dir=temp_dir,
                 overwrite_download=True,

@@ -30,6 +30,7 @@ class AppFactory:
     @classmethod
     def create(cls, config_class: type[Config] | None = None) -> Flask:
         config_class = config_class or ConfigLoader.load()
+        logger.debug("Using config class %s", config_class.__name__)
 
         app = Flask(
             __name__,
