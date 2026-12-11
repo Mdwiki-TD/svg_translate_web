@@ -1,8 +1,8 @@
 {# Shared Jinja macros. #}
-{%- macro commons_file_link(filename, label="") -%}
+{%- macro commons_file_link(filename, label="", domain="commons.wikimedia.org") -%}
 {% if filename %}
 {% set striped_name = filename | replace('File:', '') %}
-<a href="https://commons.wikimedia.org/wiki/File:{{ striped_name | replace(' ', '_') | urlencode }}" target="_blank"
+<a href="https://{{ domain }}/wiki/File:{{ striped_name | replace(' ', '_') | urlencode }}" target="_blank"
     rel="noopener noreferrer">
     {% if label %}
     {{ label }}
@@ -13,20 +13,20 @@
 {% endif %}
 {%- endmacro -%}
 
-{%- macro commons_link(title, label="") -%}
+{%- macro commons_link(title, label="", domain="commons.wikimedia.org") -%}
 {% if title %}
-<a href="https://commons.wikimedia.org/wiki/{{ title | replace(' ', '_') | urlencode }}" target="_blank"
+<a href="https://{{ domain }}/wiki/{{ title | replace(' ', '_') | urlencode }}" target="_blank"
     rel="noopener noreferrer">
     {{ label or title }}
 </a>
 {% endif %}
 {%- endmacro -%}
 
-{%- macro render_step(step) -%}
+{%- macro render_step(step, domain="commons.wikimedia.org") -%}
 {% if step %}
 {% if step.result == true or step.result == "updated" %}
 {% if step.newrevid and step.newrevid != 0 %}
-<a href="https://commons.wikimedia.org/w/index.php?diff={{ step.newrevid }}" target="_blank">
+<a href="https://{{ domain }}/w/index.php?diff={{ step.newrevid }}" target="_blank">
     <span class="badge bg-success" title="{{ step.msg or step.message or step.new_value }}">
         <i class="bi bi-check-lg"></i> Diff
     </span>

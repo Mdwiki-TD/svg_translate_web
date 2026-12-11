@@ -14,8 +14,7 @@ reviews:
             - "WIP"
             - "DO NOT MERGE"
         drafts: false
-        path_filters:
-            - "!**/old/**"
-
+    path_filters:
+        - "!**/old/**"
 chat:
     auto_reply: true
