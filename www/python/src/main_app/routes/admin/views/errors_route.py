@@ -218,6 +218,9 @@ class ErrorDashboardView(MethodView):
 class CheckErrorsView:
     """Registrar class to bind error checking MethodViews to a Blueprint."""
 
+    NAME = "errors"
+    URL_PREFIX = "/errors"
+
     @staticmethod
     def register(bp: Blueprint) -> None:
         """Register error checking URL rules on the provided blueprint."""

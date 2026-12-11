@@ -46,6 +46,8 @@ class LoginView(AuthBase):
     """Start the OAuth flow — redirect user to Meta-Wiki."""
 
     decorators = [login_limit]
+    VIEW_NAME = "login"
+    VIEW_PATH = "/login"
 
     def get(self) -> WerkzeugResponse:
         logger.info("OAuth login initiated, client: %s", get_remote_address())
@@ -68,6 +70,8 @@ class OAuthCallbackView(AuthBase):
     """Handle the OAuth callback from Meta-Wiki."""
 
     decorators = [callback_limit]
+    VIEW_NAME = "callback"
+    VIEW_PATH = "/callback"
 
     def get(self) -> WerkzeugResponse:
         logger.info("OAuth callback initiated, client: %s", get_remote_address())
@@ -90,6 +94,9 @@ class OAuthCallbackView(AuthBase):
 
 class LogoutView(AuthBase):
     """Log out and delete stored token."""
+
+    VIEW_NAME = "logout"
+    VIEW_PATH = "/logout"
 
     def post(self) -> WerkzeugResponse:
         return self._do_logout()
@@ -117,13 +124,22 @@ class LogoutView(AuthBase):
 
 
 class AuthView:
+    """Registrar for the auth views."""
+
+    NAME = "auth"
+    URL_PREFIX = ""
+
     @classmethod
     def register(cls, bp: Blueprint) -> None:
         # Automatically load the user before any route is processed.
         bp.before_app_request(CurrentUserResolver().set_logged_in_user)
-        bp.add_url_rule("/login", view_func=LoginView.as_view("login"))
-        bp.add_url_rule("/callback", view_func=OAuthCallbackView.as_view("callback"))
-        bp.add_url_rule("/logout", view_func=LogoutView.as_view("logout"))
+        view_funcs = [
+            LoginView,
+            OAuthCallbackView,
+            LogoutView,
+        ]
+        for x in view_funcs:
+            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
 
 
 __all__ = [

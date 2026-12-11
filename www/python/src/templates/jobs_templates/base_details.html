@@ -12,7 +12,7 @@
     job_details) are inherited by pages that extend either wrapper.
 #}
 {% extends details_layout | default("base.html") %}
-{% from "_macros.html" import card_header, status_icon, job_errors_div, auto_refresh_status %}
+{% from "_macros/temp.html" import card_header, status_icon, job_errors_div, auto_refresh_status %}
 {% from "_macros/forms.html" import form_cancel_job, form_delete_job, form_mark_job_as_completed %}
 
 {% block title %}

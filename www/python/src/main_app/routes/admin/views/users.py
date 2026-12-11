@@ -32,6 +32,8 @@ class UsersDashboardView(HelperView):
     """View rendering the user management dashboard."""
 
     decorators = [admin_required]
+    VIEW_NAME = "dashboard"
+    VIEW_PATH = "/"
 
     def get(self) -> str:
         """List every user along with their permission flags."""
@@ -55,6 +57,8 @@ class UpdateCanRunJobsView(HelperView):
     """View to toggle the can_run_jobs column for a user."""
 
     decorators = [admin_required]
+    VIEW_NAME = "update_can_run_jobs"
+    VIEW_PATH = "/<int:user_id>/can_run_jobs"
 
     def post(self, user_id: int) -> ResponseReturnValue:
         """Toggle the can_run_jobs column for a user."""
@@ -78,6 +82,8 @@ class UpdateCanRunBgJobsView(HelperView):
     """View to toggle the can_run_bg_jobs column for a user."""
 
     decorators = [admin_required]
+    VIEW_NAME = "update_can_run_bg_jobs"
+    VIEW_PATH = "/<int:user_id>/can_run_bg_jobs"
 
     def post(self, user_id: int) -> ResponseReturnValue:
         """Toggle the can_run_bg_jobs column for a user."""
@@ -101,15 +107,19 @@ class UpdateCanRunBgJobsView(HelperView):
 class UsersRoutes:
     """User management routes registrar using class-based views."""
 
+    NAME = "users"
+    URL_PREFIX = "/users"
+
     @classmethod
     def register(cls, bp: Blueprint) -> None:
         """Register the dashboard and the two permission-toggle endpoints."""
-        bp.add_url_rule("/", view_func=UsersDashboardView.as_view("dashboard"))
-        bp.add_url_rule("/<int:user_id>/can_run_jobs", view_func=UpdateCanRunJobsView.as_view("update_can_run_jobs"))
-        bp.add_url_rule(
-            "/<int:user_id>/can_run_bg_jobs",
-            view_func=UpdateCanRunBgJobsView.as_view("update_can_run_bg_jobs"),
-        )
+        view_funcs = [
+            UsersDashboardView,
+            UpdateCanRunJobsView,
+            UpdateCanRunBgJobsView,
+        ]
+        for x in view_funcs:
+            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
 
 
 __all__ = [

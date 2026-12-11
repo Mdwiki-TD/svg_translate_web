@@ -181,6 +181,18 @@ def _register_cache_headers(app: Flask) -> None:
 def _register_error_pages(app: Flask) -> None:
     """Register Flask error handlers for common HTTP errors."""
 
+    @app.errorhandler(413)
+    def large_request(e: Exception) -> tuple[str | Response, int]:
+        """Handle 413 errors"""
+        ErrorHandler.log_error("413 Request too large", e)
+        return ErrorHandler.respond(
+            error=e,
+            status=413,
+            title="Request too large",
+            error_str="Request too large",
+            flash_message="Uploaded data exceeds the allowed size limit",
+        )
+
     @app.errorhandler(400)
     def bad_request(e: Exception) -> tuple[str | Response, int]:
         """Handle 400 errors"""

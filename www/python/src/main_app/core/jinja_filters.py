@@ -70,6 +70,7 @@ class FormatTimestamps:
 def get_status_class(status: str) -> str:
     status_classes = {
         "running": "primary",
+        "success": "success",
         "imported": "success",
         "imported_fallback": "success",
         "completed": "success",

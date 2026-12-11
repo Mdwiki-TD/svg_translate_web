@@ -1,5 +1,5 @@
 {% extends "jobs_templates/base_details.html" %}
-{% from "_macros.html" import card_header, stats_card, status_icon, commons_file_link, render_step, commons_link %}
+{% from "_macros/temp.html" import card_header, stats_card, status_icon, commons_file_link, render_step, commons_link %}
 {% from '_macros/svg_macros.html' import render_extract_details, render_json %}
 {% from 'jobs_templates/_ajax_templates/_ajax_table.html' import new_pages_table %}
 
@@ -45,7 +45,7 @@
             {% set stage = result_data.stages.get(stage_key) %}
             {% if stage %}
             <tr>
-                <td> {{ loop.index }} </td>
+                <th> {{ loop.index }} </th>
                 <td>{{ stage_key|title }}</td>
                 <td>
                     {{ status_icon(stage.status) }}

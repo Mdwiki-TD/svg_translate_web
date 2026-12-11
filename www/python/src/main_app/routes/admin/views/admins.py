@@ -34,6 +34,8 @@ class AdminDashboardView(BaseView):
     """View to handle listing and rendering the admin management dashboard."""
 
     decorators = [admin_required]
+    VIEW_NAME = "dashboard"
+    VIEW_PATH = "/"
 
     def get(self) -> str:
         """Render the admin management dashboard."""
@@ -60,6 +62,8 @@ class AddAdminView(BaseView):
     """View to handle adding a new admin."""
 
     decorators = [admin_required]
+    VIEW_NAME = "add"
+    VIEW_PATH = "/add"
 
     def post(self) -> ResponseReturnValue:
         """Create a new admin from the submitted username."""
@@ -119,12 +123,18 @@ class AdminStatusView(BaseView):
 class ActivateAdminView(AdminStatusView):
     """View to activate an admin."""
 
+    VIEW_NAME = "activate"
+    VIEW_PATH = "/<int:admin_id>/activate"
+
     def post(self, admin_id: int) -> ResponseReturnValue:
         return self._set_record_active_status(admin_id, True)
 
 
 class DeactivateAdminView(AdminStatusView):
     """View to deactivate an admin."""
+
+    VIEW_NAME = "deactivate"
+    VIEW_PATH = "/<int:admin_id>/deactivate"
 
     def post(self, admin_id: int) -> ResponseReturnValue:
         return self._set_record_active_status(admin_id, False)
@@ -134,6 +144,8 @@ class DeleteAdminView(BaseView):
     """View to remove an admin entirely."""
 
     decorators = [admin_required]
+    VIEW_NAME = "delete"
+    VIEW_PATH = "/<int:admin_id>/delete"
 
     def post(self, admin_id: int) -> ResponseReturnValue:
         """Remove an admin entirely."""
@@ -157,29 +169,20 @@ class DeleteAdminView(BaseView):
 class AdminView:
     """Admin management routes registrar using Class-Based Views."""
 
+    NAME = "admins"
+    URL_PREFIX = "/admins"
+
     @classmethod
     def register(cls, bp: Blueprint) -> None:
-        # Register views on the Blueprint using as_view
-        bp.add_url_rule(
-            "/",
-            view_func=AdminDashboardView.as_view("dashboard"),
-        )
-        bp.add_url_rule(
-            "/add",
-            view_func=AddAdminView.as_view("add"),
-        )
-        bp.add_url_rule(
-            "/<int:admin_id>/activate",
-            view_func=ActivateAdminView.as_view("activate"),
-        )
-        bp.add_url_rule(
-            "/<int:admin_id>/deactivate",
-            view_func=DeactivateAdminView.as_view("deactivate"),
-        )
-        bp.add_url_rule(
-            "/<int:admin_id>/delete",
-            view_func=DeleteAdminView.as_view("delete"),
-        )
+        view_funcs = [
+            AdminDashboardView,
+            AddAdminView,
+            ActivateAdminView,
+            DeactivateAdminView,
+            DeleteAdminView,
+        ]
+        for x in view_funcs:
+            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
 
 
 __all__ = [
