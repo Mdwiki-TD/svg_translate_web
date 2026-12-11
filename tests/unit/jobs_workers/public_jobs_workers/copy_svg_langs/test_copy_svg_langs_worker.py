@@ -286,7 +286,9 @@ class TestCopySvgLangsWorkerProcess:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
         mock_copylangs_services.inject.return_value = InjectResult(
             result=True, msg="ok", new_languages_count=1, updated_translations=0
@@ -678,7 +680,9 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
 
         mock_copylangs_services.is_cancelled.return_value = False
@@ -718,7 +722,9 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
         mock_copylangs_services.is_cancelled.return_value = False
         mock_copylangs_services.inject.return_value = InjectResult(result=None, msg="No changes")
@@ -746,7 +752,9 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
         mock_copylangs_services.is_cancelled.return_value = False
         mock_copylangs_services.inject.return_value = InjectResult(result=None, msg="No changes")

@@ -127,7 +127,9 @@ class TestExtractRender:
     ) -> None:
         """Test that 'File:' prefix is stripped from filename."""
 
-        mock_download = mocker.patch("src.main_app.routes.public.views.extract_routes.FilesService.commons_download_and_save")
+        mock_download = mocker.patch(
+            "src.main_app.routes.public.views.extract_routes.FilesService.commons_download_and_save"
+        )
         mock_download.return_value = DownloadAndSaveData(result="success", path=str(tmp_path / "test_dir/test.svg"))
 
         mock_extract = mocker.patch(

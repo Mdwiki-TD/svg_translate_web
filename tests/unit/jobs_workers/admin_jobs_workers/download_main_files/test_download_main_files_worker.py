@@ -88,7 +88,9 @@ def test_download_main_files_skips_templates_without_main_file(
         TemplateRecord(id=2, title="T2", main_file="file2.svg"),
     ]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path="file2.svg")
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(
+        result="success", path="file2.svg"
+    )
 
     worker = DownloadMainFilesWorker(
         JobsRunner(
@@ -134,7 +136,9 @@ def test_download_main_files_handles_download_failure(
     """Test handled failure during file download."""
     templates = [TemplateRecord(id=1, title="T1", main_file="file1.svg")]
     mock_download_main_services.all_templates.return_value = templates
-    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(result="failed", error="NotFound")
+    mock_download_main_services.commons_download_and_save.return_value = DownloadAndSaveData(
+        result="failed", error="NotFound"
+    )
 
     worker = DownloadMainFilesWorker(
         JobsRunner(

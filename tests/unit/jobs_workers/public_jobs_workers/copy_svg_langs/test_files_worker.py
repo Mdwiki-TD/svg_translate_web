@@ -27,7 +27,9 @@ def mock_deps(tmp_path) -> MagicMock:
     # Default successful states
     dl_path = tmp_path / "test.svg"
     dl_path.write_text("<svg></svg>")
-    services.files_service.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path=str(dl_path))
+    services.files_service.commons_download_and_save.return_value = DownloadAndSaveData(
+        result="success", path=str(dl_path)
+    )
 
     services.upload_service.upload_file.return_value = UploadResult(ok=True, error="", msg="uploaded")
     services.svg_injector.inject_one_file.return_value = InjectResult(result=None, msg="No changes")

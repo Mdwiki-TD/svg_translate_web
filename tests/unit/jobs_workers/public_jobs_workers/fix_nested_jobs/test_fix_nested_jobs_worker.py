@@ -335,7 +335,9 @@ class TestDownloadStep(TestSetup):
     def test_success_populates_file_result(self, mock_fix_nested_services: MockFixNestedServices, tmp_path):
         svg = tmp_path / "test.svg"
         svg.touch()
-        mock_fix_nested_services.commons_download_and_save.return_value = DownloadAndSaveData(result="success", path=svg)
+        mock_fix_nested_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path=svg
+        )
         proc = self.processor
         result = proc._download_step(self.processor.result.stages.download)
         assert result is True
