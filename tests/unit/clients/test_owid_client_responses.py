@@ -10,8 +10,8 @@ from __future__ import annotations
 import pytest
 import requests
 import responses
-from src.main_app.api_services.clients.http_client import HttpClient
-from src.main_app.api_services.clients.owid_client import (
+from src.main_app.clients.http_client import HttpClient
+from src.main_app.clients.owid_client import (
     INDICATORS_METADATA_URL,
     METADATA_URL,
     OwidClient,

@@ -6,8 +6,8 @@ import logging
 
 from flask import Blueprint
 
-from ....api_services.clients.toolforge.toolforge_jobs_api_service_tests import ToolforgeJobsTestsService
 from ....app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
+from ....clients.toolforge.toolforge_jobs_api_service_tests import ToolforgeJobsTestsService
 from .toolforge_jobs_view import ToolforgeJobsView
 
 logger = logging.getLogger(__name__)

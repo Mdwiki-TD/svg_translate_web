@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from requests import HTTPError
 
-from ...api_services.clients.toolforge import ToolforgeJobsService
+from ...clients.toolforge import ToolforgeJobsService
 from ...config import get_settings
 from ...database.models import JobRecord
 from ...database.services import JobsService

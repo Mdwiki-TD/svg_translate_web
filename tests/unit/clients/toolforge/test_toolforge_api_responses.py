@@ -14,13 +14,13 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import requests
 import responses
-from src.main_app.api_services.clients.toolforge.toolforge_api_service import (
+from src.main_app.clients.toolforge.toolforge_api_service import (
     API_URL,
     EXTERNAL_API_URL,
     TOKEN_ENV,
     ToolforgeApiService,
 )
-from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service import (
+from src.main_app.clients.toolforge.toolforge_jobs_api_service import (
     ToolforgeApiError,
     ToolforgeJobsService,
 )

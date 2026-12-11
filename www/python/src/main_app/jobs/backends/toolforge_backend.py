@@ -10,7 +10,7 @@ from typing import Any
 import requests
 from requests import HTTPError
 
-from ...api_services.clients.toolforge import ToolforgeJobsService
+from ...clients.toolforge import ToolforgeJobsService
 from ...config import Settings, get_settings
 from ...database.models import JobRecord
 from ..objects import JobData

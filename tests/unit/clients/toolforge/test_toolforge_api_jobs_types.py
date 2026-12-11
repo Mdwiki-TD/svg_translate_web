@@ -7,7 +7,7 @@ import dataclasses
 import pytest
 from dacite import DaciteError
 from pydantic import BaseModel, Field
-from src.main_app.api_services.clients.toolforge.toolforge_api_jobs_types import (
+from src.main_app.clients.toolforge.toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
     JobStatus,

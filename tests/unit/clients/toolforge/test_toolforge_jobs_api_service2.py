@@ -6,11 +6,11 @@ from unittest.mock import MagicMock
 
 import pytest
 import requests
-from src.main_app.api_services.clients.toolforge.toolforge_jobs_api_service import (
+from src.main_app.app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
+from src.main_app.clients.toolforge.toolforge_jobs_api_service import (
     ToolforgeApiError,
     ToolforgeJobsService,
 )
-from src.main_app.app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
 
 
 def test_json_raises_with_the_parsed_body_on_a_400():
@@ -238,7 +238,7 @@ def test_unexpected_api_shape_is_a_flash_message_not_a_crash():
 
 
 def test_extract_messages_accepts_dataclasses_and_dicts():
-    from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
+    from src.main_app.clients.toolforge.toolforge_api_types import (
         MessagesResponse,
         ResponseMessages,
     )

@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import mwclient.errors
 import pytest
-from src.main_app.api_services.clients.category_members_api import CategoryMembersService
+from src.main_app.clients.category_members_api import CategoryMembersService
 
 # ── Helpers ────────────────────────────────────────────────────────────────────────────
 
@@ -131,7 +131,7 @@ class TestGetCategoryMembers:
 
         assert result == []
 
-    @patch("src.main_app.api_services.clients.category_members_api.logger")
+    @patch("src.main_app.clients.category_members_api.logger")
     def test_logger_exception_on_api_error(self, mock_logger: MagicMock, mock_site: MagicMock):
         """APIError triggers logger.exception (the traceback carries the error info)."""
         category = MagicMock()
@@ -149,7 +149,7 @@ class TestGetCategoryMembers:
         args, _ = mock_logger.exception.call_args
         assert "Category:Err" in args[1]
 
-    @patch("src.main_app.api_services.clients.category_members_api.logger")
+    @patch("src.main_app.clients.category_members_api.logger")
     def test_logger_exception_on_key_error(self, mock_logger: MagicMock, mock_site: MagicMock):
         """KeyError triggers logger.exception with the category title."""
         pages = MagicMock()

@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from src.main_app.api_services.clients.toolforge.toolforge_api_jobs_types import (
+from src.main_app.app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
+from src.main_app.clients.toolforge.toolforge_api_jobs_types import (
     JobResponse,
     JobStatus,
     ToolForgeJob,
 )
-from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
+from src.main_app.clients.toolforge.toolforge_api_types import (
     Image,
     ImagesResponse,
     Quota,
@@ -16,7 +17,6 @@ from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
     QuotaResponse,
     ResponseMessages,
 )
-from src.main_app.app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
 
 
 def test_build_images_page_returns_api_images():

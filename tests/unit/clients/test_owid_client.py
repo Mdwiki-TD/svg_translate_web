@@ -1,4 +1,4 @@
-"""Tests for src.main_app.api_services.clients.owid_client."""
+"""Tests for src.main_app.clients.owid_client."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 import requests
-from src.main_app.api_services.clients.owid_client import OwidClient
+from src.main_app.clients.owid_client import OwidClient
 
 
 @dataclass
@@ -73,7 +73,7 @@ class TestOwidClientInit:
         """Test that a default HttpClient(use_session=True) is created when omitted."""
         mock_http_cls = MagicMock()
         monkeypatch.setattr(
-            "src.main_app.api_services.clients.owid_client.HttpClient",
+            "src.main_app.clients.owid_client.HttpClient",
             mock_http_cls,
         )
 

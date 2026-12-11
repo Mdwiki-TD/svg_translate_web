@@ -5,10 +5,10 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
-import src.main_app.api_services.clients.toolforge.toolforge_api_types as t
+import src.main_app.clients.toolforge.toolforge_api_types as t
 from dacite import DaciteError
 from pydantic import BaseModel, Field, ValidationError
-from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
+from src.main_app.clients.toolforge.toolforge_api_types import (
     EmailOption,
     MountOption,
 )

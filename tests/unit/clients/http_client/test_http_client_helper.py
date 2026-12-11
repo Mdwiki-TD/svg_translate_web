@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 
 import pytest
-from src.main_app.api_services.clients.http_client_helper import HttpHelper
+from src.main_app.clients.http_client.http_client_helper import HttpHelper
 
 
 def build_maps(normalized=None, redirects=None):

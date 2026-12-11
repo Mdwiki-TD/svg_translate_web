@@ -20,8 +20,8 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import requests
 import responses
-from src.main_app.clients import http_client as hc
-from src.main_app.clients.http_client import ApiRequestError, HttpClient
+from src.main_app.clients.http_client import http_client as hc
+from src.main_app.clients.http_client.http_client import ApiRequestError, HttpClient
 
 BASE_URL = "https://api.example.com/endpoint"
 
