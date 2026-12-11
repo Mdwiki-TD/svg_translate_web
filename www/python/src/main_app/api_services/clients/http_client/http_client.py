@@ -10,8 +10,8 @@ from typing import Any
 
 import requests
 
-from .http_client.http_client_helper import HttpHelper
-from .http_client.objects import GetWithRetryData
+from .http_client_helper import HttpHelper
+from .objects import GetWithRetryData
 
 logger = logging.getLogger(__name__)
 
