@@ -11,7 +11,7 @@ from typing import Any, Final, TypeVar
 from mwclient.client import Site
 from sqlalchemy.orm.exc import StaleDataError
 
-from ..api_services import WikiSiteClient
+from ..clients.api_services import WikiSiteClient
 from ..config import Settings, get_settings
 from ..database.services import JobsService
 from .jobs_files_service import JobFilesService

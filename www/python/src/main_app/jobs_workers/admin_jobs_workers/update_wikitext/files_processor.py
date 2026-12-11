@@ -8,10 +8,10 @@ import logging
 
 from mwclient.client import Site
 
-from ....api_services import MwClientPage
-from ....api_services.files_service import FilesService
 from ....app_services.new_wikitext import InformationAuthorUpdater
 from ....app_services.new_wikitext.other_versions import OtherVersionsUpdater
+from ....clients.api_services import MwClientPage
+from ....clients.api_services.files_service import FilesService
 from .objects import OneStep, ProcessingFileInfo
 
 logger = logging.getLogger(__name__)

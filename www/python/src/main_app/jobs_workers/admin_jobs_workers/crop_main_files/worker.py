@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ....api_services import MediaWikiQueryService
+from ....clients.api_services import MediaWikiQueryService
 from ....database.models import TemplateRecord
 from ....database.services import ChartsAndTemplatesService, TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker

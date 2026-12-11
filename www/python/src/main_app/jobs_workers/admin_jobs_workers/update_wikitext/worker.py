@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import MwClientPage
 from ....app_services.new_wikitext import SvgFilesCollector
+from ....clients.api_services import MwClientPage
 from ....database.services import ChartsAndTemplatesService, TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner

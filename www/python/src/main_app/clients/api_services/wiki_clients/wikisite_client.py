@@ -9,8 +9,8 @@ from typing import Any
 import requests
 from mwclient.client import Site
 
-from ...config import Settings, get_settings
-from ...core.crypto import CryptoService
+from ....config import Settings, get_settings
+from ....core.crypto import CryptoService
 
 logger = logging.getLogger(__name__)
 

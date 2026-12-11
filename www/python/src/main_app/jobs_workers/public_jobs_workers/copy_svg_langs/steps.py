@@ -11,8 +11,8 @@ from typing import Any
 
 from mwclient.client import Site
 
-from ....api_services import MwClientPage
 from ....app_services.new_wikitext import SvgFilesCollector
+from ....clients.api_services import MwClientPage
 
 logger = logging.getLogger(__name__)
 

@@ -8,8 +8,8 @@ import logging
 import zipfile
 from pathlib import Path
 
-from ....api_services import FilesService
-from ....api_services.files_service import DownloadAndSaveData
+from ....clients.api_services import FilesService
+from ....clients.api_services.files_service import DownloadAndSaveData
 from ....database.models import TemplateRecord
 from ....database.services import TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker

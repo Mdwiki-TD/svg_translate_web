@@ -22,7 +22,7 @@ from collections.abc import Iterable
 import mwclient
 import mwclient.page
 
-from ....api_services import MwClientPage
+from ....clients.api_services import MwClientPage
 from ....database.services import TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner

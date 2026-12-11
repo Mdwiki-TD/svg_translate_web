@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 import requests
 
-from ...clients import HttpClient
+from ... import HttpClient
 from .objects import (
     DownloadAndSaveData,
     FileInfo,

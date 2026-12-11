@@ -19,9 +19,9 @@ from flask import (
 )
 from flask.views import MethodView
 
-from ....api_services import FilesService, UploadService, WikiSiteClient
 from ....app_services.copysvg_wrapper import InjectResult, SvgInjector, SvgTranslationExtractor
 from ....app_services.copysvg_wrapper.mapping import TranslationMapping
+from ....clients.api_services import FilesService, UploadService, WikiSiteClient
 from ....config import get_settings
 from ....decorators import oauth_required
 from ..routes_utils import RequestContextHelper

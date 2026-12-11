@@ -1,6 +1,6 @@
 """"""
 
-from ..clients import (
+from .. import (
     CategoryMembersService,
     OwidClient,
 )
