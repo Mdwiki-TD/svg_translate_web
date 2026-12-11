@@ -67,10 +67,10 @@ class TestTranslateRoutes:
             lambda *args: mock_file_info,
         )
 
-        # Mock download_and_save
+        # Mock commons_download_and_save
         mock_download = DownloadAndSaveData(result="success", path="/tmp/Example.svg")
         monkeypatch.setattr(
-            "src.main_app.routes.public.views.translate_routes.FilesService.download_and_save",
+            "src.main_app.routes.public.views.translate_routes.FilesService.commons_download_and_save",
             lambda *args, **kwargs: mock_download,
         )
 
@@ -178,10 +178,10 @@ class TestTranslateRoutes:
             lambda *args: mock_site,
         )
 
-        # Mock UploadService.upload_svg
+        # Mock UploadService.upload_file
         mock_upload = UploadResult(ok=True)
         monkeypatch.setattr(
-            "src.main_app.routes.public.views.translate_routes.UploadService.upload_svg",
+            "src.main_app.routes.public.views.translate_routes.UploadService.upload_file",
             lambda *args, **kwargs: mock_upload,
         )
 

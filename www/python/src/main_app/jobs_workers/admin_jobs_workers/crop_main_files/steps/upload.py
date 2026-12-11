@@ -54,7 +54,7 @@ def upload_cropped_file(
 
     try:
         upload_service = UploadService(site)
-        upload_result = upload_service.upload_svg(
+        upload_result = upload_service.upload_file(
             filename=clean_cropped_name,
             file_path=cropped_path,
             summary=summary,

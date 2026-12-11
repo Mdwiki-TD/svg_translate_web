@@ -197,16 +197,16 @@ class TestDeleteChart(TestSetup):
         """Delete an existing chart and return True."""
         chart_record = self.service.create(slug="test-chart", title="Test Chart", is_published=True, max_time=2024)
 
-        result = self.service.delete(chart_record.chart_id)
+        result = self.service.delete_by_id(chart_record.chart_id)
         assert result is True
         assert self.service.get_record_by_id(chart_record.chart_id) is None
 
     def test_returns_false_for_missing_chart(self) -> None:
         """Return False when chart ID does not exist."""
-        result = self.service.delete(999)
+        result = self.service.delete_by_id(999)
         assert result is False
 
     def test_returns_false_for_none_id(self) -> None:
         """Return False when chart ID is None."""
-        result = self.service.delete(None)
+        result = self.service.delete_by_id(None)
         assert result is False

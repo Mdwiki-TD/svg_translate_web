@@ -69,6 +69,10 @@ class DownloadAndSaveData(SharedMapToJson):
     size_bytes: int | None = None
     error: str | None = None
 
+    @property
+    def success(self):
+        return self.result == "success"
+
 
 @dataclass
 class DownloadResult(SharedMapToJson):

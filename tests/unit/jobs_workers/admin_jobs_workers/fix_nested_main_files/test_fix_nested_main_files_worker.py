@@ -21,10 +21,10 @@ def mock_fix_nested_admin_services(mock_before_run, monkeypatch: pytest.MonkeyPa
         "list": MagicMock(),
         "update_job_status": MagicMock(),
         "save_result": MagicMock(),
-        "download_and_save": MagicMock(),
+        "commons_download_and_save": MagicMock(),
         "analyze_file": MagicMock(),
         "repair_file": MagicMock(),
-        "upload_svg": MagicMock(),
+        "upload_file": MagicMock(),
         "get_user_site": mock_base_worker["get_user_site"],
     }
 
@@ -36,12 +36,12 @@ def mock_fix_nested_admin_services(mock_before_run, monkeypatch: pytest.MonkeyPa
         mocks["list"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.FilesService.download_and_save",
-        mocks["download_and_save"],
+        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.FilesService.commons_download_and_save",
+        mocks["commons_download_and_save"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.UploadService.upload_svg",
-        mocks["upload_svg"],
+        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.UploadService.upload_file",
+        mocks["upload_file"],
     )
 
     monkeypatch.setattr(
@@ -60,26 +60,26 @@ def test_repair_nested_svg_tags_success(mock_fix_nested_admin_services, tmp_path
     filename = "Test.svg"
     user = {"username": "tester"}
 
-    mock_fix_nested_admin_services["download_and_save"].return_value = DownloadAndSaveData(
+    mock_fix_nested_admin_services["commons_download_and_save"].return_value = DownloadAndSaveData(
         result="success", path=Path("tmp/path.svg")
     )
     mock_fix_nested_admin_services["analyze_file"].return_value = [1, 2, 3, 4, 5]
     mock_fix_nested_admin_services["repair_file"].return_value = RepairResult(
         success=True, len_tags_before_fix=5, len_tags_after_fix=0
     )
-    mock_fix_nested_admin_services["upload_svg"].return_value = UploadResult(ok=True, result={"newrevid": 123})
+    mock_fix_nested_admin_services["upload_file"].return_value = UploadResult(ok=True, result={"newrevid": 123})
 
     data = JobsRunner(job_id=0, user=user)
     result = worker.FixNestedMainFilesWorker(data).repair_nested_svg_tags(filename, tmp_path)
 
     assert result["success"] is True
     assert "Successfully fixed 5 nested tag(s)" in result["message"]
-    mock_fix_nested_admin_services["upload_svg"].assert_called_once()
+    mock_fix_nested_admin_services["upload_file"].assert_called_once()
 
 
 def test_repair_nested_svg_tags_no_tags(mock_fix_nested_admin_services, tmp_path):
     """Test behavior when no nested tags are detected."""
-    mock_fix_nested_admin_services["download_and_save"].return_value = DownloadAndSaveData(
+    mock_fix_nested_admin_services["commons_download_and_save"].return_value = DownloadAndSaveData(
         result="success", path=Path("tmp/path.svg")
     )
     mock_fix_nested_admin_services["analyze_file"].return_value = []

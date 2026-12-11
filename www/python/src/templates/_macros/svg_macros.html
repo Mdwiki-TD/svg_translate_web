@@ -116,7 +116,7 @@
                 <tbody>
                     {% for row in translations %}
                     <tr>
-                        <td> {{ loop.index }} </td>
+                        <th> {{ loop.index }} </th>
                         <td>
                             {% set en_text = row.get('en', '') %}
                             <small class="text-muted">

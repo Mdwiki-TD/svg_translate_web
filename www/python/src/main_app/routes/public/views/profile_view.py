@@ -15,6 +15,9 @@ logger = logging.getLogger(__name__)
 class ProfileView(MethodView):
     """View to handle rendering user profile dashboard and statistics."""
 
+
+    NAME = "profile"
+    URL_PREFIX = "/profile"
     def __init__(self) -> None:
         self.jobs_service = JobsService()
 

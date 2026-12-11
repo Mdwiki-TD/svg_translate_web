@@ -1,4 +1,4 @@
-{% from "_macros.html" import status_icon %}
+{% from "_macros/temp.html" import status_icon %}
 {% from "_macros/forms.html" import form_start_job %}
 {% from "jobs_templates/_help_templates/_jobs_actions.html" import jobs_actions %}
 
@@ -63,7 +63,7 @@
                     #}
                     {% for job in jobs %}
                     <tr>
-                        <td> {{ loop.index }} </td>
+                        <th> {{ loop.index }} </th>
                         <td>{{ job.id }}</td>
                         <td>
                             {# {{ job.status }} #}

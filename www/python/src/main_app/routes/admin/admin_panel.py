@@ -30,6 +30,8 @@ class AdminDashboardView(MethodView):
     """View rendering the main admin dashboard."""
 
     decorators = [admin_required]
+    VIEW_NAME = "dashboard"
+    VIEW_PATH = "/"
 
     def get(self) -> str:
         """List the most recent jobs with display names and detail URLs."""
@@ -72,11 +74,11 @@ class AdminPanel:
     @classmethod
     def register(cls, bp: Blueprint) -> None:
         """Register the dashboard view and the sidebar context processor."""
-        bp.add_url_rule(
-            "/",
-            view_func=AdminDashboardView.as_view("dashboard"),
-            methods=["GET"],
-        )
+        view_funcs = [
+            AdminDashboardView,
+        ]
+        for x in view_funcs:
+            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
 
 
 __all__ = [

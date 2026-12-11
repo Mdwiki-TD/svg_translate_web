@@ -257,7 +257,7 @@ class CRUDService[ModelT]:
             # constraint on `fields`) -> re-raise the original error rather than masking it.
             raise
 
-    def delete(self, pk: PKT) -> bool:  # pyright: ignore[reportInvalidTypeVarUse]
+    def delete_by_id(self, pk: PKT) -> bool:  # pyright: ignore[reportInvalidTypeVarUse]
         """Delete a record by primary key.
 
         Args:

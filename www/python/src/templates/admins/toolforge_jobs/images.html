@@ -7,13 +7,18 @@
             <p class="mb-1"><a href="{{ url_for('.jobs') }}">&larr; Back to jobs</a></p>
             <h2 class="mb-0">Available container images</h2>
         </div>
-        <a class="btn btn-primary btn-sm" href="{{ url_for('.job_create') }}">Create job</a>
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('.job_create') }}">Create job</a>
     </div>
 
     {% if not page.error %}
     <div class="table-responsive">
         <table class="table table-sm table-striped align-middle">
-            <thead><tr><th>Short name</th><th>Image reference</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Short name</th>
+                    <th>Image reference</th>
+                </tr>
+            </thead>
             <tbody>
                 {% for image in page.images %}
                 <tr>
@@ -21,7 +26,9 @@
                     <td class="text-break">{{ image.image or "—" }}</td>
                 </tr>
                 {% else %}
-                <tr><td colspan="2" class="text-center text-muted">No images returned by the API.</td></tr>
+                <tr>
+                    <td colspan="2" class="text-center text-muted">No images returned by the API.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>

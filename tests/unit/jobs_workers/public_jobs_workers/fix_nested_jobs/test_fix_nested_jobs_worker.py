@@ -25,10 +25,10 @@ _WORKER = "src.main_app.jobs_workers.public_jobs_workers.fix_nested_jobs.worker"
 @dataclass
 class MockFixNestedServices:
     save_result: MagicMock
-    download_and_save: MagicMock
+    commons_download_and_save: MagicMock
     analyze_file: MagicMock
     repair_file: MagicMock
-    upload_svg: MagicMock
+    upload_file: MagicMock
     is_job_cancelled: MagicMock
 
 
@@ -37,25 +37,25 @@ def mock_fix_nested_services(monkeypatch: pytest.MonkeyPatch, mock_base_worker) 
     """Mock the services used by fix_nested_jobs worker."""
 
     save_result = MagicMock()
-    download_and_save = MagicMock()
+    commons_download_and_save = MagicMock()
     analyze_file = MagicMock()
     repair_file = MagicMock()
-    upload_svg = MagicMock()
+    upload_file = MagicMock()
     is_job_cancelled = MagicMock()
 
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobFilesService.save_result", save_result)
-    monkeypatch.setattr(f"{_WORKER}.FilesService.download_and_save", download_and_save)
+    monkeypatch.setattr(f"{_WORKER}.FilesService.commons_download_and_save", commons_download_and_save)
     monkeypatch.setattr(f"{_WORKER}.NestedStructureService.analyze_file", analyze_file)
     monkeypatch.setattr(f"{_WORKER}.NestedStructureService.repair_file", repair_file)
-    monkeypatch.setattr(f"{_WORKER}.UploadService.upload_svg", upload_svg)
+    monkeypatch.setattr(f"{_WORKER}.UploadService.upload_file", upload_file)
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobsService.is_job_cancelled", is_job_cancelled)
 
     return MockFixNestedServices(
         save_result=save_result,
-        download_and_save=download_and_save,
+        commons_download_and_save=commons_download_and_save,
         analyze_file=analyze_file,
         repair_file=repair_file,
-        upload_svg=upload_svg,
+        upload_file=upload_file,
         is_job_cancelled=is_job_cancelled,
     )
 
@@ -88,10 +88,10 @@ def run_mocks(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mock_base_worker,
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobsService.is_job_cancelled", is_job_cancelled)
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobFilesService.is_cancel_file_exist", is_job_cancelled_file)
     monkeypatch.setattr("src.main_app.jobs.base_worker.WikiSiteClient.get_user_site", get_site)
-    monkeypatch.setattr(f"{_WORKER}.FilesService.download_and_save", download)
+    monkeypatch.setattr(f"{_WORKER}.FilesService.commons_download_and_save", download)
     monkeypatch.setattr(f"{_WORKER}.NestedStructureService.analyze_file", detect)
     monkeypatch.setattr(f"{_WORKER}.NestedStructureService.repair_file", fix)
-    monkeypatch.setattr(f"{_WORKER}.UploadService.upload_svg", upload)
+    monkeypatch.setattr(f"{_WORKER}.UploadService.upload_file", upload)
 
     return MockRunDeps(
         is_job_cancelled=is_job_cancelled,
@@ -150,7 +150,7 @@ class TestFixNestedJobsProcessorSteps(TestSetup):
         self.processor.result.stages.verify.status = "success"
         self.processor.result.file_result = FileResult(path=str(tmp_path / "test.svg"), nested_tags_fixed=2)
         self.processor.file_path = tmp_path / "test.svg"
-        mock_fix_nested_services.upload_svg.return_value = UploadResult(ok=True, result={"some": "data"})
+        mock_fix_nested_services.upload_file.return_value = UploadResult(ok=True, result={"some": "data"})
 
         result = self.processor._upload_step(self.processor.result.stages.upload)
 
@@ -161,7 +161,7 @@ class TestFixNestedJobsProcessorSteps(TestSetup):
         self.processor.site = MagicMock()
         self.processor.result.stages.verify.status = "success"
         self.processor.result.file_result = FileResult(path=str(tmp_path / "test.svg"), nested_tags_fixed=2)
-        mock_fix_nested_services.upload_svg.return_value = UploadResult(ok=False, error="Upload failed message")
+        mock_fix_nested_services.upload_file.return_value = UploadResult(ok=False, error="Upload failed message")
 
         result = self.processor._upload_step(self.processor.result.stages.upload)
 
@@ -335,7 +335,9 @@ class TestDownloadStep(TestSetup):
     def test_success_populates_file_result(self, mock_fix_nested_services: MockFixNestedServices, tmp_path):
         svg = tmp_path / "test.svg"
         svg.touch()
-        mock_fix_nested_services.download_and_save.return_value = DownloadAndSaveData(result="success", path=svg)
+        mock_fix_nested_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path=svg
+        )
         proc = self.processor
         result = proc._download_step(self.processor.result.stages.download)
         assert result is True
@@ -343,7 +345,7 @@ class TestDownloadStep(TestSetup):
         assert proc.result.stages.download.status == "success"
 
     def test_failure_populates_file_result_with_error(self, mock_fix_nested_services: MockFixNestedServices):
-        mock_fix_nested_services.download_and_save.return_value = DownloadAndSaveData(
+        mock_fix_nested_services.commons_download_and_save.return_value = DownloadAndSaveData(
             result="failed", error="network_error"
         )
         proc = self.processor
@@ -354,7 +356,7 @@ class TestDownloadStep(TestSetup):
         assert proc.result.stages.download.status == "failed"
 
     def test_failure_defaults_error_when_missing(self, mock_fix_nested_services: MockFixNestedServices):
-        mock_fix_nested_services.download_and_save.return_value = DownloadAndSaveData(result="failed")
+        mock_fix_nested_services.commons_download_and_save.return_value = DownloadAndSaveData(result="failed")
         proc = self.processor
         proc._download_step(self.processor.result.stages.download)
         assert proc.result.file_result.error == "download_failed"
@@ -473,17 +475,17 @@ class TestUploadStep(TestSetup):
         proc.result.stages.verify.status = "success"
         result = proc._upload_step(self.processor.result.stages.upload)
         assert result is None
-        mock_fix_nested_services.upload_svg.assert_not_called()
+        mock_fix_nested_services.upload_file.assert_not_called()
 
     def test_skips_when_no_site(self, mock_fix_nested_services: MockFixNestedServices, tmp_path):
         proc = self._proc_after_verify(path=str(tmp_path / "x.svg"))
         proc._site = False  # pyright: ignore[reportAttributeAccessIssue]
         result = proc._upload_step(self.processor.result.stages.upload)
         assert result is None
-        mock_fix_nested_services.upload_svg.assert_not_called()
+        mock_fix_nested_services.upload_file.assert_not_called()
 
     def test_returns_true_on_success(self, mock_fix_nested_services: MockFixNestedServices, tmp_path):
-        mock_fix_nested_services.upload_svg.return_value = UploadResult(ok=True, result={})
+        mock_fix_nested_services.upload_file.return_value = UploadResult(ok=True, result={})
         proc = self._proc_after_verify(path=str(tmp_path / "x.svg"))
 
         proc.file_path = tmp_path / "x.svg"
@@ -493,7 +495,7 @@ class TestUploadStep(TestSetup):
         assert proc.result.stages.upload.status == "success"
 
     def test_returns_false_on_failure(self, mock_fix_nested_services: MockFixNestedServices, tmp_path):
-        mock_fix_nested_services.upload_svg.return_value = UploadResult(ok=False, error="permission_denied")
+        mock_fix_nested_services.upload_file.return_value = UploadResult(ok=False, error="permission_denied")
         proc = self._proc_after_verify(path=str(tmp_path / "x.svg"))
         proc.file_path = tmp_path / "x.svg"
 

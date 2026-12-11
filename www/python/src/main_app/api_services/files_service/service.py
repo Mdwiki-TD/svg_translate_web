@@ -1,10 +1,11 @@
 import logging
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 import requests
 
-from ..clients import CommonsSession, HttpClient
+from ..clients import HttpClient
 from .objects import (
     DownloadAndSaveData,
     FileInfo,
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 BASE_COMMONS_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/"
 
+COMMONS_API_ENDPOINT = "https://commons.wikimedia.org/w/api.php"
 
 ALL_II_PROPS = [
     "timestamp",
@@ -46,12 +48,10 @@ class FilesService:
     def __init__(
         self,
         http_client: HttpClient | None = None,
+        api_endpoint: str | None = None,
     ) -> None:
         self.http_client = http_client or HttpClient(use_session=True)
-        self.downloader = CommonsSession(
-            http_client=self.http_client,
-            timeout=30,
-        )
+        self.api_endpoint = api_endpoint or COMMONS_API_ENDPOINT
 
     def get_file_info(
         self,
@@ -65,13 +65,10 @@ class FilesService:
         if iiprops:
             iiprops = [p for p in iiprops if p in ALL_II_PROPS]
         else:
-            iiprops = ["metadata"]
+            iiprops = ["metadata", "url"]
 
         if not prefixed_file_name:
             return FileInfo(error="No file name provided")
-
-        # Define API endpoint and parameters
-        url = "https://commons.wikimedia.org/w/api.php"
 
         params = {
             "action": "query",
@@ -83,7 +80,11 @@ class FilesService:
         }
 
         try:
-            response = self.http_client.get(url, params=params, timeout=10)
+            response = self.http_client.get(
+                self.api_endpoint,
+                params=params,
+                timeout=10,
+            )
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as err:
@@ -146,7 +147,7 @@ class FilesService:
         if not metadata:
             return FileLanguagesMap(error=f"Metadata array empty for {prefixed_file_name}")
 
-        translations: list[object] = []
+        translations: list[Any] = []
         for entry in metadata:
             if isinstance(entry, dict) and entry.get("name") == "translations":
                 value = entry.get("value")
@@ -173,6 +174,7 @@ class FilesService:
         *,
         title: str,
         out_dir: Path,
+        file_url: str,
         overwrite_download: bool = True,
     ) -> DownloadAndSaveData:
         """
@@ -200,10 +202,10 @@ class FilesService:
 
         # Use the core download function with shorter timeout
         try:
-            normalized_name = title.replace(" ", "_")
-            url = f"{BASE_COMMONS_URL}{quote(normalized_name)}"
-
-            download_result = self.downloader.get_with_retry_obj(url=url, max_attempts=5)
+            download_result = self.http_client.get_with_retry_obj(
+                url=file_url,
+                max_attempts=5,
+            )
 
         except Exception as e:
             logger.error(f"Failed: {title} -> {e}")
@@ -223,10 +225,39 @@ class FilesService:
         # save part
         saved = write_bytes_to_file(content=content, filename=title, output_dir=out_dir)
         if saved.success:
-            return DownloadAndSaveData(result="success", path=str(saved.path), size_bytes=size_bytes)
+            return DownloadAndSaveData(
+                result="success",
+                path=str(saved.path),
+                size_bytes=size_bytes,
+            )
         else:
             msg = f"Failed to save file: {saved.error}"
             return DownloadAndSaveData(result="failed", error=msg, size_bytes=size_bytes)
+
+    def commons_download_and_save(
+        self,
+        *,
+        title: str,
+        out_dir: Path,
+        overwrite_download: bool = True,
+    ) -> DownloadAndSaveData:
+        """
+        Download a single Commons file, skipping already-downloaded copies.
+
+        Parameters:
+            title (str): Title of the file page on Wikimedia Commons.
+            out_dir (Path): Directory where the file should be stored.
+            overwrite_download (bool): Whether to overwrite existing files.
+        """
+        normalized_name = title.replace(" ", "_")
+        url = f"{BASE_COMMONS_URL}{quote(normalized_name)}"
+
+        return self.download_and_save(
+            title=title,
+            out_dir=out_dir,
+            file_url=url,
+            overwrite_download=overwrite_download,
+        )
 
 
 __all__ = [

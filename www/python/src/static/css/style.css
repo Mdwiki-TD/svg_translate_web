@@ -103,3 +103,18 @@ json-data {
     max-height: 300px;
     overflow: auto;
 }
+
+.alignleft {
+    text-align: left;
+    vertical-align: middle;
+}
+
+.alignright {
+    text-align: right;
+    vertical-align: middle;
+}
+
+.aligncenter {
+    text-align: center;
+    vertical-align: middle;
+}

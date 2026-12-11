@@ -70,12 +70,12 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
 
         temp_dir = Path(tempfile.gettempdir())
 
-        download_result = self.files_service.download_and_save(
+        download_result = self.files_service.commons_download_and_save(
             title=self.filename,
             out_dir=temp_dir,
         )
 
-        if download_result.result == "success":
+        if download_result.success:
             download_path = str(download_result.path)
             download_stage._update(status="success", message="Downloaded success")
             self.result.file_result = FileResult(
@@ -224,7 +224,7 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
             upload_stage.failed("File not found")
             return False
 
-        upload_result = self.upload_service.upload_svg(
+        upload_result = self.upload_service.upload_file(
             self.filename,
             self.file_path,
             summary,

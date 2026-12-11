@@ -221,7 +221,7 @@ class OwidCharts:
         """Remove a chart entirely."""
 
         try:
-            if self.owid_charts_service.delete(chart_id):
+            if self.owid_charts_service.delete_by_id(chart_id):
                 flash(f"Chart '{chart_id}' removed.", "success")
             else:
                 flash(f"Chart '{chart_id}' not found.", "warning")

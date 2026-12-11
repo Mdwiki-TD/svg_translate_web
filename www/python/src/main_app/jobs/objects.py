@@ -41,6 +41,7 @@ class JobData:
     image: str | None = None
     memory: str | None = None
     cpu: str | None = None
+    request_form_handler: Callable | None = None
 
 
 __all__ = [

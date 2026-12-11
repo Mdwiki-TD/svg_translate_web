@@ -43,7 +43,7 @@ class TestUsersService(TestSetup):
         assert self.service.get_user_by_username("Wiki_User") is not None
 
         # Delete the user and verify removal.
-        deleted = self.service.delete(user.user_id)
+        deleted = self.service.delete_by_id(user.user_id)
         assert deleted is True
         assert self.service.get_user(user.user_id) is None
 
@@ -136,12 +136,12 @@ class TestDeleteUser(TestSetup):
 
     def test_deletes_existing_user(self) -> None:
         user = self.service.create_user("Temporary_Account")
-        deleted = self.service.delete(user.user_id)
+        deleted = self.service.delete_by_id(user.user_id)
         assert deleted is True
         assert self.service.get_user(user.user_id) is None
 
     def test_returns_false_when_not_found(self) -> None:
-        assert self.service.delete(9999) is False
+        assert self.service.delete_by_id(9999) is False
 
 
 class TestToggleCanRunJobs(TestSetup):

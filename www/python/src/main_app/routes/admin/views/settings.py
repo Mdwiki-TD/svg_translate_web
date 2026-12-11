@@ -90,6 +90,8 @@ class SettingsDashboardView(SettingsFuncs, MethodView):
     """View rendering the settings dashboard."""
 
     decorators = [admin_required]
+    VIEW_NAME = "dashboard"
+    VIEW_PATH = "/"
 
     def get(self) -> str:
         """List every stored setting as a raw table."""
@@ -110,6 +112,8 @@ class SettingsCreateView(SettingsFuncs, MethodView):
     """View creating a single new setting from the submitted form."""
 
     decorators = [admin_required]
+    VIEW_NAME = "create"
+    VIEW_PATH = "/create"
 
     def post(self) -> ResponseReturnValue:
         """Validate the key and store the setting, then redirect to the dashboard."""
@@ -140,6 +144,8 @@ class SettingsUpdateView(SettingsFuncs, MethodView):
     """View applying the bulk settings update form."""
 
     decorators = [admin_required]
+    VIEW_NAME = "update"
+    VIEW_PATH = "/update"
 
     def post(self) -> ResponseReturnValue:
         """Apply every changed setting, then redirect to the dashboard."""
@@ -158,24 +164,19 @@ class SettingsUpdateView(SettingsFuncs, MethodView):
 class SettingsRoutes:
     """Settings routes registrar using class-based views."""
 
+    NAME = "settings"
+    URL_PREFIX = "/settings"
+
     @classmethod
     def register(cls, bp: Blueprint) -> None:
         """Register the dashboard, create and update endpoints."""
-        bp.add_url_rule(
-            "/",
-            view_func=SettingsDashboardView.as_view("dashboard"),
-            methods=["GET"],
-        )
-        bp.add_url_rule(
-            "/create",
-            view_func=SettingsCreateView.as_view("create"),
-            methods=["POST"],
-        )
-        bp.add_url_rule(
-            "/update",
-            view_func=SettingsUpdateView.as_view("update"),
-            methods=["POST"],
-        )
+        view_funcs = [
+            SettingsDashboardView,
+            SettingsCreateView,
+            SettingsUpdateView,
+        ]
+        for x in view_funcs:
+            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
 
 
 __all__ = [

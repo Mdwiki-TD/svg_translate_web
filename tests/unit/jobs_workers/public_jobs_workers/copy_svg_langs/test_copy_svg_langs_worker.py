@@ -30,10 +30,10 @@ class MockSteps:
 class MockServices:
     check_cancel_db_periodic: MagicMock
     is_cancelled: MagicMock
-    download_and_save: MagicMock
+    commons_download_and_save: MagicMock
     detect: MagicMock
     inject: MagicMock
-    upload_svg: MagicMock
+    upload_file: MagicMock
     get_file_languages: MagicMock
     mw_page: MagicMock
 
@@ -83,7 +83,7 @@ def mock_copylangs_services(monkeypatch: pytest.MonkeyPatch) -> MockServices:
 
     mock_download = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.FilesService.download_and_save",
+        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.worker.FilesService.commons_download_and_save",
         mock_download,
     )
 
@@ -95,7 +95,7 @@ def mock_copylangs_services(monkeypatch: pytest.MonkeyPatch) -> MockServices:
     )
     mock_upload = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.files_worker.UploadService.upload_svg",
+        "src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs.files_worker.UploadService.upload_file",
         mock_upload,
     )
 
@@ -122,10 +122,10 @@ def mock_copylangs_services(monkeypatch: pytest.MonkeyPatch) -> MockServices:
     return MockServices(
         check_cancel_db_periodic=mock_check_cancel_db_periodic,
         is_cancelled=mock_is_cancelled,
-        download_and_save=mock_download,
+        commons_download_and_save=mock_download,
         detect=mock_detect,
         inject=mock_inject,
-        upload_svg=mock_upload,
+        upload_file=mock_upload,
         get_file_languages=mock_get_langs,
         mw_page=mw_page,
     )
@@ -286,12 +286,14 @@ class TestCopySvgLangsWorkerProcess:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
         mock_copylangs_services.inject.return_value = InjectResult(
             result=True, msg="ok", new_languages_count=1, updated_translations=0
         )
-        mock_copylangs_services.upload_svg.return_value = UploadResult(ok=True, error="", msg="uploaded")
+        mock_copylangs_services.upload_file.return_value = UploadResult(ok=True, error="", msg="uploaded")
 
         mock_copylangs_services.is_cancelled.return_value = False
 
@@ -487,7 +489,7 @@ class TestCopySvgLangsWorkerUploadStep:
         mock_worker.files_processor.upload_done = 0
         mock_worker.site = MagicMock()
 
-        mock_copylangs_services.upload_svg.return_value = UploadResult(ok=True, error="", msg="uploaded")
+        mock_copylangs_services.upload_file.return_value = UploadResult(ok=True, error="", msg="uploaded")
         title_info = FilesProcessedItem(title="File:Test.svg")
 
         result = mock_worker.files_processor._step_upload(title_info, "Adding translations", Path("test.svg"))
@@ -508,7 +510,7 @@ class TestCopySvgLangsWorkerUploadStep:
 
         mock_worker.site = MagicMock()
 
-        mock_copylangs_services.upload_svg.return_value = UploadResult(
+        mock_copylangs_services.upload_file.return_value = UploadResult(
             ok=None, error="skipped", msg="File exists", error_details=""
         )
         title_info = FilesProcessedItem(title="File:Test.svg")
@@ -529,7 +531,7 @@ class TestCopySvgLangsWorkerUploadStep:
 
         mock_worker.site = MagicMock()
 
-        mock_copylangs_services.upload_svg.return_value = UploadResult(
+        mock_copylangs_services.upload_file.return_value = UploadResult(
             ok=False, error="Upload failed", msg="error", error_details="details"
         )
         title_info = FilesProcessedItem(title="File:Test.svg")
@@ -608,7 +610,7 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.titles.return_value = ExtractTitles.load(
             {"success": True, "main_title": "Main.svg", "titles": ["File1.svg"]}
         )
-        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
             result="success", path=str(tmp_path / "test.svg")
         )
         mock_steps.translations.return_value = ExtractResult.from_any(
@@ -645,7 +647,7 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
             result="success", path=str(tmp_path / "test.svg")
         )
 
@@ -678,7 +680,9 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
 
         mock_copylangs_services.is_cancelled.return_value = False
@@ -687,7 +691,7 @@ class TestCopySvgLangsWorkerProcessAdvanced:
             result=True, msg="ok", new_languages_count=0, updated_translations=0
         )
         mock_copylangs_services.check_cancel_db_periodic.return_value = True
-        mock_copylangs_services.upload_svg.return_value = UploadResult(ok=True, error="", msg="uploaded")
+        mock_copylangs_services.upload_file.return_value = UploadResult(ok=True, error="", msg="uploaded")
 
         result = mock_worker.process()
 
@@ -718,7 +722,9 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
         mock_copylangs_services.is_cancelled.return_value = False
         mock_copylangs_services.inject.return_value = InjectResult(result=None, msg="No changes")
@@ -746,7 +752,9 @@ class TestCopySvgLangsWorkerProcessAdvanced:
         mock_steps.translations.return_value = ExtractResult.from_any(
             {"success": True, "translations": {"new": {"key": {"en": "Text"}}}}
         )
-        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(result="success", path="path.svg")
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
+            result="success", path="path.svg"
+        )
         mock_copylangs_services.detect.return_value = []
         mock_copylangs_services.is_cancelled.return_value = False
         mock_copylangs_services.inject.return_value = InjectResult(result=None, msg="No changes")
@@ -768,7 +776,7 @@ class TestCopySvgLangsWorkerMainTitle:
     ):
         mock_worker.main_title = "Main.svg"
         mock_worker.config.output_dir_files = tmp_path
-        mock_copylangs_services.download_and_save.return_value = DownloadAndSaveData(
+        mock_copylangs_services.commons_download_and_save.return_value = DownloadAndSaveData(
             result="success",
             path=str(tmp_path / "Main.svg"),
         )
@@ -788,7 +796,7 @@ class TestCopySvgLangsWorkerMainTitle:
         mock_worker.files_processor._step_update_langs.assert_called_once_with(info)
         mock_copylangs_services.detect.assert_not_called()
         mock_copylangs_services.inject.assert_not_called()
-        mock_copylangs_services.upload_svg.assert_not_called()
+        mock_copylangs_services.upload_file.assert_not_called()
 
         assert mock_worker.result.summary.processed == 1
         assert len(mock_worker.result.files_processed) == 1

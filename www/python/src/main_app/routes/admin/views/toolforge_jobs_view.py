@@ -66,6 +66,9 @@ class JobFormView(BaseJobsView):
 class EditJobView(JobFormView):
     """Form to edit an existing one (``/<job_id>/edit``)."""
 
+    VIEW_NAME = "job_edit"
+    VIEW_PATH = "/job/<job_id>/edit"
+
     def get(self, job_id: str) -> str | Response:
         return self._respond(
             self.service.build_form_page(job_id),
@@ -83,6 +86,9 @@ class EditJobView(JobFormView):
 class CreateJobView(JobFormView):
     """Form to create a job (``/new``)."""
 
+    VIEW_NAME = "job_create"
+    VIEW_PATH = "/new"
+
     def get(self) -> str | Response:
         return self._respond(self.service.build_create_job_page(), save=None)
 
@@ -97,6 +103,9 @@ class CreateJobView(JobFormView):
 class JobsView(BaseJobsView):
     """View to list the Toolforge jobs and their current status."""
 
+    VIEW_NAME = "jobs"
+    VIEW_PATH = "/"
+
     def get(self) -> str:
         """Render the jobs table with a status summary."""
         page: JobsPage = self.service.build_jobs_page()
@@ -109,6 +118,9 @@ class JobsView(BaseJobsView):
 
 class JobDetailView(BaseJobsView):
     """View to show a single job."""
+
+    VIEW_NAME = "job_detail"
+    VIEW_PATH = "/job/<job_id>"
 
     def get(self, job_id: str) -> str:
         """Render the details of one job."""
@@ -124,6 +136,9 @@ class JobDetailView(BaseJobsView):
 class JobLogsView(BaseJobsView):
     """View to show the logs of a single job."""
 
+    VIEW_NAME = "job_logs"
+    VIEW_PATH = "/job/<job_id>/logs"
+
     def get(self, job_id: str) -> str:
         """Render the last lines of the job logs."""
         lines = request.args.get("lines", DEFAULT_LOG_LINES, type=int)
@@ -136,7 +151,15 @@ class JobLogsView(BaseJobsView):
 
 
 class JobLogsFileView(BaseJobsView):
-    """View to show the logs of a single job."""
+    """
+    View to show the logs of a single job.
+    # Endpoint to read error/log files like:
+    #   - /data/project/mdwiki/backup.out (filelog_stdout)
+    #   - /data/project/mdwiki/backup.err (filelog_stderr)
+    """
+
+    VIEW_NAME = "job_logs_file"
+    VIEW_PATH = "/job/<job_id>/logs/<any(stdout,stderr):filelog>"
 
     def get(self, job_id: str, filelog: str) -> str:
         """Render the last lines of the job logs."""
@@ -153,6 +176,9 @@ class JobLogsFileView(BaseJobsView):
 class ImagesView(BaseJobsView):
     """Show container images available to Toolforge jobs."""
 
+    VIEW_NAME = "images"
+    VIEW_PATH = "/images"
+
     def get(self) -> str:
         page = self.service.build_images_page()
         self._flash_all(page.messages)
@@ -162,6 +188,9 @@ class ImagesView(BaseJobsView):
 class QuotasView(BaseJobsView):
     """Show current Toolforge resource quotas."""
 
+    VIEW_NAME = "quotas"
+    VIEW_PATH = "/quotas"
+
     def get(self) -> str:
         page = self.service.build_quotas_page()
         self._flash_all(page.messages)
@@ -170,6 +199,9 @@ class QuotasView(BaseJobsView):
 
 class JobRestartView(BaseJobsView):
     """View to restart a job (POST only)."""
+
+    VIEW_NAME = "job_restart"
+    VIEW_PATH = "/job/<job_id>/restart"
 
     def post(self, job_id: str) -> Response:
         """Restart the job, then go back to the jobs table."""
@@ -181,6 +213,9 @@ class JobRestartView(BaseJobsView):
 class JobDeleteView(BaseJobsView):
     """View to delete a job (POST only)."""
 
+    VIEW_NAME = "job_delete"
+    VIEW_PATH = "/job/<job_id>/delete"
+
     def post(self, job_id: str) -> Response:
         """Delete the job, then go back to the jobs table."""
         result = self.service.delete_job(job_id)
@@ -191,6 +226,9 @@ class JobDeleteView(BaseJobsView):
 class ToolforgeJobsView:
     """Registrar class to bind the jobs MethodViews to a Blueprint."""
 
+    NAME = "tfj"
+    URL_PREFIX = "/tfj"
+
     @staticmethod
     def register(
         bp: Blueprint,
@@ -199,26 +237,20 @@ class ToolforgeJobsView:
     ) -> None:
         """Register jobs URL rules on the provided blueprint."""
         view_args = (service, index_template)
-
-        bp.add_url_rule("/", view_func=JobsView.as_view("jobs", *view_args))
-        bp.add_url_rule("/job/<job_id>", view_func=JobDetailView.as_view("job_detail", *view_args))
-        bp.add_url_rule("/job/<job_id>/logs", view_func=JobLogsView.as_view("job_logs", *view_args))
-
-        # Endpoint to read error/log files like:
-        #   - /data/project/mdwiki/backup.out (filelog_stdout)
-        #   - /data/project/mdwiki/backup.err (filelog_stderr)
-        bp.add_url_rule(
-            "/job/<job_id>/logs/<any(stdout,stderr):filelog>",
-            view_func=JobLogsFileView.as_view("job_logs_file", *view_args),
-        )
-        bp.add_url_rule("/job/<job_id>/edit", view_func=EditJobView.as_view("job_edit", *view_args))
-        bp.add_url_rule("/job/<job_id>/restart", view_func=JobRestartView.as_view("job_restart", *view_args))
-        bp.add_url_rule("/job/<job_id>/delete", view_func=JobDeleteView.as_view("job_delete", *view_args))
-
-        bp.add_url_rule("/new", view_func=CreateJobView.as_view("job_create", *view_args))
-
-        bp.add_url_rule("/images", view_func=ImagesView.as_view("images", *view_args))
-        bp.add_url_rule("/quotas", view_func=QuotasView.as_view("quotas", *view_args))
+        view_funcs = [
+            JobsView,
+            JobDetailView,
+            JobLogsView,
+            JobLogsFileView,
+            EditJobView,
+            JobRestartView,
+            JobDeleteView,
+            CreateJobView,
+            ImagesView,
+            QuotasView,
+        ]
+        for x in view_funcs:
+            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME, *view_args))
 
 
 __all__ = [

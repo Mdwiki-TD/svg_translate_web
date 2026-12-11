@@ -45,13 +45,13 @@ def download_file_for_cropping(
     clean_filename = filename.removeprefix("File:")
 
     try:
-        d_result = files_service.download_and_save(
+        d_result = files_service.commons_download_and_save(
             title=clean_filename,
             out_dir=output_dir,
             overwrite_download=True,
         )
 
-        if d_result.result == "success" and d_result.path:
+        if d_result.success and d_result.path:
             result["success"] = True
             result["path"] = Path(d_result.path)
             logger.info("Downloaded for cropping: %s", clean_filename)

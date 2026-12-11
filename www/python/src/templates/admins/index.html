@@ -1,5 +1,5 @@
 {% extends "admins/base1.html" %}
-{% from "_macros.html" import status_icon %}
+{% from "_macros/temp.html" import status_icon %}
 
 {% block title %}Recent Jobs · {{ tool_title }}{% endblock %}
 
@@ -27,7 +27,7 @@
                 <tbody>
                     {% for job in jobs %}
                     <tr>
-                        <td> {{ loop.index }} </td>
+                        <th> {{ loop.index }} </th>
                         <td>{{ job.id }}</td>
                         <td>
                             {{ status_icon(job.status) }}

@@ -74,7 +74,7 @@ class TranslateDashboardView(MethodView):
         session_id = secrets.token_hex(16)
         session_dir = get_session_dir(session_id)
 
-        download_result = self.files_service.download_and_save(
+        download_result = self.files_service.commons_download_and_save(
             title=processed_filename,
             out_dir=session_dir,
             overwrite_download=True,
@@ -267,7 +267,7 @@ class TranslateSaveView(MethodView):
 
         upload_service = UploadService(site)
         summary = f"Added/Updated '{lang}' translations"
-        upload_res = upload_service.upload_svg(
+        upload_res = upload_service.upload_file(
             filename=filename,
             file_path=output_file,
             summary=summary,

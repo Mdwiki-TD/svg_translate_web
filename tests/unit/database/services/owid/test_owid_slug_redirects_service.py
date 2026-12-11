@@ -62,7 +62,7 @@ class TestOwidSlugRedirectsService:
         assert self.service.update_slug_redirect(999, {"should_be_replaced": True}) is None
 
     def test_delete_slug_redirect(self) -> None:
-        result = self.service.delete(self.slug_redirect_record.id)
+        result = self.service.delete_by_id(self.slug_redirect_record.id)
 
         assert result is True
         assert self.service.get_record_by_id(self.slug_redirect_record.id) is None

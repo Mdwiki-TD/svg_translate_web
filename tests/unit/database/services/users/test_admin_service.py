@@ -118,11 +118,11 @@ class TestSetAdminActive(TestSetup):
 
 class TestDeleteAdmin(TestSetup):
     def test_delete_existing_admin(self) -> None:
-        result = self.service.delete(self.admin_record.id)
+        result = self.service.delete_by_id(self.admin_record.id)
         assert result is True
         self.service.expire_all()
         assert self.service.get_record_by_id(self.admin_record.id) is None
 
     def test_delete_non_existent_admin(self) -> None:
-        result = self.service.delete(99999)
+        result = self.service.delete_by_id(99999)
         assert result is False

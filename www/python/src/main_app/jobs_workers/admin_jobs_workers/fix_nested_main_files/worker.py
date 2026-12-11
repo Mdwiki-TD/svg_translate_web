@@ -150,7 +150,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
         """
         # Use temp directory for processing
         try:
-            download = self.files_service.download_and_save(title=filename, out_dir=temp_dir)
+            download = self.files_service.commons_download_and_save(title=filename, out_dir=temp_dir)
         except Exception as e:
             logger.exception("Error downloading SVG file")
             return {
@@ -207,7 +207,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
 
         summary = f"Fixed {fixed.len_tags_fixed} nested tag(s)"
 
-        upload = self.upload_service.upload_svg(
+        upload = self.upload_service.upload_file(
             filename,
             Path(file_path),
             summary,

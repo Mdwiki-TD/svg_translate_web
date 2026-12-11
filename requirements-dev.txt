@@ -4,3 +4,4 @@ pytest-cov
 pytest-mock
 pytest-xdist
 pydantic
+responses>=0.25

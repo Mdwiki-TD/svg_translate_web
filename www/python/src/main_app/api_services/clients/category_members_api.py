@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import requests
@@ -38,6 +38,23 @@ class CategoryMember:
     title: str
     ns: int | None = None
     revid: int | None = None
+    data: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_page(cls, page: dict[str, Any]) -> CategoryMember:
+        """Create a ``CategoryMember`` from a ``mwclient.Page`` object."""
+        return cls(
+            title=page.get("title", ""),
+            # `ns` is 0 for the main namespace, so it must be tested
+            # against None - a truthiness check would drop it.
+            ns=int(page["ns"]) if page.get("ns") is not None else None,
+            revid=int(page["lastrevid"]) if page.get("lastrevid") else None,
+            data=page,
+        )
+
+    def has_lang(self, lang_code: str) -> bool:
+        langlinks = self.data.get("langlinks", [])
+        return any(ll.get("lang") == lang_code for ll in langlinks)
 
 
 class CategoryMembersService:
@@ -103,6 +120,7 @@ class CategoryMembersService:
         ns: int | None = None,
         *,
         raise_on_error: bool = False,
+        lllang: str | None = None,
     ) -> list[CategoryMember]:
         """Return the members of *cat* together with their current revid.
 
@@ -133,9 +151,15 @@ class CategoryMembersService:
             "prop": "info",
             "formatversion": 2,
         }
+
         if ns is not None:
             # Filter on the server to avoid fetching members we would discard.
             params["gcmnamespace"] = ns
+
+        if lllang is not None:
+            params["lllang"] = lllang
+            params["lllimit"] = "max"
+            params["prop"] = "langlinks|info"
 
         members: dict[str, CategoryMember] = {}  # keyed by title: ordered and de-duplicated
 
@@ -149,13 +173,7 @@ class CategoryMembersService:
                 if not title or title in members:
                     continue
 
-                item = CategoryMember(
-                    title=title,
-                    # `ns` is 0 for the main namespace, so it must be tested
-                    # against None - a truthiness check would drop it.
-                    ns=int(page["ns"]) if page.get("ns") is not None else None,
-                    revid=int(page["lastrevid"]) if page.get("lastrevid") else None,
-                )
+                item = CategoryMember.from_page(page)
 
                 # Kept as a safeguard in addition to the server-side filter.
                 if ns is None or item.ns == ns:

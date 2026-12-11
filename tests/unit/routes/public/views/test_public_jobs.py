@@ -390,7 +390,9 @@ class TestJobsPublicRoutesRoutes(TestSetup):
             "src.main_app.routes.public.shared_jobs_routes.JobsService.delete_job_by_id_and_type",
             mock_deps.delete_job_by_id_and_type,
         )
-        monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.JobsService.delete", mock_deps.delete_job)
+        monkeypatch.setattr(
+            "src.main_app.routes.public.shared_jobs_routes.JobsService.delete_by_id", mock_deps.delete_job
+        )
         monkeypatch.setattr(
             "src.main_app.routes.public.shared_jobs_routes.SettingsService.get_all_settings_ready",
             mock_deps.get_all_settings_ready,

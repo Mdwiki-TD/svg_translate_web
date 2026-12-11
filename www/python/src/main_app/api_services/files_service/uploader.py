@@ -65,7 +65,7 @@ class FileUploader:
             with open(file_data.file_path, "rb") as f:
                 response = self.site.upload(
                     file=f,
-                    description=str(file_data.description),
+                    description=str(file_data.description or ""),
                     filename=file_data.file_name,
                     comment=file_data.summary or "",
                     ignore=True,  # skip warnings like "file exists"
@@ -287,7 +287,7 @@ class UploadService:
     #  upload methods
     # ----------------------
 
-    def upload_svg(
+    def upload_file(
         self,
         filename: str,
         file_path: Path,

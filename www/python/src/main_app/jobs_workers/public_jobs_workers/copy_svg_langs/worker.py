@@ -332,21 +332,7 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
         super().after_run()
 
     def update_status(self, info: FilesProcessedItem) -> None:
-        self.result.summary.processed += 1
-
-        if info.status in ["pending", "running"]:
-            info.status = "completed"
-
-        if info.status == "success":
-            self.result.files_success.append(info)
-
-        elif info.status == "skipped":
-            self.result.files_skipped.append(info)
-
-        elif info.status == "failed":
-            self.result.files_failed.append(info)
-        else:
-            self.result.files_processed.append(info)
+        self.result.update_status(info)
 
 
 __all__ = [

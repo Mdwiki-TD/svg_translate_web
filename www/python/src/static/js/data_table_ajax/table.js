@@ -6,6 +6,7 @@
 function initServerTable(
     tableId,
     columns,
+    pageLength = 10,
 ) {
     // @ts-ignore
     const $table = $(`#${tableId}`);
@@ -21,6 +22,8 @@ function initServerTable(
         responsive: true,
         serverSide: true,
         processing: true,
+        pageLength: pageLength,
+        lengthMenu: [[10, 30, 100, -1], [10, 30, 100, "All"]],
         columnDefs: [
             { targets: '_all', className: 'align-middle' }
         ],

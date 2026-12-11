@@ -102,7 +102,7 @@ class TestExtractPost:
             return DownloadAndSaveData(result="failed", path="")
 
         monkeypatch.setattr(
-            "src.main_app.routes.public.views.extract_routes.FilesService.download_and_save", mock_download
+            "src.main_app.routes.public.views.extract_routes.FilesService.commons_download_and_save", mock_download
         )
 
         response = test_client.post(
@@ -127,7 +127,9 @@ class TestExtractRender:
     ) -> None:
         """Test that 'File:' prefix is stripped from filename."""
 
-        mock_download = mocker.patch("src.main_app.routes.public.views.extract_routes.FilesService.download_and_save")
+        mock_download = mocker.patch(
+            "src.main_app.routes.public.views.extract_routes.FilesService.commons_download_and_save"
+        )
         mock_download.return_value = DownloadAndSaveData(result="success", path=str(tmp_path / "test_dir/test.svg"))
 
         mock_extract = mocker.patch(
@@ -159,7 +161,7 @@ class TestExtractRender:
             return DownloadAndSaveData(result="success", path=str(tmp_path / "test.svg"))
 
         monkeypatch.setattr(
-            "src.main_app.routes.public.views.extract_routes.FilesService.download_and_save", mock_download
+            "src.main_app.routes.public.views.extract_routes.FilesService.commons_download_and_save", mock_download
         )
         response = test_client.post(
             "/extract/",
@@ -192,7 +194,7 @@ class TestExtractRender:
             return TranslationMapping.from_any(sample_translations)
 
         monkeypatch.setattr(
-            "src.main_app.routes.public.views.extract_routes.FilesService.download_and_save", mock_download
+            "src.main_app.routes.public.views.extract_routes.FilesService.commons_download_and_save", mock_download
         )
         monkeypatch.setattr(
             "src.main_app.app_services.copysvg_wrapper.extract_translations.SvgTranslationExtractor._extract_file_translations",
