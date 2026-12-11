@@ -325,6 +325,9 @@ class BaseJobView(MethodView):
 class JobsListView(BaseJobView):
     """View to list background jobs for a given type."""
 
+    VIEW_NAME = "jobs_list"
+    VIEW_PATH = "/<string:job_type>"
+
     def get(self, job_type: str) -> str:
         template_data: JobData | None = self.jobs_data_infos.get(job_type)
         if not template_data:
@@ -336,6 +339,9 @@ class JobsListView(BaseJobView):
 
 class JobDetailView(BaseJobView):
     """View to show details of a specific job."""
+
+    VIEW_NAME = "job_detail"
+    VIEW_PATH = "/<string:job_type>/<int:job_id>"
 
     def get(self, job_type: str, job_id: int) -> Response | str:
         # Load template data
@@ -351,6 +357,8 @@ class StartJobView(BaseJobView):
     """View to trigger and start a new job."""
 
     decorators = [oauth_required]
+    VIEW_NAME = "start_job"
+    VIEW_PATH = "/<string:job_type>/start"
 
     def post(self, job_type: str) -> ResponseReturnValue:
         template_data: JobData | None = self.jobs_data_infos.get(job_type)
@@ -388,6 +396,8 @@ class CancelJobView(BaseJobView):
     """View to cancel a running job."""
 
     decorators = [oauth_required]
+    VIEW_NAME = "cancel_job"
+    VIEW_PATH = "/<string:job_type>/<int:job_id>/cancel"
 
     def post(self, job_type: str, job_id: int) -> Response:
         if job_type not in self.jobs_data_infos:
@@ -406,6 +416,8 @@ class DeleteJobView(BaseJobView):
     """View to delete a job."""
 
     decorators = [admin_required]
+    VIEW_NAME = "delete_job"
+    VIEW_PATH = "/<string:job_type>/<int:job_id>/delete"
 
     def post(self, job_type: str, job_id: int) -> Response:
         if job_type not in self.jobs_data_infos:
@@ -423,6 +435,8 @@ class MarkJobCompletedView(BaseJobView):
     """View to mark a job as completed."""
 
     decorators = [admin_required]
+    VIEW_NAME = "mark_as_completed"
+    VIEW_PATH = "/<string:job_type>/<int:job_id>/mark_as_completed"
 
     def post(self, job_type: str, job_id: int) -> Response:
         if job_type not in self.jobs_data_infos:
@@ -437,6 +451,8 @@ class ReadJobResultFileView(BaseJobView):
     """View to retrieve raw job result JSON data."""
 
     decorators = [oauth_required]
+    VIEW_NAME = "read_job_result_file"
+    VIEW_PATH = "/job-file/<string:result_file>/<string:job_type>"
 
     def get(self, result_file: str, job_type: str) -> ResponseReturnValue:
         if job_type not in self.jobs_data_infos:
@@ -450,10 +466,10 @@ class ReadJobResultFileView(BaseJobView):
 
 
 class DrawResultFileView(BaseJobView):
-    """
-    View to fetch paginated/filtered result entries for DataTables.
-    ?draw=4&start=0&length=10&search[value]=Q1615537&search[regex]=false
-    """
+    """View to fetch paginated/filtered result entries for DataTables."""
+
+    VIEW_NAME = "draw_result_file"
+    VIEW_PATH = "/<string:job_type>/file/<int:file_number>/<string:list_name>"
 
     def get(
         self,
@@ -538,6 +554,11 @@ class DrawResultFileView(BaseJobView):
 
 
 class AllJobsListView(BaseJobView):
+    """List all jobs across every job type."""
+
+    VIEW_NAME = "all_jobs_list"
+    VIEW_PATH = "/list"
+
     def get(self) -> str:
         try:
             jobs = self.shared_service.job_service.list_jobs(limit=100)

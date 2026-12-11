@@ -127,7 +127,7 @@
                 orderable: false,
                 // @ts-ignore
                 render: function (row) {
-                    return `<code>${row.msg || ''}</code>`;
+                    return `<code>${row.msg || row.message || ''}</code>`;
                 },
                 visible: show_message,
             },

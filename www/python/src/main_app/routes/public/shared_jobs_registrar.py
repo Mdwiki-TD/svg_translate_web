@@ -31,50 +31,22 @@ class SharedJobRoutesRegistrar:
         """Register job rules on the provided blueprint."""
         view_args = (jobs_data_infos, bp_name)
 
-        bp.add_url_rule(
-            "/<string:job_type>",
-            view_func=JobsListView.as_view("jobs_list", *view_args),
-        )
+        view_funcs = [
+            JobsListView,
+            JobDetailView,
+            ReadJobResultFileView,
+            CancelJobView,
+            StartJobView,
+            DeleteJobView,
+            MarkJobCompletedView,
+            DrawResultFileView,
+        ]
 
-        bp.add_url_rule(
-            "/<string:job_type>/<int:job_id>",
-            view_func=JobDetailView.as_view("job_detail", *view_args),
-        )
-
-        bp.add_url_rule(
-            "/job-file/<string:result_file>/<string:job_type>",
-            view_func=ReadJobResultFileView.as_view("read_job_result_file", *view_args),
-        )
-
-        bp.add_url_rule(
-            "/<string:job_type>/<int:job_id>/cancel",
-            view_func=CancelJobView.as_view("cancel_job", *view_args),
-        )
-
-        bp.add_url_rule(
-            "/<string:job_type>/start",
-            view_func=StartJobView.as_view("start_job", *view_args),
-        )
-
-        bp.add_url_rule(
-            "/<string:job_type>/<int:job_id>/delete",
-            view_func=DeleteJobView.as_view("delete_job", *view_args),
-        )
-
-        bp.add_url_rule(
-            "/<string:job_type>/<int:job_id>/mark_as_completed",
-            view_func=MarkJobCompletedView.as_view("mark_as_completed", *view_args),
-        )
-
-        bp.add_url_rule(
-            "/<string:job_type>/file/<int:file_number>/<string:list_name>",
-            view_func=DrawResultFileView.as_view("draw_result_file", *view_args),
-        )
         if register_all_jobs_list:
-            bp.add_url_rule(
-                "/list",
-                view_func=AllJobsListView.as_view("all_jobs_list", *view_args),
-            )
+            view_funcs.append(AllJobsListView)
+
+        for x in view_funcs:
+            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME, *view_args))
 
 
 __all__ = [
