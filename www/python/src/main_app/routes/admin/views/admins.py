@@ -141,7 +141,7 @@ class DeleteAdminView(BaseView):
             record = self.service.get_admin_by_id(admin_id)
             if record is None:
                 raise LookupError(f"Admin with id {admin_id} not found")
-            self.service.delete(admin_id)
+            self.service.delete_by_id(admin_id)
         except LookupError:
             logger.exception("Unable to delete admin.")
             flash(f"Admin id {admin_id} was not found", "warning")

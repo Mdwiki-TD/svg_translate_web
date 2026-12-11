@@ -125,7 +125,7 @@ class TemplatesRoutesFuncs:
 
         if template:
             title = template.title
-            deleted = self.service.delete(template_id)
+            deleted = self.service.delete_by_id(template_id)
             if deleted:
                 flash(f"Template '{title}' removed.", "success")
             else:

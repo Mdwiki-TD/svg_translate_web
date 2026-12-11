@@ -216,7 +216,7 @@ class ProcessLoggingConfigurator:
         return handler
 
     @classmethod
-    def configure(
+    def _configure(
         cls,
         *,
         debug: bool = False,
@@ -245,10 +245,6 @@ class ProcessLoggingConfigurator:
         """
         if daily_rotation is None:
             daily_rotation = production
-
-        if cls._configured:
-            return
-        cls._configured = True
 
         cli = cls.is_cli_process() if cli is None else cli
         console_level = logging.DEBUG if debug else logging.INFO
@@ -303,6 +299,50 @@ class ProcessLoggingConfigurator:
                 "Falling back to console logging; could not create log directory: %s",
                 file_error,
             )
+
+    @classmethod
+    def configure(
+        cls,
+        *,
+        debug: bool = False,
+        production: bool = False,
+        cli: bool | None = None,
+        file_level: str | int = "INFO",
+        error_level: str | int = "ERROR",
+        errors_in_app_log: bool = False,
+        daily_rotation: bool | None = None,
+        set_root_level: bool = True,
+        name: str | None = None,
+    ) -> None:
+        """Attach console (and, for web processes, file) handlers to the root logger.
+
+        Args:
+            debug: console shows DEBUG instead of INFO.
+            production: no colors, one log file per day.
+            cli: force CLI/web mode (None = auto-detect with :meth:`is_cli_process`).
+            file_level: level of app.log (web only).
+            error_level: level of errors.log (web only).
+            errors_in_app_log: when False (default) app.log holds only records below
+                ``error_level`` and errors go to errors.log alone; when True app.log
+                also keeps them, so it is a complete chronological timeline.
+
+        Safe to call more than once; only the first call has an effect.
+        """
+        if cls._configured:
+            return
+        cls._configured = True
+
+        cls._configure(
+            debug=debug,
+            production=production,
+            cli=cli,
+            file_level=file_level,
+            error_level=error_level,
+            errors_in_app_log=errors_in_app_log,
+            daily_rotation=daily_rotation,
+            set_root_level=set_root_level,
+            name=name,
+        )
 
 
 __all__ = [

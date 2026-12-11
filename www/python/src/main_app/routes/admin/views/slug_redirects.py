@@ -114,7 +114,7 @@ class DeleteSlugRedirectDataView(MethodView):
 
     def post(self, redirect_id: int) -> ResponseReturnValue:
         """Delete the slug redirect with the given id."""
-        if self.service.delete(redirect_id):
+        if self.service.delete_by_id(redirect_id):
             flash("Slug redirect deleted.", "success")
         else:
             flash("Slug redirect not found.", "danger")

@@ -105,7 +105,7 @@ class AdminService(CRUDService[AdminUserRecord]):
             return None
 
     def delete_admin(self, admin_id: int) -> bool:
-        return self.delete(admin_id)
+        return self.delete_by_id(admin_id)
 
 
 __all__ = [

@@ -114,7 +114,7 @@ class TokenManager:
 
     def delete_token(self, user_id: int) -> bool:
         """Delete the user's stored token (logout / revoke)."""
-        return self.user_token_service.delete(user_id)
+        return self.user_token_service.delete_by_id(user_id)
 
     def has_token(self, user_id: int) -> bool:
         """Check whether a token exists for this user."""
