@@ -203,7 +203,7 @@ class TestDeleteChart(TestSetup):
 
     def test_returns_false_for_missing_chart(self) -> None:
         """Return False when chart ID does not exist."""
-        result = self.service.delete(999)
+        result = self.service.delete_by_id(999)
         assert result is False
 
     def test_returns_false_for_none_id(self) -> None:

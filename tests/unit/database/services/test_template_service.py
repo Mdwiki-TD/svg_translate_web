@@ -53,13 +53,13 @@ class TestDeleteTemplate(TestSetup):
         record = self.service.add_template_data(data)
         assert record is not None
 
-        result = self.service.delete(record.id)
+        result = self.service.delete_by_id(record.id)
 
         assert result is True
         assert len(self.service.all_templates()) == 0
 
     def test_delete_template_not_found_raises_lookup_error(self):
-        result = self.service.delete(999)
+        result = self.service.delete_by_id(999)
         assert result is False
 
 
