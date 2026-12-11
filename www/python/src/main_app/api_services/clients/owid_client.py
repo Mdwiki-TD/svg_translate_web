@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 from .http_client import HttpClient
-from .objects import RawGrapherMetadataResponse
+from .http_client.objects import RawGrapherMetadataResponse
 
 logger = logging.getLogger(__name__)
 
