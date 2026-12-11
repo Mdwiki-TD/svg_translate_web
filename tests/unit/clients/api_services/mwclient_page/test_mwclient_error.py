@@ -7,7 +7,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import mwclient.errors
-from src.main_app.api_services.mwclient_page.mwclient_error import handle_mwclient_error
+from src.main_app.clients.api_services.mwclient_page.mwclient_error import handle_mwclient_error
 
 # ---------------------------------------------------------------------------
 # handle_mwclient_error

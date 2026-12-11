@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 
 import mwclient.errors
 import pytest
-from src.main_app.api_services.mwclient_page.mwclient_wraper import EditPageResult, MovePageResult, MwClientPage
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import EditPageResult, MovePageResult, MwClientPage
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -22,7 +22,7 @@ from src.main_app.api_services.mwclient_page.mwclient_wraper import EditPageResu
 def mock_sleep(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.api_services.mwclient_page.mwclient_wraper.time.sleep",
+        "src.main_app.clients.api_services.mwclient_page.mwclient_wraper.time.sleep",
         _mock,
     )
     return _mock

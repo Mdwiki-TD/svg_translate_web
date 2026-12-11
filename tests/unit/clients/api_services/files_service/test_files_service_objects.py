@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from src.main_app.api_services.files_service.objects import FileData
+from src.main_app.clients.api_services.files_service.objects import FileData
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Fixtures & Helpers

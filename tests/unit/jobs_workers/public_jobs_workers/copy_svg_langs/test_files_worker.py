@@ -9,9 +9,9 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.api_services.files_service import DownloadAndSaveData, UploadResult
-from src.main_app.api_services.mwclient_page.mwclient_wraper import EditPageResult
 from src.main_app.app_services.copysvg_wrapper import InjectResult, RepairResult
+from src.main_app.clients.api_services.files_service import DownloadAndSaveData, UploadResult
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import EditPageResult
 from src.main_app.jobs_workers.public_jobs_workers.copy_svg_langs import (
     FilesProcessedItem,
     OneFileProcessor,

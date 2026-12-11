@@ -6,7 +6,7 @@ import threading
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.api_services.mwclient_page.mwclient_wraper import EditPageResult, MovePageResult
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import EditPageResult, MovePageResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.admin_jobs_workers.rename_owid_pages.objects import RenameInfo
 from src.main_app.jobs_workers.admin_jobs_workers.rename_owid_pages.worker import (

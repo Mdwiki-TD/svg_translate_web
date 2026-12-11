@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from pytest_mock import MockerFixture
-from src.main_app.api_services.files_service import DownloadAndSaveData
 from src.main_app.app_services.copysvg_wrapper.extract_translations import TranslationMapping
+from src.main_app.clients.api_services.files_service import DownloadAndSaveData
 from src.main_app.routes.public.views.extract_routes import EXTRACT_FILENAME_KEY
 
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.api_services.query_api import MediaWikiQueryService
+from src.main_app.clients.api_services.query_api import MediaWikiQueryService
 
 
 class TestGetPageAssessments:

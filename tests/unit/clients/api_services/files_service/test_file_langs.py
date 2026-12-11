@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import requests
-from src.main_app.api_services.files_service import FilesService
+from src.main_app.clients.api_services.files_service import FilesService
 from src.main_app.clients.http_client import HttpClient
 
 

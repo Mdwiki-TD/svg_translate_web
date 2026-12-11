@@ -9,15 +9,15 @@ from unittest.mock import MagicMock, call
 
 import mwclient.errors
 import pytest
-from src.main_app.api_services.mwclient_page import MwClientPage
-from src.main_app.api_services.mwclient_page.mwclient_wraper import _RETRY_DELAYS, EditPageResult
+from src.main_app.clients.api_services.mwclient_page import MwClientPage
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import _RETRY_DELAYS, EditPageResult
 
 
 @pytest.fixture(autouse=True)
 def mock_sleep(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.api_services.mwclient_page.mwclient_wraper.time.sleep",
+        "src.main_app.clients.api_services.mwclient_page.mwclient_wraper.time.sleep",
         _mock,
     )
     return _mock

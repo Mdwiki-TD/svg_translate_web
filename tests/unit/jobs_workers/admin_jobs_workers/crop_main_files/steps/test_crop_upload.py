@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from src.main_app.api_services.files_service.objects import FileData, UploadResult
+from src.main_app.clients.api_services.files_service.objects import FileData, UploadResult
 from src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.steps import upload
 
 
@@ -14,7 +14,7 @@ def mock_upload_class(monkeypatch):
     """Mock the FileUploader class so constructor args are captured."""
     _mock = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.api_services.files_service.uploader.FileUploader",
+        "src.main_app.clients.api_services.files_service.uploader.FileUploader",
         _mock,
     )
     return _mock

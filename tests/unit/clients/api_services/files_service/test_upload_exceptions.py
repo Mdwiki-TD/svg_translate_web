@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from src.main_app.api_services.files_service.exceptions import SharedFileExistsError
+from src.main_app.clients.api_services.files_service.exceptions import SharedFileExistsError
 
 
 class TestSharedFileExistsError:

@@ -7,15 +7,15 @@ from unittest.mock import MagicMock
 import pytest
 from flask import g
 from flask.testing import FlaskClient
-from src.main_app.api_services.files_service.objects import (
-    DownloadAndSaveData,
-    FileInfo,
-    UploadResult,
-)
 from src.main_app.app_services.copysvg_wrapper.mapping import (
     ExtractResult,
     InjectResult,
     TranslationMapping,
+)
+from src.main_app.clients.api_services.files_service.objects import (
+    DownloadAndSaveData,
+    FileInfo,
+    UploadResult,
 )
 from src.main_app.routes.public.views.translate_routes import get_session_dir
 
