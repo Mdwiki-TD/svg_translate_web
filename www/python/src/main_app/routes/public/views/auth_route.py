@@ -40,6 +40,7 @@ logger = logging.getLogger(__name__)
 class AuthBase(MethodView):
     def __init__(self) -> None:
         self.flow = AuthFlowService()
+        self.cookie_key = get_settings().cookie.name
 
 
 class LoginView(AuthBase):
@@ -105,8 +106,7 @@ class LogoutView(AuthBase):
         return self._do_logout()
 
     def _do_logout(self) -> WerkzeugResponse:
-        app_settings = get_settings()
-        cookie_value = request.cookies.get(app_settings.cookie.name)
+        cookie_value = request.cookies.get(self.cookie_key)
         session_uid = session.get("uid")
 
         try:

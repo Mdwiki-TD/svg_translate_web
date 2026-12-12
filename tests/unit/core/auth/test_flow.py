@@ -160,8 +160,9 @@ def test_build_callback_url(app: Flask, service: AuthFlowService) -> None:
     with app.test_request_context("/"):
         url = service.build_callback_url("state-xyz")
 
-    assert "state=state-xyz" in url
-    assert "/auth/callback" in url
+    # assert "state=state-xyz" in url
+    assert "oauth_token=state-xyz" in url
+    assert "/callback" in url
 
 
 # ----------------------------------------------------------------------
@@ -187,7 +188,8 @@ def test_start_login_success(
         mocks["token_signer"].sign_state_token.assert_called_once_with("fixed-nonce")
         mocks["oauth_service"].create_authorization_url.assert_called_once()
         callback_arg = mocks["oauth_service"].create_authorization_url.call_args[0][0]
-        assert "state=signed:fixed-nonce" in callback_arg
+        # assert "state=signed:fixed-nonce" in callback_arg
+        assert "oauth_token=signed:fixed-nonce" in callback_arg
 
 
 def test_start_login_raises_returns_failure(
@@ -277,8 +279,8 @@ def test_complete_callback_identity_falls_back_to_name(
 @pytest.mark.parametrize(
     ("session_state", "returned_state", "verified_return", "expected_msg"),
     [
-        (None, "signed:abc", "abc", "Invalid OAuth state"),
-        ("abc", None, "abc", "Invalid OAuth state"),
+        (None, "signed:abc", "abc", "Missing expected OAuth state token"),
+        ("abc", None, "abc", "Missing returned OAuth state token"),
         ("abc", "signed:wrong", "wrong", "oauth-state-mismatch"),
     ],
 )

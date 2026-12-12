@@ -65,6 +65,9 @@ class MainToolinfoView(MethodView):
 class MainView:
     """Registrar for the main application views."""
 
+    NAME = "main"
+    URL_PREFIX = ""
+
     @staticmethod
     def register(bp: Blueprint) -> None:
         """Register main URL rules on the provided blueprint."""

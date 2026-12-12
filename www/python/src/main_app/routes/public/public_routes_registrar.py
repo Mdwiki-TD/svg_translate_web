@@ -26,9 +26,9 @@ from .views import (
 )
 
 PUBLIC_ROUTE_MODULES: list[RouteModule] = [
-    RouteModule(route_cls=MainView, name="main", url_prefix=""),
-    RouteModule(route_cls=AuthView, name="auth", url_prefix=""),  # "/auth"
-    RouteModule(route_cls=ProfileView, name="profile", url_prefix="/profile"),
+    RouteModule(route_cls=MainView, name=MainView.NAME, url_prefix=MainView.URL_PREFIX),
+    RouteModule(route_cls=AuthView, name=AuthView.NAME, url_prefix=AuthView.URL_PREFIX),
+    RouteModule(route_cls=ProfileView, name=ProfileView.NAME, url_prefix=ProfileView.URL_PREFIX),
     RouteModule(route_cls=ExplorerView, name="explorer", url_prefix="/explorer"),
     RouteModule(route_cls=ExtractView, name="extract", url_prefix="/extract"),
     RouteModule(route_cls=InjectView, name="inject", url_prefix="/inject"),

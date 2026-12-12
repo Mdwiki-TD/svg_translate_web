@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import re
-from pathlib import Path
 from typing import Any
 
 import requests
@@ -48,6 +47,9 @@ class ToolforgeBackend(JobBackend):
         # ``user`` is intentionally ignored: the pod rebuilds the identity from ``job.username``.
         jobs_cfg = self.app_settings.jobs
 
+        tfj_jobs_path = self.app_settings.paths.log_dir / "tfj_jobs"
+        tfj_jobs_path.mkdir(parents=True, exist_ok=True)
+
         name = tf_job_name(job.job_type, job.id)
         image = job_data.image or jobs_cfg.toolforge_job_image
         memory = job_data.memory or jobs_cfg.toolforge_job_default_memory
@@ -55,7 +57,6 @@ class ToolforgeBackend(JobBackend):
         script = jobs_cfg.toolforge_job_script
         cmd = f"bash {script} run-job-id {job.id}"
 
-        home = Path.home()
         body: dict[str, Any] = {
             "name": name,
             "imagename": image,
@@ -67,8 +68,8 @@ class ToolforgeBackend(JobBackend):
             "retry": 0,
             "emails": "none",
             "filelog": True,
-            "filelog_stdout": f"{home}/data/logs/tfj_jobs/{name}.out",
-            "filelog_stderr": f"{home}/data/logs/tfj_jobs/{name}.err",
+            "filelog_stdout": tfj_jobs_path / f"{name}.out",
+            "filelog_stderr": tfj_jobs_path / f"{name}.err",
         }
 
         try:

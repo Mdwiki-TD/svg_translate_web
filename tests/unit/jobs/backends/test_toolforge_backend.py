@@ -11,18 +11,21 @@ import pytest
 from requests import HTTPError
 from src.main_app.jobs.backends.toolforge_backend import ToolforgeBackend, tf_job_name
 
-MODULE = "src.main_app.jobs.backends.toolforge_backend"
-
 
 @pytest.fixture
-def app_settings() -> SimpleNamespace:
+def app_settings(tmp_path) -> SimpleNamespace:
+    # tfj_jobs_path = self.app_settings.paths.log_dir / "tfj_jobs"
     return SimpleNamespace(
         jobs=SimpleNamespace(
             toolforge_job_image="default-image",
             toolforge_job_default_memory="1Gi",
             toolforge_job_default_cpu="0.5",
             toolforge_job_script="run.sh",
-        )
+        ),
+        paths=SimpleNamespace(
+            flask_data_dir=tmp_path / "data",
+            log_dir=tmp_path / "data/logs",
+        ),
     )
 
 
@@ -34,12 +37,6 @@ def mock_tf_service() -> MagicMock:
 @pytest.fixture
 def backend(mock_tf_service: MagicMock, app_settings: SimpleNamespace) -> ToolforgeBackend:
     return ToolforgeBackend(svc=mock_tf_service, app_settings=app_settings)
-
-
-@pytest.fixture
-def mock_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    monkeypatch.setattr(f"{MODULE}.Path.home", lambda: tmp_path)
-    return tmp_path
 
 
 @pytest.fixture
@@ -71,7 +68,7 @@ class TestStart:
         self,
         backend: ToolforgeBackend,
         mock_tf_service: MagicMock,
-        mock_home: Path,
+        app_settings,
         job_record,
         job_data,
     ) -> None:
@@ -83,14 +80,13 @@ class TestStart:
         assert body["cmd"] == "bash run.sh run-job-id 7"
         assert body["job_type"] == "one-off"
         assert body["retry"] == 0
-        assert body["filelog_stdout"] == f"{mock_home}/data/logs/tfj_jobs/demo-7.out"
-        assert body["filelog_stderr"] == f"{mock_home}/data/logs/tfj_jobs/demo-7.err"
+        assert Path(body["filelog_stdout"]) == app_settings.paths.log_dir / "tfj_jobs/demo-7.out"
+        assert Path(body["filelog_stderr"]) == app_settings.paths.log_dir / "tfj_jobs/demo-7.err"
 
     def test_uses_global_defaults_when_the_job_has_no_overrides(
         self,
         backend: ToolforgeBackend,
         mock_tf_service: MagicMock,
-        mock_home: Path,
         job_record,
         job_data,
     ) -> None:
@@ -103,7 +99,6 @@ class TestStart:
         self,
         backend: ToolforgeBackend,
         mock_tf_service: MagicMock,
-        mock_home: Path,
         job_record,
         job_data,
     ) -> None:
@@ -118,7 +113,6 @@ class TestStart:
         self,
         backend: ToolforgeBackend,
         mock_tf_service: MagicMock,
-        mock_home: Path,
         job_record,
         job_data,
     ) -> None:

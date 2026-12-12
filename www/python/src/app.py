@@ -29,8 +29,9 @@ from main_app.config import ConfigLoader  # noqa: E402
 config_class = ConfigLoader.load()
 settings = config_class()
 ProcessLoggingConfigurator.configure(
-    debug=bool(getattr(settings, "DEBUG", False)),
-    production=bool(getattr(settings, "IS_PRODUCTION", False)),
+    debug=bool(settings.DEBUG),
+    production=bool(settings.IS_PRODUCTION),
+    daily_rotation=bool(settings.IS_PRODUCTION),
 )
 
 # 3) Third-party loggers
