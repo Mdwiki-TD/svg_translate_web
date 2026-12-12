@@ -63,7 +63,8 @@ class OAuthService:
         handshaker = self.get_handshaker()
         authorization_url, request_token = handshaker.initiate(callback=callback_url)
 
-        logger.info("OAuth login initiated, redirecting to: %s", authorization_url)
+        # Don't log authorization_url as it contains the secret
+        logger.info("OAuth login initiated, redirecting to: authorization_url")
 
         return (
             authorization_url,
