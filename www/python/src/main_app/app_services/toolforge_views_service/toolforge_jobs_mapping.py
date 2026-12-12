@@ -6,8 +6,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from ...api_services.clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
-from ...api_services.clients.toolforge.toolforge_api_types import Image
+from ...clients.toolforge.toolforge_api_jobs_types import ToolForgeJob
+from ...clients.toolforge.toolforge_api_types import Image
 from .job.validated_job import ALL_FIELDS
 from .toolforge_mapping import (
     Message,

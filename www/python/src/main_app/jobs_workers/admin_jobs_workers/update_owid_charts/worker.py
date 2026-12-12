@@ -23,7 +23,7 @@ from typing import Any
 
 from sqlalchemy.exc import OperationalError
 
-from ....api_services import OwidClient
+from ....clients.api_services import OwidClient
 from ....database.models import OwidChartRecord
 from ....database.services import OwidChartsService
 from ....jobs.base_worker import BaseObjectsJobWorker

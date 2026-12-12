@@ -9,8 +9,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from ....api_services import FilesService, UploadService
 from ....app_services.copysvg_wrapper import NestedStructureService
+from ....clients.api_services import FilesService, UploadService
 from ....database.services import TemplateService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner

@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import MediaWikiQueryService, MwClientPage
 from ....app_services.new_wikitext import CategoryMerger
+from ....clients.api_services import MediaWikiQueryService, MwClientPage
 from ....data import get_slug_categories
 from ....database.models import TemplateRecord
 from ....database.services import TemplateService

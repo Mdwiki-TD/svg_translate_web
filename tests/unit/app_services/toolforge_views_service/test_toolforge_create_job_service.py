@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
-    Image,
-)
 from src.main_app.app_services.toolforge_views_service.job.validated_job import (
     ValidatedJob,
+)
+from src.main_app.clients.toolforge.toolforge_api_types import (
+    Image,
 )
 
 

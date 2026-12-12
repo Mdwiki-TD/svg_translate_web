@@ -68,6 +68,11 @@ a {
     }
 }
 
+.thead_text_left > thead > tr > td,
+.thead_text_left > thead > tr > th {
+    text-align: left !important;
+}
+
 .table_text_left > tbody > tr > th,
 .table_text_left > tbody > tr > td,
 .table_text_left > thead > tr > td,
@@ -93,6 +98,7 @@ a {
     display: inline-block;
     animation: spin 1s linear infinite;
 }
+.nowrap,
 .nowrap-text {
     white-space: nowrap;
 }

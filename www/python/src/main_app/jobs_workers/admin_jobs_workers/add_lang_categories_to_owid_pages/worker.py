@@ -13,9 +13,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 
-from ....api_services import MwClientPage
-from ....api_services.files_service import FilesService
 from ....app_services.new_wikitext import CategoryMerger
+from ....clients.api_services import MwClientPage
+from ....clients.api_services.files_service import FilesService
 from ....jobs.base_worker import BaseObjectsJobWorker
 from ....jobs.objects import JobsRunner
 from .objects import AddLangCategoriesWorkerObject, OneStep, PageInfo

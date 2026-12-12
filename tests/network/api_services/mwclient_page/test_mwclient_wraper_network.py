@@ -24,7 +24,7 @@ import uuid
 import mwclient
 import pytest
 from mwclient.client import Site
-from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientPage
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import MwClientPage
 
 # ---------------------------------------------------------------------------
 # Shared site factory – one connection per domain per session

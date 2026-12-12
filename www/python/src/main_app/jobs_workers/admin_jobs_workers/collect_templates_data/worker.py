@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services.clients import CategoryMembersService
+from ....clients import CategoryMembersService
 from ....database.exceptions import DuplicateRecordError
 from ....database.models import TemplateRecord
 from ....database.services import (

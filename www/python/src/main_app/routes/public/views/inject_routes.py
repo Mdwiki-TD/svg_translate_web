@@ -17,13 +17,13 @@ from flask import (
 )
 from flask.views import MethodView
 
-from ....api_services.files_service import FilesService
 from ....app_services.copysvg_wrapper import (
     ExtractResult,
     InjectResult,
     SvgInjector,
     SvgTranslationExtractor,
 )
+from ....clients.api_services.files_service import FilesService
 from .mapping import DiffResult
 
 logger = logging.getLogger(__name__)

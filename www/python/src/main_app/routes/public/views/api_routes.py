@@ -8,7 +8,7 @@ from typing import Any
 from flask import Blueprint, jsonify
 from flask.views import MethodView
 
-from ....api_services.files_service import FilesService
+from ....clients.api_services.files_service import FilesService
 from ....database.models import TemplateRecord
 from ....database.services import (
     ChartAndTemplate,

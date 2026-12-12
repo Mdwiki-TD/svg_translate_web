@@ -10,7 +10,7 @@ from .explorer_routes import ExplorerView
 from .extract_routes import ExtractView
 from .inject_routes import InjectView
 from .jobs_utils_bp import UtilsJobsBpRoutes
-from .main_route import MainView
+from .main_view import MainView
 from .owid_charts_routes import OwidChartsRoutes
 from .profile_view import ProfileView
 from .templates_view import TemplatesView

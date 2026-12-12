@@ -10,8 +10,8 @@ from typing import Any
 
 from mwclient.client import Site
 
-from ....api_services import MwClientPage, OwidClient
 from ....app_services.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
+from ....clients.api_services import MwClientPage, OwidClient
 from ....database.services import (
     OwidChartsService,
     TemplateService,

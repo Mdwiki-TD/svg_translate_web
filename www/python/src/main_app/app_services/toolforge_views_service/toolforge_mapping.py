@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from ...api_services.clients.toolforge.toolforge_api_types import Image, Quota
+from ...clients.toolforge.toolforge_api_types import Image, Quota
 
 logger = logging.getLogger(__name__)
 

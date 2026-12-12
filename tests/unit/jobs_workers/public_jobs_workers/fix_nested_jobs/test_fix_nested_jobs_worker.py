@@ -10,9 +10,9 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.api_services.files_service import DownloadAndSaveData
-from src.main_app.api_services.files_service.objects import UploadResult
 from src.main_app.app_services.copysvg_wrapper.mapping import RepairResult
+from src.main_app.clients.api_services.files_service import DownloadAndSaveData
+from src.main_app.clients.api_services.files_service.objects import UploadResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.public_jobs_workers.fix_nested_jobs.objects import FileResult
 from src.main_app.jobs_workers.public_jobs_workers.fix_nested_jobs.worker import FixNestedJobsProcessor

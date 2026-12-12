@@ -1,11 +1,11 @@
 """
-Network Tests for src.main_app.api_services.clients.owid_client.
+Network Tests for src.main_app.clients.owid_client.
 """
 
 from __future__ import annotations
 
 import pytest
-from src.main_app.api_services.clients.owid_client import (
+from src.main_app.clients.owid_client import (
     OwidClient,
 )
 

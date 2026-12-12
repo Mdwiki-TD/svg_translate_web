@@ -10,7 +10,7 @@ from typing import Any
 
 from mwclient.client import Site
 
-from .....api_services import UploadService
+from .....clients.api_services import UploadService
 
 logger = logging.getLogger(__name__)
 

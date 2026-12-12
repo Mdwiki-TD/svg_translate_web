@@ -10,14 +10,14 @@ from typing import Any
 
 from mwclient.client import Site
 
-from ....api_services import MwClientPage
-from ....api_services.files_service import FilesService
 from ....app_services.new_wikitext import (
     CroppedFileTextBuilder,
     FileReferenceUpdater,
     InformationAuthorUpdater,
     OriginalFileTextUpdater,
 )
+from ....clients.api_services import MwClientPage
+from ....clients.api_services.files_service import FilesService
 from ....config import get_settings
 from ....database.models import TemplateRecord
 from ....database.services import ChartsAndTemplatesService

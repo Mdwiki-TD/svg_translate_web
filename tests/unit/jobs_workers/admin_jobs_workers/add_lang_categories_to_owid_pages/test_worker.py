@@ -6,8 +6,8 @@ import threading
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.api_services.files_service import FileLanguagesMap
-from src.main_app.api_services.mwclient_page.mwclient_wraper import EditPageResult
+from src.main_app.clients.api_services.files_service import FileLanguagesMap
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import EditPageResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.admin_jobs_workers.add_lang_categories_to_owid_pages.worker import (
     AddLangCategoriesWorker,

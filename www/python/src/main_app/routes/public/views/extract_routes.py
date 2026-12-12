@@ -16,11 +16,11 @@ from flask import (
 )
 from flask.views import MethodView
 
-from ....api_services import FilesService
 from ....app_services.copysvg_wrapper import (
     ExtractResult,
     SvgTranslationExtractor,
 )
+from ....clients.api_services import FilesService
 
 logger = logging.getLogger(__name__)
 

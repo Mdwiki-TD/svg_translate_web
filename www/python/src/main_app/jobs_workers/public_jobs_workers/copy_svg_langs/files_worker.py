@@ -14,8 +14,6 @@ from pathlib import Path
 
 from mwclient.client import Site
 
-from ....api_services import MwClientPage, UploadService
-from ....api_services.files_service import DownloadAndSaveData, FilesService
 from ....app_services.copysvg_wrapper import (
     ExtractResult,
     InjectResult,
@@ -25,6 +23,8 @@ from ....app_services.copysvg_wrapper import (
     TranslationMapping,
 )
 from ....app_services.new_wikitext.other_versions import OtherVersionsUpdater
+from ....clients.api_services import MwClientPage, UploadService
+from ....clients.api_services.files_service import DownloadAndSaveData, FilesService
 from .objects import (
     FilesProcessedItem,
     StepResult,

@@ -18,9 +18,9 @@ from typing import Any
 import requests
 from dacite import DaciteError
 
-from ...api_services.clients import ToolforgeJobsService
-from ...api_services.clients.toolforge.toolforge_api_types import Image
-from ...api_services.clients.toolforge.toolforge_jobs_api_service import JobListResponse, ToolforgeApiError
+from ...clients import ToolforgeJobsService
+from ...clients.toolforge.toolforge_api_types import Image
+from ...clients.toolforge.toolforge_jobs_api_service import JobListResponse, ToolforgeApiError
 from .job.validated_job import (
     JOB_NAME_MAX_LENGTH,
     ValidatedJob,

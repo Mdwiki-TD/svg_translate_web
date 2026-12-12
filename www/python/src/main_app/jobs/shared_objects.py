@@ -186,6 +186,12 @@ class WorkerMapping(SharedMapToJson):
     error: str | None = None
     error_type: str | None = None
 
+    def failed(self, error: str = "", error_type: str = "error") -> None:
+        self.status = "failed"
+        self.failed_at = datetime.now().isoformat()
+        if error:
+            self.errors.append({"error": error, "error_type": error_type})
+
 
 @dataclass
 class SharedworkerObject(WorkerMapping):
