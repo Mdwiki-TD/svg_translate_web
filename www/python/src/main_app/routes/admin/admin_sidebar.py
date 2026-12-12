@@ -13,7 +13,7 @@ def _load_admin_tools() -> list[SidebarGroup]:
     """Build the static sidebar menu structure.
 
     No Flask request/app context is touched here — URLs are resolved lazily
-    by `SidebarItem.resolve_href()` at render time — so this result is safe
+    by `AdminSidebarItem.resolve_href()` at render time — so this result is safe
     to cache for the lifetime of the process.
     """
     main_group = SidebarGroup(
