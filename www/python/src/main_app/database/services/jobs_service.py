@@ -8,8 +8,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from ..db_base import db_session
-from ..db_base import db
+from ..db_base import db, db_session
 from ..exceptions import DuplicateRecordError
 from ..models import JobRecord
 from .crud_service import SESSION_VAR, CRUDService

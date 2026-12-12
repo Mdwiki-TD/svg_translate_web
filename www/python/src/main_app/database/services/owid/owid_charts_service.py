@@ -4,6 +4,7 @@ import logging
 from typing import Any
 
 from sqlalchemy import func
+
 from ...db_base import db_session
 from ...models import OwidChartRecord
 from ..crud_service import SESSION_VAR, CRUDService

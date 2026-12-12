@@ -13,6 +13,7 @@ from .users import AdminService, UsersService, UserTokenService
 from .views_service import ViewsService
 
 __all__ = [
+    "SESSION_VAR",
     "ChartAndTemplate",
     "ChartsAndTemplatesService",
     "AdminService",

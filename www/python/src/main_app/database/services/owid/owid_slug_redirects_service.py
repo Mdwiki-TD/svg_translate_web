@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-
 from ...db_base import db_session
 from ...models.owid_slug_redirects import OwidSlugRedirectRecord
 from ..crud_service import SESSION_VAR, CRUDService
