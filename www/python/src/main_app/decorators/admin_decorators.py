@@ -14,8 +14,7 @@ from flask import (
 )
 from flask.typing import ResponseReturnValue
 
-from ..core.auth.current_user import CurrentUser
-from ..core.auth.current_user_resolver import CurrentUserResolver
+from ..core.auth import CurrentUser, CurrentUserResolver
 
 logger = logging.getLogger(__name__)
 
