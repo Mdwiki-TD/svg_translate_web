@@ -239,7 +239,7 @@ class HttpClient(HttpHelper):
         result["output"] = response.text
         return result
 
-    def get_url_json(self, url: str) -> dict | None:
+    def get_url_json(self, url: str, **kwargs: Any) -> dict | None:
         """Fetch URL content and parse as JSON.
 
         Args:
@@ -250,7 +250,7 @@ class HttpClient(HttpHelper):
             Parsed JSON as dictionary, None on error
         """
         try:
-            response = self.get(url)
+            response = self.get(url, **kwargs)
             response.raise_for_status()
             return response.json()
         except (json.JSONDecodeError, ValueError) as e:
@@ -258,59 +258,6 @@ class HttpClient(HttpHelper):
         except requests.RequestException as e:
             logger.debug(f"Request Error: {e}\n{url}")
         return None
-
-    def request_with_retry(
-        self,
-        url: str,
-        params: dict[str, Any],
-        max_retries: int = 3,
-        timeout: float = 20.0,
-        backoff_factor: float = 1.0,
-    ) -> dict[str, Any]:
-        """Perform an HTTP GET request with retry and exponential backoff.
-
-        Raises ApiRequestError on failure.
-        """
-        last_error: Exception | None = None
-
-        for attempt in range(1, max_retries + 1):
-            try:
-                response = self.get(url, params=params, timeout=timeout)
-                if response.status_code == 200:
-                    try:
-                        res_json: dict[str, Any] = response.json()
-                        return res_json
-                    except (json.JSONDecodeError, ValueError) as json_err:
-                        raise ApiRequestError(f"Corrupt JSON response from {url}: {json_err}") from json_err
-                elif response.status_code in (429, 500, 502, 503, 504):
-                    logger.warning(
-                        "HTTP %s from %s (attempt %d/%d)",
-                        response.status_code,
-                        url,
-                        attempt,
-                        max_retries,
-                    )
-                else:
-                    raise ApiRequestError(f"Fatal HTTP {response.status_code} from {url}")
-            except (
-                requests.Timeout,
-                requests.ConnectionError,
-                requests.RequestException,
-            ) as exc:
-                last_error = exc
-                logger.warning(
-                    "Request error for %s (attempt %d/%d): %s",
-                    url,
-                    attempt,
-                    max_retries,
-                    exc,
-                )
-
-            if attempt < max_retries:
-                time.sleep(backoff_factor * (2 ** (attempt - 1)))
-
-        error_msg = f"Request to {url} failed after {max_retries} attempts: {last_error}"
-        raise ApiRequestError(error_msg) from last_error
 
     def parse_retry_after(self, retry_after: str | int | None) -> int:
         """Parse the Retry-After header value, defaulting to 5 seconds."""
@@ -434,6 +381,59 @@ class HttpClient(HttpHelper):
             wait_time=wait_time,
             attempts=attempts,
         )
+
+    def request_with_retry(
+        self,
+        url: str,
+        params: dict[str, Any],
+        max_retries: int = 3,
+        timeout: float = 20.0,
+        backoff_factor: float = 1.0,
+    ) -> dict[str, Any]:
+        """Perform an HTTP GET request with retry and exponential backoff.
+
+        Raises ApiRequestError on failure.
+        """
+        last_error: Exception | None = None
+
+        for attempt in range(1, max_retries + 1):
+            try:
+                response = self.get(url, params=params, timeout=timeout)
+                if response.status_code == 200:
+                    try:
+                        res_json: dict[str, Any] = response.json()
+                        return res_json
+                    except (json.JSONDecodeError, ValueError) as json_err:
+                        raise ApiRequestError(f"Corrupt JSON response from {url}: {json_err}") from json_err
+                elif response.status_code in (429, 500, 502, 503, 504):
+                    logger.warning(
+                        "HTTP %s from %s (attempt %d/%d)",
+                        response.status_code,
+                        url,
+                        attempt,
+                        max_retries,
+                    )
+                else:
+                    raise ApiRequestError(f"Fatal HTTP {response.status_code} from {url}")
+            except (
+                requests.Timeout,
+                requests.ConnectionError,
+                requests.RequestException,
+            ) as exc:
+                last_error = exc
+                logger.warning(
+                    "Request error for %s (attempt %d/%d): %s",
+                    url,
+                    attempt,
+                    max_retries,
+                    exc,
+                )
+
+            if attempt < max_retries:
+                time.sleep(backoff_factor * (2 ** (attempt - 1)))
+
+        error_msg = f"Request to {url} failed after {max_retries} attempts: {last_error}"
+        raise ApiRequestError(error_msg) from last_error
 
 
 __all__ = [
