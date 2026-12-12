@@ -37,7 +37,7 @@ def fake_db(monkeypatch):
     """Replace the module-level `db` with a mock so we can assert on
     rollback()/remove() calls without touching a real database."""
     mock_db = MagicMock()
-    monkeypatch.setattr(decorators_module, "db", mock_db)
+    monkeypatch.setattr(decorators_module, "db_session", mock_db)
     return mock_db
 
 
@@ -50,8 +50,8 @@ class TestRetryOnDbDisconnect:
 
         assert result == "ok"
         func.assert_called_once_with(1, 2, foo="bar")
-        fake_db.session.rollback.assert_not_called()
-        fake_db.session.remove.assert_not_called()
+        fake_db.rollback.assert_not_called()
+        fake_db.remove.assert_not_called()
 
     def test_retries_on_mysql_gone_away_message(self, fake_db):
         err = make_operational_error(message="MySQL server has gone away")
@@ -72,8 +72,8 @@ class TestRetryOnDbDisconnect:
             wrapped()
 
         func.assert_called_once()
-        fake_db.session.rollback.assert_not_called()
-        fake_db.session.remove.assert_not_called()
+        fake_db.rollback.assert_not_called()
+        fake_db.remove.assert_not_called()
 
     def test_custom_max_retries_of_zero_means_no_retry(self, fake_db):
         err = make_operational_error(connection_invalidated=True)
@@ -84,8 +84,8 @@ class TestRetryOnDbDisconnect:
             wrapped()
 
         func.assert_called_once()
-        fake_db.session.rollback.assert_not_called()
-        fake_db.session.remove.assert_not_called()
+        fake_db.rollback.assert_not_called()
+        fake_db.remove.assert_not_called()
 
     def test_preserves_wrapped_function_metadata(self, fake_db):
         @retry_on_db_disconnect()
@@ -151,13 +151,13 @@ class TestRetryOnDbDisconnect:
             wrapped()
 
         func.assert_called_once()
-        fake_db.session.rollback.assert_not_called()
+        fake_db.rollback.assert_not_called()
 
 
 class TestRetryOnDbDisconnectDetachedInstanceNoRemove:
     """Tests demonstrating that retry_on_db_disconnect causes DetachedInstanceError
     for SQLAlchemy objects the caller loaded before calling the decorated function.
-    This is because db.session.remove() expires and detaches all ORM-managed objects."""
+    This is because db_session.remove() expires and detaches all ORM-managed objects."""
 
     def test_objects_usable_on_first_try_success(self, sqlite_db):
         """No retry → session.remove() never called → objects remain usable."""
@@ -165,7 +165,7 @@ class TestRetryOnDbDisconnectDetachedInstanceNoRemove:
         sqlite_db.session.add(record)
         sqlite_db.session.commit()
 
-        loaded = SettingRecord.query.first()
+        loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
         assert loaded.value == "v"
 
@@ -183,7 +183,7 @@ class TestRetryOnDbDisconnectDetachedInstanceNoRemove:
         sqlite_db.session.add(record)
         sqlite_db.session.commit()
 
-        loaded = SettingRecord.query.first()
+        loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
         assert loaded.value == "v"
 

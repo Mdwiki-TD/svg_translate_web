@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from flask.app import Flask
 from sqlalchemy import text
-from src.main_app.database import db
+from src.main_app.database import db, db_session
 from src.main_app.database.models.jobs import JobRecord
 from src.main_app.database.services.jobs_service import JobsService
 from src.main_app.jobs.base_worker import BaseObjectsJobWorker
@@ -50,7 +50,7 @@ class TestJob(TestSetup):
             job = self.job_service.create_job("mock_job_cancel_detect", "test_user")
 
             # Load the job record into the session's identity map
-            _ = db.session.get(JobRecord, job.id)
+            _ = db_session.get(JobRecord, job.id)
 
             assert self.job_service.is_job_cancelled(job.id) is False
 
@@ -60,7 +60,7 @@ class TestJob(TestSetup):
                 conn.commit()
 
             # Expire all ORM objects so they re-read from DB on next access
-            db.session.expire_all()
+            db_session.expire_all()
 
             # Now self.job_service.is_job_cancelled should return True.
             assert self.job_service.is_job_cancelled(job.id) is True
@@ -76,7 +76,7 @@ class TestJob(TestSetup):
                 conn.commit()
 
             # Expire all ORM objects so they re-read from DB on next access
-            db.session.expire_all()
+            db_session.expire_all()
 
             assert worker.result.cancelled_at is None
             assert worker.is_cancelled() is False

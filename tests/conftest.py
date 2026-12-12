@@ -69,6 +69,7 @@ from src.main_app import AppFactory
 from src.main_app.config import TestingConfig
 from src.main_app.core.auth.current_user import CurrentUser
 from src.main_app.database import db as _db
+from src.main_app.database import db_session
 from src.main_app.database.create_helper import create_tables, create_views
 
 
@@ -141,7 +142,7 @@ def setup_db(mock_app: Flask):
     Initialize an in-memory SQLite database for tests using Flask-SQLAlchemy.
 
     Creates all real tables (skipping views) and creates views manually.
-    The Flask-SQLAlchemy session (db.session) is used throughout tests.
+    The Flask-SQLAlchemy session (db_session) is used throughout tests.
     """
     from src.main_app.database import DatabaseBuilder
 
@@ -154,7 +155,7 @@ def setup_db(mock_app: Flask):
 
         yield
 
-        _db.session.remove()
+        db_session.remove()
 
         # Drop views first (SQLite requires DROP VIEW, not DROP TABLE)
         with _db.engine.connect() as conn:

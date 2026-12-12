@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from src.main_app.config import TestingConfig
 from src.main_app.database import db as _db
+from src.main_app.database import db_session
 from src.main_app.database.services import OwidChartsService
 
 
@@ -23,7 +24,7 @@ def owid_charts_client(monkeypatch):
         real_tables = [t for t in _db.metadata.tables.values() if not t.info.get("is_view")]
         _db.metadata.create_all(_db.engine, tables=real_tables)
         yield flask_app.test_client()
-        _db.session.remove()
+        db_session.remove()
         _db.metadata.drop_all(_db.engine, tables=real_tables)
 
 

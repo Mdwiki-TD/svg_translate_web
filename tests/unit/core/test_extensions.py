@@ -53,7 +53,7 @@ def test_db_is_sqlalchemy_instance():
 
 def test_db_session_options():
     """Test that session_options includes expire_on_commit=False in the session factory kwargs."""
-    sf_kw = db.session.session_factory.kw
+    sf_kw = db_session.session_factory.kw
     assert sf_kw.get("expire_on_commit") is False
 
 

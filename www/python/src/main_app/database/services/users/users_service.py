@@ -7,12 +7,11 @@ from __future__ import annotations
 import logging
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
-from ...db_base import db
+from ...db_base import db_session
 from ...exceptions import DuplicateRecordError
 from ...models import UserRecord
-from ..crud_service import CRUDService
+from ..crud_service import SESSION_VAR, CRUDService
 
 logger = logging.getLogger(__name__)
 
@@ -22,8 +21,8 @@ class UsersService(CRUDService[UserRecord]):
 
     model = UserRecord
 
-    def __init__(self, session: Session | None = None) -> None:
-        super().__init__(session=session or db.session)
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        super().__init__(session=session or db_session)
 
     def list_users(self) -> list[UserRecord]:
         """Return all user identity records."""

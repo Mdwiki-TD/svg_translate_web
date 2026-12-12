@@ -48,6 +48,8 @@ db = SQLAlchemy(
     session_options={"expire_on_commit": False},
 )
 
+db_session = db.session
+
 if TYPE_CHECKING:
     Model = BaseModel
 else:
@@ -57,4 +59,5 @@ __all__ = [
     "Model",
     "BaseModel",
     "db",
+    "db_session",
 ]

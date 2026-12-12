@@ -1,6 +1,7 @@
 from src.main_app import AppFactory
 from src.main_app.config import TestingConfig
 from src.main_app.database import db as _db
+from src.main_app.database import db_session
 
 
 class FakeCursor:
@@ -68,5 +69,5 @@ def test_sequential_requests_use_cached_connections(monkeypatch):
     assert response.status_code == 200
 
     with app.app_context():
-        _db.session.remove()
+        db_session.remove()
         _db.metadata.drop_all(_db.engine, tables=real_tables)

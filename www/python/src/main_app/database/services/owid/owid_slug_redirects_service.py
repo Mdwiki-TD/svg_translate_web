@@ -3,11 +3,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy.orm import Session
 
-from ...db_base import db
+from ...db_base import db_session
 from ...models.owid_slug_redirects import OwidSlugRedirectRecord
-from ..crud_service import CRUDService
+from ..crud_service import SESSION_VAR, CRUDService
 
 logger = logging.getLogger(__name__)
 
@@ -15,8 +14,8 @@ logger = logging.getLogger(__name__)
 class OwidSlugRedirectsService(CRUDService[OwidSlugRedirectRecord]):
     model = OwidSlugRedirectRecord
 
-    def __init__(self, session: Session | None = None) -> None:
-        super().__init__(session=session or db.session)
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        super().__init__(session=session or db_session)
 
     def list_slug_redirects(self, limit: int | None = None, offset: int | None = None) -> list[OwidSlugRedirectRecord]:
         return self.list_items(

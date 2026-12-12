@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from src.main_app.database import db as _db
+from src.main_app.database import db_session
 from src.main_app.database.services import OwidSlugRedirectsService
 from werkzeug.datastructures import MultiDict
 
@@ -117,7 +117,7 @@ class TestSlugRedirectsRoutes:
         )
 
         assert resp.status_code == 302
-        _db.session.expire_all()
+        db_session.expire_all()
         updated = OwidSlugRedirectsService().get_slug_redirect_by_id(record.id)
         assert updated.should_be_replaced is True
 
@@ -186,7 +186,7 @@ class TestSlugRedirectsRoutes:
         )
 
         assert resp.status_code == 302
-        _db.session.expire_all()
+        db_session.expire_all()
         for r in OwidSlugRedirectsService().list_slug_redirects():
             assert r.should_be_replaced is True
 
@@ -200,7 +200,7 @@ class TestSlugRedirectsRoutes:
         )
 
         assert resp.status_code == 302
-        _db.session.expire_all()
+        db_session.expire_all()
         updated = OwidSlugRedirectsService().get_slug_redirect_by_id(record.id)
         assert updated.should_be_replaced is False
 
