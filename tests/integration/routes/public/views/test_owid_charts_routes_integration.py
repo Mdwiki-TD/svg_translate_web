@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import pytest
 from src.main_app.config import TestingConfig
-from src.main_app.database import db as _db
-from src.main_app.database import db_session
 from src.main_app.database.services import OwidChartsDbService
 
 
@@ -21,11 +19,7 @@ def owid_charts_client(monkeypatch):
     flask_app.config["WTF_CSRF_ENABLED"] = False
 
     with flask_app.app_context():
-        real_tables = [t for t in _db.metadata.tables.values() if not t.info.get("is_view")]
-        _db.metadata.create_all(_db.engine, tables=real_tables)
         yield flask_app.test_client()
-        db_session.remove()
-        _db.metadata.drop_all(_db.engine, tables=real_tables)
 
 
 class TestIndexRoute:

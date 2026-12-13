@@ -6,32 +6,13 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-from flask import Blueprint, Flask, g, session
+from flask import Flask, g, session
 from mwoauth import AccessToken
 from src.main_app.core.auth.auth_exceptions import (
     OAuthCallbackError,
     OAuthIdentityError,
 )
 from src.main_app.core.auth.flow import AuthFlowService
-
-
-@pytest.fixture
-def app() -> Flask:
-    """Create a minimal Flask application for request/session/g contexts."""
-    flask_app = Flask(__name__)
-    flask_app.config["SECRET_KEY"] = "test-secret-key"
-    flask_app.config["SERVER_NAME"] = "example.test"
-    flask_app.config["APPLICATION_ROOT"] = "/"
-    flask_app.config["PREFERRED_URL_SCHEME"] = "https"
-
-    bp_auth = Blueprint("auth", __name__, url_prefix="/auth")
-
-    @bp_auth.route("/callback")
-    def callback() -> str:
-        return "callback"
-
-    flask_app.register_blueprint(bp_auth)
-    return flask_app
 
 
 @pytest.fixture
@@ -156,8 +137,8 @@ def test_init_with_defaults(mock_settings: SimpleNamespace) -> None:
         assert svc.app_settings is mock_settings
 
 
-def test_build_callback_url(app: Flask, service: AuthFlowService) -> None:
-    with app.test_request_context("/"):
+def test_build_callback_url(mock_app: Flask, service: AuthFlowService) -> None:
+    with mock_app.test_request_context("/"):
         url = service.build_callback_url("state-xyz")
 
     # assert "state=state-xyz" in url
@@ -171,11 +152,11 @@ def test_build_callback_url(app: Flask, service: AuthFlowService) -> None:
 
 
 def test_start_login_success(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         with patch("src.main_app.core.auth.flow.secrets.token_urlsafe", return_value="fixed-nonce"):
             result = service.start_login()
 
@@ -193,13 +174,13 @@ def test_start_login_success(
 
 
 def test_start_login_raises_returns_failure(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     mocks["oauth_service"].create_authorization_url.side_effect = RuntimeError("OAuth provider down")
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         result = service.start_login()
 
     assert result.success is False
@@ -213,11 +194,11 @@ def test_start_login_raises_returns_failure(
 
 
 def test_complete_callback_success(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-123"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -256,13 +237,13 @@ def test_complete_callback_success(
 
 
 def test_complete_callback_identity_falls_back_to_name(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     mocks["oauth_service"].identify.return_value = {"name": "FallbackUser"}
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-123"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -285,7 +266,7 @@ def test_complete_callback_identity_falls_back_to_name(
     ],
 )
 def test_complete_callback_state_verification_failures(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
     session_state: str | None,
@@ -296,7 +277,7 @@ def test_complete_callback_state_verification_failures(
     mocks["token_signer"].verify_state_token.side_effect = None
     mocks["token_signer"].verify_state_token.return_value = verified_return
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         if session_state is not None:
             session["oauth_state_nonce"] = session_state
 
@@ -321,13 +302,13 @@ def test_complete_callback_state_verification_failures(
     ],
 )
 def test_complete_callback_missing_token_or_verifier(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     sess_tok: str | None,
     sess_sec: str | None,
     verifier: str | None,
 ) -> None:
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-1"
         if sess_tok is not None:
             session["oauth_token"] = sess_tok
@@ -346,7 +327,7 @@ def test_complete_callback_missing_token_or_verifier(
 
 
 def test_complete_callback_fetch_access_token_oauth_callback_error(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
@@ -355,7 +336,7 @@ def test_complete_callback_fetch_access_token_oauth_callback_error(
         flash_category="warning",
     )
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-1"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -371,13 +352,13 @@ def test_complete_callback_fetch_access_token_oauth_callback_error(
 
 
 def test_complete_callback_fetch_access_token_unexpected_error(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     mocks["oauth_service"].fetch_access_token.side_effect = ConnectionError("Network timeout")
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-1"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -393,11 +374,11 @@ def test_complete_callback_fetch_access_token_unexpected_error(
 
 
 def test_complete_callback_identify_errors(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-1"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -411,7 +392,7 @@ def test_complete_callback_identify_errors(
         assert res_id_err.error_message == "Failed to verify OAuth identity"
         assert res_id_err.flash_category == "danger"
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-2"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -430,13 +411,13 @@ def test_complete_callback_identify_errors(
 
 
 def test_complete_callback_missing_username(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     mocks["oauth_service"].identify.return_value = {}
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-1"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -452,13 +433,13 @@ def test_complete_callback_missing_username(
 
 
 def test_complete_callback_resolve_user_id_failure(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     mocks["user_svc"].upsert_user.side_effect = RuntimeError("DB unavailable")
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-1"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -474,13 +455,13 @@ def test_complete_callback_resolve_user_id_failure(
 
 
 def test_complete_callback_save_or_load_token_failure(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     # Case A: save_token returns None
     mocks["token_manager"].save_token.return_value = None
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-1"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -496,7 +477,7 @@ def test_complete_callback_save_or_load_token_failure(
     # Case B: save_token succeeds, get_authenticated_user returns None
     mocks["token_manager"].save_token.return_value = SimpleNamespace(id=1)
     mocks["token_manager"].get_authenticated_user.return_value = None
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-2"
         session["oauth_token"] = "req_tok"
         session["oauth_request_secret"] = "req_sec"
@@ -516,11 +497,11 @@ def test_complete_callback_save_or_load_token_failure(
 
 
 def test_logout_with_session_uid(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         session["uid"] = 42
         session["username"] = "WikiEditor"
         session["oauth_token"] = "req_tok"
@@ -548,11 +529,11 @@ def test_logout_with_session_uid(
 
 
 def test_logout_extracts_uid_from_cookie_when_session_uid_missing(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         result = service.logout(
             session_uid=None,
             cookie_value="signed_uid:42",
@@ -566,13 +547,13 @@ def test_logout_extracts_uid_from_cookie_when_session_uid_missing(
 
 
 def test_logout_without_uid_clears_session_only(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     mocks["token_signer"].extract_user_id.return_value = None
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         result = service.logout(
             session_uid=None,
             cookie_value=None,
@@ -585,13 +566,13 @@ def test_logout_without_uid_clears_session_only(
 
 
 def test_logout_delete_token_error_sets_danger_flash(
-    app: Flask,
+    mock_app: Flask,
     service: AuthFlowService,
     mocks: dict[str, MagicMock],
 ) -> None:
     mocks["token_manager"].delete_token.side_effect = RuntimeError("Failed to revoke token")
 
-    with app.test_request_context("/"):
+    with mock_app.test_request_context("/"):
         result = service.logout(
             session_uid=42,
             cookie_value=None,
