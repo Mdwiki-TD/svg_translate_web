@@ -83,18 +83,18 @@ class TestUserTokenRecord:
         assert record.access_token == b"encrypted_token"
         assert record.access_secret == b"encrypted_secret"
 
-    def test_user_token_record(self, sqlite_db) -> None:
+    def test_user_token_record(self, sqlite_db_session) -> None:
 
         user = UserRecord(user_id=123, username="model_token_user")
-        sqlite_db.session.add(user)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(user)
+        sqlite_db_session.commit()
 
         token = b"access_token_val"
         secret = b"access_secret_val"
 
         user_token = UserTokenRecord(user_id=123, access_token=token, access_secret=secret)
-        sqlite_db.session.add(user_token)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(user_token)
+        sqlite_db_session.commit()
 
         assert user_token.user_id == 123
         assert user_token.user.username == "model_token_user"
@@ -102,8 +102,8 @@ class TestUserTokenRecord:
     def test_user_token_record_validation(self) -> None:
 
         user = UserRecord(user_id=456, username="model_validation_user")
-        # sqlite_db.session.add(user)
-        # sqlite_db.session.commit()
+        # sqlite_db_session.add(user)
+        # sqlite_db_session.commit()
 
         user_token = UserTokenRecord(user_id=456, access_token=bytearray(b"token"), access_secret=memoryview(b"secret"))
         assert isinstance(user_token.access_token, bytes)

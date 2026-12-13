@@ -8,6 +8,7 @@ import logging
 from collections.abc import Iterable, Sequence
 from typing import Any, TypeVar
 
+from flask_sqlalchemy import session
 from sqlalchemy import Select, func, inspect, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, scoped_session
@@ -16,7 +17,7 @@ from ..exceptions import RecordNotFoundError
 
 logger = logging.getLogger(__name__)
 
-SESSION_VAR = Session | scoped_session
+SESSION_VAR = Session | scoped_session[session.Session]
 
 ModelT = TypeVar("ModelT")  # , bound=db.Model
 PKT = TypeVar("PKT")  # primary key type, e.g. int, str, uuid.UUID

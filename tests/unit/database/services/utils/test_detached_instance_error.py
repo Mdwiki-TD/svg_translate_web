@@ -83,11 +83,11 @@ class TestRetryOnDbDisconnectDetachedInstance:
     which discards all ORM objects the caller was holding in that same thread/request.
     This is because db_session.remove() clears the scoped session, detaching all objects."""
 
-    def test_session_removed_after_retries_exhausted(self, sqlite_db):
+    def test_session_removed_after_retries_exhausted(self, sqlite_db_session):
         """After retries exhaust, db_session.remove() discards the session and detaches objects."""
         record = SettingRecord(key="k", title="T", value="v", value_type="string")
-        sqlite_db.session.add(record)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(record)
+        sqlite_db_session.commit()
 
         loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
@@ -104,16 +104,16 @@ class TestRetryOnDbDisconnectDetachedInstance:
 
         # After session.remove(), the identity map is cleared — the old object
         # is no longer tracked by the current session.
-        session = sqlite_db.session()
+        session = sqlite_db_session()
         assert loaded not in session.identity_map.values()
 
-    def test_session_removed_after_retry_succeeds(self, sqlite_db):
+    def test_session_removed_after_retry_succeeds(self, sqlite_db_session):
         """Even when the retry succeeds, previously loaded objects get detached.
         This is the most insidious case — the decorated function appears to work,
         but the caller's objects are silently broken."""
         record = SettingRecord(key="k", title="T", value="v", value_type="string")
-        sqlite_db.session.add(record)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(record)
+        sqlite_db_session.commit()
 
         loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
@@ -136,5 +136,5 @@ class TestRetryOnDbDisconnectDetachedInstance:
 
         # After session.remove(), the identity map is cleared — the old object
         # is no longer tracked by the current session.
-        session = sqlite_db.session()
+        session = sqlite_db_session()
         assert loaded not in session.identity_map.values()

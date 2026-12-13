@@ -159,11 +159,11 @@ class TestRetryOnDbDisconnectDetachedInstanceNoRemove:
     for SQLAlchemy objects the caller loaded before calling the decorated function.
     This is because db_session.remove() expires and detaches all ORM-managed objects."""
 
-    def test_objects_usable_on_first_try_success(self, sqlite_db):
+    def test_objects_usable_on_first_try_success(self, sqlite_db_session):
         """No retry → session.remove() never called → objects remain usable."""
         record = SettingRecord(key="k", title="T", value="v", value_type="string")
-        sqlite_db.session.add(record)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(record)
+        sqlite_db_session.commit()
 
         loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
@@ -176,12 +176,12 @@ class TestRetryOnDbDisconnectDetachedInstanceNoRemove:
         assert ok() == "ok"
         assert loaded.value == "v"
 
-    def test_objects_usable_on_non_disconnect_error(self, sqlite_db):
+    def test_objects_usable_on_non_disconnect_error(self, sqlite_db_session):
         """Non-disconnect OperationalError is re-raised immediately,
-        sqlite_db.session.remove() is never called → objects remain usable."""
+        sqlite_db_session.remove() is never called → objects remain usable."""
         record = SettingRecord(key="k", title="T", value="v", value_type="string")
-        sqlite_db.session.add(record)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(record)
+        sqlite_db_session.commit()
 
         loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
