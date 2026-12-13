@@ -21,7 +21,6 @@ from flask.views import MethodView
 from flask.wrappers import Response
 from flask_wtf import FlaskForm
 
-from ...jobs.backends.toolforge_backend import tf_job_name
 from ...app_services.toolforge_views_service.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobLogsPage
 from ...config import get_settings
 from ...core.auth.current_user_resolver import CurrentUserResolver
@@ -29,6 +28,7 @@ from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
 from ...database.services import JobsDbService, SettingsDbService
 from ...decorators import admin_required, oauth_required
+from ...jobs.backends.toolforge_backend import tf_job_name
 from ...jobs.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter

@@ -112,6 +112,7 @@ class JobExecutor:
             self.svc.mark_as_completed(job)
         return EXIT_OK
 
+
 __all__ = [
     "EXIT_AUTH_ERROR",
     "EXIT_CONFIG_ERROR",

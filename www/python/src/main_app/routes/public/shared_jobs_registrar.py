@@ -6,7 +6,6 @@ from flask import Blueprint
 
 from ...jobs.objects import JobData
 from .shared_jobs_routes import (
-    ReadJobLogFileView,
     AllJobsListView,
     CancelJobView,
     DeleteJobView,
@@ -14,6 +13,7 @@ from .shared_jobs_routes import (
     JobDetailView,
     JobsListView,
     MarkJobCompletedView,
+    ReadJobLogFileView,
     ReadJobResultFileView,
     StartJobView,
 )
