@@ -28,7 +28,11 @@ def _runner(
 
     with flask_app.app_context():
         try:
-            JobExecutor().run(job_id, user=user, cancel_event=cancel_event)
+            JobExecutor().run(
+                job_id,
+                user=user,
+                cancel_event=cancel_event,
+            )
         finally:
             pop_cancel_event(job_id)
 

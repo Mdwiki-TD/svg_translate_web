@@ -15,6 +15,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 
+from ....database import db_session
 from ....database.services import OwidSlugRedirectsDbService
 from ....decorators import admin_required
 
@@ -27,7 +28,7 @@ class SlugDashboardView(MethodView):
     decorators = [admin_required]
 
     def __init__(self) -> None:
-        self.service = OwidSlugRedirectsDbService()
+        self.service = OwidSlugRedirectsDbService(session=db_session)
 
     def get(self) -> str:
         """Render the slug redirects dashboard with summary counts."""
@@ -57,7 +58,7 @@ class EditSlugRedirectView(MethodView):
     decorators = [admin_required]
 
     def __init__(self) -> None:
-        self.service = OwidSlugRedirectsDbService()
+        self.service = OwidSlugRedirectsDbService(session=db_session)
 
     def get(self, redirect_id: int) -> ResponseReturnValue:
         """Render the edit form for a single slug redirect."""
@@ -82,7 +83,7 @@ class UpdateSlugRedirectDataView(MethodView):
     decorators = [admin_required]
 
     def __init__(self) -> None:
-        self.service = OwidSlugRedirectsDbService()
+        self.service = OwidSlugRedirectsDbService(session=db_session)
 
     def post(self) -> ResponseReturnValue:
         """Update a single slug redirect and redirect back to the dashboard."""
@@ -110,7 +111,7 @@ class DeleteSlugRedirectDataView(MethodView):
     decorators = [admin_required]
 
     def __init__(self) -> None:
-        self.service = OwidSlugRedirectsDbService()
+        self.service = OwidSlugRedirectsDbService(session=db_session)
 
     def post(self, redirect_id: int) -> ResponseReturnValue:
         """Delete the slug redirect with the given id."""
@@ -127,7 +128,7 @@ class SlugBulkActionView(MethodView):
     decorators = [admin_required]
 
     def __init__(self) -> None:
-        self.service = OwidSlugRedirectsDbService()
+        self.service = OwidSlugRedirectsDbService(session=db_session)
 
     def post(self) -> ResponseReturnValue:
         """Apply the requested bulk action to the selected redirect ids."""

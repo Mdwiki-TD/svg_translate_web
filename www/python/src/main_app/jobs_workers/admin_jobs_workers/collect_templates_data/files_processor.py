@@ -12,6 +12,7 @@ from mwclient.client import Site
 
 from ....app_services.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
 from ....clients.api_services import MwClientPage, OwidClient
+from ....database import db_session
 from ....database.services import (
     OwidChartsDbService,
     TemplateDbService,
@@ -60,7 +61,7 @@ class OneFileProcessor:
         self.job_id = job_id
         self.site = site
         self.template_service = template_service
-        self.owid_charts_service = owid_charts_service or OwidChartsDbService()
+        self.owid_charts_service = owid_charts_service or OwidChartsDbService(session=db_session)
 
     # ------------------------------------------------------------------
     # Per-template orchestration

@@ -18,6 +18,7 @@ import signal
 import threading
 from typing import Any
 
+from ..database import db_session
 from ..database.services import JobsDbService
 from .job_user import build_job_user
 from .objects import JobData, JobsRunner
@@ -35,7 +36,7 @@ class JobExecutor:
     """Runs an existing job record by id."""
 
     def __init__(self, jobs_service: JobsDbService | None = None) -> None:
-        self.svc = jobs_service or JobsDbService()
+        self.svc = jobs_service or JobsDbService(session=db_session)
 
     def run(
         self,

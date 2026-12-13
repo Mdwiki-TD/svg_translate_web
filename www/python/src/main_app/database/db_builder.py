@@ -43,10 +43,11 @@ class DatabaseBuilder:
     @staticmethod
     def cleanup_stale_jobs() -> None:
         # Clean up stale thread jobs left over from a previous run
+        from .db_base import db_session
         from .services import JobsDbService
 
         try:
-            JobsDbService().cleanup_stale_jobs_on_startup()
+            JobsDbService(session=db_session).cleanup_stale_jobs_on_startup()
         except Exception:
             logger.exception("Failed to clean up stale jobs on startup")
 

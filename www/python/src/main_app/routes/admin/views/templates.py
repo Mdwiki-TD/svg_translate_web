@@ -19,6 +19,7 @@ from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 from werkzeug.datastructures import ImmutableMultiDict
 
+from ....database import db_session
 from ....database.exceptions import DuplicateRecordError
 from ....database.models import TemplateRecord
 from ....database.services import (
@@ -33,7 +34,7 @@ class TemplatesRoutesFuncs:
     """Shared helpers used by the admin templates MethodViews."""
 
     def __init__(self) -> None:
-        self.service = TemplateDbService()
+        self.service = TemplateDbService(session=db_session)
 
     def _add_template(self, request_form: dict[str, Any] | ImmutableMultiDict) -> ResponseReturnValue:
         """Create a new template from the submitted title."""

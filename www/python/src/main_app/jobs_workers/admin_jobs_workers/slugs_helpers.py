@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from ...database import db_session
 from ...database.services import OwidSlugRedirectsDbService
 from ...database.templates_utils import TemplateDataHelper
 
@@ -27,7 +28,9 @@ def check_slugs_url(slug_to_check: str, original_chart_url: str | None) -> bool:
         return False
 
     try:
-        OwidSlugRedirectsDbService().add_new_slug_redirect(slug=slug_to_check, redirect_to=original_slug)
+        OwidSlugRedirectsDbService(session=db_session).add_new_slug_redirect(
+            slug=slug_to_check, redirect_to=original_slug
+        )
         return True
     except Exception as e:
         logger.error("Error adding slug redirect: %s", e)

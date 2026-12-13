@@ -10,6 +10,7 @@ from flask import (
 )
 from flask.views import MethodView
 
+from ....database import db_session
 from ....database.services import (
     TemplateDbService,
 )
@@ -21,7 +22,7 @@ class TemplatesView(MethodView):
     """View to render the public templates dashboard page."""
 
     def __init__(self) -> None:
-        self.service = TemplateDbService()
+        self.service = TemplateDbService(session=db_session)
 
     def get(self) -> str:
         """Render the templates dashboard page."""

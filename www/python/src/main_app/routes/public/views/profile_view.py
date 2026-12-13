@@ -6,6 +6,7 @@ from flask import Blueprint, flash, render_template
 from flask.views import MethodView
 
 from ....core.auth.current_user_resolver import CurrentUserResolver
+from ....database import db_session
 from ....database.services import JobsDbService, UserJobsStats
 from ....jobs_workers.workers_lists import jobs_data_public
 
@@ -19,7 +20,7 @@ class ProfileView(MethodView):
     URL_PREFIX = "/profile"
 
     def __init__(self) -> None:
-        self.jobs_service = JobsDbService()
+        self.jobs_service = JobsDbService(session=db_session)
 
     def get(self, user_name: str = "") -> str:
         """Render user profile page with job statistics."""

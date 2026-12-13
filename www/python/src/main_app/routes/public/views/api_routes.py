@@ -9,6 +9,7 @@ from flask import Blueprint, jsonify
 from flask.views import MethodView
 
 from ....clients.api_services.files_service import FilesService
+from ....database import db_session
 from ....database.models import TemplateRecord
 from ....database.services import (
     ChartAndTemplate,
@@ -25,7 +26,7 @@ class TemplatesListView(MethodView):
     """View to list templates with an aggregate summary as JSON."""
 
     def __init__(self) -> None:
-        self.templates_service = TemplateDbService()
+        self.templates_service = TemplateDbService(session=db_session)
 
     def get(self, filter: str = ""):
         """Return templates and summary counts as JSON."""
@@ -76,7 +77,7 @@ class TemplatesMismatchedYearsView(MethodView):
     """View to list templates whose years mismatch their charts."""
 
     def __init__(self) -> None:
-        self.templates_service = TemplateDbService()
+        self.templates_service = TemplateDbService(session=db_session)
 
     def get(self):
         """Return mismatched-year templates as JSON."""
@@ -94,7 +95,7 @@ class TemplatesNeedUpdateListView(MethodView):
     """View to list templates that need a year update."""
 
     def __init__(self) -> None:
-        self.views_service = ViewsDbService()
+        self.views_service = ViewsDbService(session=db_session)
 
     def get(self):
         """Return templates needing an update as JSON."""
@@ -123,8 +124,8 @@ class OwidChartsListView(MethodView):
     """View to list OWID charts, optionally filtered by template."""
 
     def __init__(self) -> None:
-        self.owid_charts_service = OwidChartsDbService()
-        self.charts_and_tmps_service = ChartsAndTemplatesDbService()
+        self.owid_charts_service = OwidChartsDbService(session=db_session)
+        self.charts_and_tmps_service = ChartsAndTemplatesDbService(session=db_session)
 
     def get(self, template_filter: str = ""):
         """Return charts and summary counts as JSON."""

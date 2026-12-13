@@ -19,6 +19,7 @@ from ....app_services.new_wikitext import (
 from ....clients.api_services import MwClientPage
 from ....clients.api_services.files_service import FilesService
 from ....config import get_settings
+from ....database import db_session
 from ....database.models import TemplateRecord
 from ....database.services import ChartsAndTemplatesDbService
 from .objects import CropFileProcessingInfo, FileStep
@@ -49,7 +50,7 @@ class OneFileProcessor:
         self.cropped_dir = cropped_dir or crop_main_files_path / "cropped"
 
         self.files_service = files_service or FilesService()
-        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesDbService()
+        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesDbService(session=db_session)
 
     # ------------------------------------------------------------------
     # Per-template orchestration

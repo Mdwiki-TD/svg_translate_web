@@ -85,7 +85,7 @@ class MsgStatusDetail(SharedMapToJson):
 
 
 @dataclass
-class StageDetail(SharedMapToJson):
+class StageDetail(MsgStatusDetail):
     name: str = ""
     status: STATUS_LITERAL = "pending"
     message: str = ""
