@@ -45,8 +45,8 @@ class UpdateFilesWikiTextWorker(BaseObjectsJobWorker[UpdateFilesWikiTextObject])
             site=self._site,  # pyright: ignore[reportArgumentType]
         )
 
-        self.template_service = template_service or TemplateService()
-        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesService()
+        self.template_service = template_service or TemplateService(session=self.session)
+        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesService(session=self.session)
 
     def create_result(self) -> UpdateFilesWikiTextObject:
         """Create and return the specific result object instance."""

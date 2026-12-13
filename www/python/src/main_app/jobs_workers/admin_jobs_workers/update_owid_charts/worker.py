@@ -95,7 +95,7 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
     ) -> None:
         super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
-        self.owid_charts_service = owid_charts_service or OwidChartsService()
+        self.owid_charts_service = owid_charts_service or OwidChartsService(session=self.session)
 
     def create_result(self) -> UpdateOwidChartsWorkerObject:
         """Create and return the specific result object instance."""

@@ -39,7 +39,7 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
         super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
 
-        self.template_service = template_service or TemplateService()
+        self.template_service = template_service or TemplateService(session=self.session)
 
     def create_result(self) -> AddSvgLanguagesWorkerObject:
         """Create and return the specific result object instance."""

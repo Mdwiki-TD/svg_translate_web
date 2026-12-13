@@ -44,7 +44,7 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
         super().__init__(data, session=session)
         self.upload_limit = self.args.get("upload_limit") or 0
 
-        self.template_service = template_service or TemplateService()
+        self.template_service = template_service or TemplateService(session=self.session)
 
         self.exists: dict[str, Any] = {}
 

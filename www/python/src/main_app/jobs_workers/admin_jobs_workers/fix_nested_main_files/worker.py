@@ -39,7 +39,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
         self.fix_nested_processer = fix_nested_processer or NestedStructureService(
             strategy="flatten",
         )
-        self.template_service = template_service or TemplateService()
+        self.template_service = template_service or TemplateService(session=self.session)
 
     def create_result(self) -> FixNestedMainFilesWorkerObject:
         """Create and return the specific result object instance."""

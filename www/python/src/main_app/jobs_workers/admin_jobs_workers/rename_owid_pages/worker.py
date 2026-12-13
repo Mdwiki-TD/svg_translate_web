@@ -52,7 +52,7 @@ class RenameOwidPagesWorker(BaseObjectsJobWorker[RenameOwidPagesWorkerObject]):
         mw_client_cls: MwClientPage | None = None,
     ) -> None:
         super().__init__(data, session=session)
-        self.template_service = template_service or TemplateService()
+        self.template_service = template_service or TemplateService(session=self.session)
         self.mw_client_cls = mw_client_cls or MwClientPage
 
     def create_result(self) -> RenameOwidPagesWorkerObject:

@@ -41,7 +41,7 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
         self.limit_items = self.args.get("limit_items") or 0
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
 
-        self.template_service = template_service or TemplateService()
+        self.template_service = template_service or TemplateService(session=self.session)
 
     def create_result(self) -> CreateOwidPagesWorkerObject:
         """Create and return the specific result object instance."""

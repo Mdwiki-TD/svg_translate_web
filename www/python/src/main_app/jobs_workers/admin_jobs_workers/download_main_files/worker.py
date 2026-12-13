@@ -40,7 +40,7 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
 
         self.result.output_path = str(self.output_dir)
 
-        self.template_service = template_service or TemplateService()
+        self.template_service = template_service or TemplateService(session=self.session)
 
     def create_result(self) -> DownloadMainFilesWorkerObject:
         """Create and return the specific result object instance."""

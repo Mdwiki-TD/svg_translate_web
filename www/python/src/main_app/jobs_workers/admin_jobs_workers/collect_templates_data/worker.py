@@ -42,9 +42,9 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
         owid_charts_service: OwidChartsService | None = None,
     ) -> None:
         super().__init__(data, session=session)
-        self.template_service = template_service or TemplateService()
-        self.views_service = views_service or ViewsService()
-        self.owid_charts_service = owid_charts_service or OwidChartsService()
+        self.template_service = template_service or TemplateService(session=self.session)
+        self.views_service = views_service or ViewsService(session=self.session)
+        self.owid_charts_service = owid_charts_service or OwidChartsService(session=self.session)
 
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
         self.files_processor = OneFileProcessor(
