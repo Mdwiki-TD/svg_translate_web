@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from src.main_app.database.exceptions import DuplicateRecordError, RecordNotFoundError
 from src.main_app.database.models import UserRecord
-from src.main_app.database.services.users.users_service import UsersService
+from src.main_app.database.services.users.users_service import UsersDbService
 
 pytestmark = pytest.mark.unit
 
@@ -13,11 +13,11 @@ pytestmark = pytest.mark.unit
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.service = UsersService()
+        self.service = UsersDbService()
 
 
 class TestUsersService(TestSetup):
-    """Tests for UsersService class."""
+    """Tests for UsersDbService class."""
 
     def test_user_workflow(self) -> None:
         # Create a user with optional metadata fields and verify retrieval.

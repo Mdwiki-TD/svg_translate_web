@@ -28,11 +28,11 @@ def mock_fix_nested_admin_services(mock_before_run, monkeypatch: pytest.MonkeyPa
         "get_user_site": mock_base_worker["get_user_site"],
     }
 
-    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsService.update_job_status", mocks["update_job_status"])
+    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsDbService.update_job_status", mocks["update_job_status"])
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobFilesService.save_result", mocks["save_result"])
 
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.TemplateService.all_templates",
+        "src.main_app.jobs_workers.admin_jobs_workers.fix_nested_main_files.worker.TemplateDbService.all_templates",
         mocks["list"],
     )
     monkeypatch.setattr(

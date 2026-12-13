@@ -8,25 +8,25 @@ import pytest
 from flask.testing import FlaskClient
 from src.main_app.clients.api_services.files_service import FileLanguagesMap
 from src.main_app.database.services import (
-    OwidChartsService,
-    TemplateService,
+    OwidChartsDbService,
+    TemplateDbService,
 )
 
 
 @pytest.fixture
-def template_svc() -> TemplateService:
-    return TemplateService()
+def template_svc() -> TemplateDbService:
+    return TemplateDbService()
 
 
 @pytest.fixture
-def owid_charts_svc() -> OwidChartsService:
-    return OwidChartsService()
+def owid_charts_svc() -> OwidChartsDbService:
+    return OwidChartsDbService()
 
 
 class TestTemplatesList:
     """Tests for GET /api/templates."""
 
-    def test_templates_list(self, test_client: FlaskClient, template_svc: TemplateService) -> None:
+    def test_templates_list(self, test_client: FlaskClient, template_svc: TemplateDbService) -> None:
         """list returns list of templates; response has data and summary."""
         template_svc.add_template_data({"title": "T1", "main_file": "f1.svg"})
         template_svc.add_template_data({"title": "T2"})
@@ -41,7 +41,7 @@ class TestTemplatesList:
         assert body["data"][1]["title"] == "T2"
         assert body["summary"]["total"] == 2
 
-    def test_templates_list_summary_counts(self, test_client: FlaskClient, template_svc: TemplateService) -> None:
+    def test_templates_list_summary_counts(self, test_client: FlaskClient, template_svc: TemplateDbService) -> None:
         """Summary counts reflect which optional fields are set."""
         template_svc.add_template_data(
             {
@@ -84,7 +84,7 @@ class TestTemplatesNeedUpdateList:
     """Tests for GET /api/templates-need-update."""
 
     def test_templates_need_update_list(
-        self, test_client: FlaskClient, template_svc: TemplateService, owid_charts_svc: OwidChartsService
+        self, test_client: FlaskClient, template_svc: TemplateDbService, owid_charts_svc: OwidChartsDbService
     ) -> None:
         """list_templates_need_update returns records; JSON has data key."""
         owid_charts_svc.create(
@@ -129,7 +129,7 @@ class TestOwidChartsList:
     """Tests for GET /api/owidcharts/."""
 
     @pytest.fixture(autouse=True)
-    def _setup_data(self, template_svc: TemplateService, owid_charts_svc: OwidChartsService) -> None:
+    def _setup_data(self, template_svc: TemplateDbService, owid_charts_svc: OwidChartsDbService) -> None:
         # chart1: published, has map, has timeline, has matching template
         owid_charts_svc.create(
             slug="s1",

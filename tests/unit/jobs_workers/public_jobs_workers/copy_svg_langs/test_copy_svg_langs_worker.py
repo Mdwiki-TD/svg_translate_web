@@ -139,9 +139,9 @@ def mock_clients(
     """"""
     mock_get_user_site = MagicMock(return_value=mock_site)
 
-    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsService.update_job_status", MagicMock())
+    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsDbService.update_job_status", MagicMock())
     monkeypatch.setattr(
-        "src.main_app.jobs.base_worker.JobsService.update_job_status_with_retry",
+        "src.main_app.jobs.base_worker.JobsDbService.update_job_status_with_retry",
         MagicMock(),
     )
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobFilesService.save_result", MagicMock())

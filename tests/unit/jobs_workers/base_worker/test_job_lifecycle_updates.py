@@ -5,7 +5,7 @@ from flask.app import Flask
 from sqlalchemy import text
 from src.main_app.database import db, db_session
 from src.main_app.database.models.jobs import JobRecord
-from src.main_app.database.services.jobs_service import JobsService
+from src.main_app.database.services.jobs_service import JobsDbService
 from src.main_app.jobs.base_worker import BaseObjectsJobWorker
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs.shared_objects import SharedworkerObject
@@ -31,7 +31,7 @@ class MockWorker(BaseObjectsJobWorker[SharedworkerObject]):
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.job_service = JobsService()
+        self.job_service = JobsDbService()
 
 
 class TestJob(TestSetup):

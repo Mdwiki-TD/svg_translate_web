@@ -1,6 +1,6 @@
 # pyright: reportAttributeAccessIssue=false
 """
-Tests for UserTokenService.
+Tests for UserTokenDbService.
 
 Part 1 (integration): every public method against the real test database.
 Part 2 (unit): retry_on_db_disconnect behaviour on the decorated method
@@ -20,8 +20,8 @@ import pytest
 from sqlalchemy.exc import OperationalError
 from src.main_app.database import db_session
 from src.main_app.database.models import AdminUserRecord
-from src.main_app.database.services.users.user_token_service import UserTokenService
-from src.main_app.database.services.users.users_service import UsersService
+from src.main_app.database.services.users.user_token_service import UserTokenDbService
+from src.main_app.database.services.users.users_service import UsersDbService
 
 
 # --------------------------------------------------------------------------- #
@@ -33,8 +33,8 @@ def unique_name(prefix: str = "svc") -> str:
 
 class TestSetup:
     def setup_method(self):
-        self.service = UserTokenService()
-        self.user_service = UsersService()
+        self.service = UserTokenDbService()
+        self.user_service = UsersDbService()
 
     def make_user(self, prefix: str = "svc"):
         user = self.user_service.create_user(unique_name(prefix))
@@ -321,10 +321,10 @@ def make_session(side_effects: list) -> MagicMock:
 
 
 @pytest.fixture
-def retry_service(monkeypatch) -> UserTokenService:
+def retry_service(monkeypatch) -> UserTokenDbService:
     monkeypatch.setattr("time.sleep", lambda _s: None)  # no real backoff
     monkeypatch.setattr(db_session, "rollback", MagicMock())  # keep the shared session untouched
-    return UserTokenService()
+    return UserTokenDbService()
 
 
 class TestGetAuthenticatedUserTokenUnit:
@@ -390,7 +390,7 @@ class TestRetryOnDisconnectContext:
     does not start with "Test"); each subclass sets:
     """
 
-    def call(self, service: UserTokenService, *args: Any) -> Any:
+    def call(self, service: UserTokenDbService, *args: Any) -> Any:
         return service.get_authenticated_user_context(*args)
 
     def test_no_retry_on_success(self, retry_service):

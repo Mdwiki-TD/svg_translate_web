@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl, urlencode
 from flask import Flask, Response, flash, jsonify, render_template, request
 from flask_wtf.csrf import CSRFError
 
-from ..database.services.error_log_service import ErrorLogService
+from ..database.services.error_log_service import ErrorLogDbService
 
 _logger = logging.getLogger("request_debug")
 _logger.propagate = False  # not linked to root handlers
@@ -126,7 +126,7 @@ class ErrorHandler:
             e,
         )
         # Also persist to the database (detailed row + daily counter); the service never raises
-        ErrorLogService().log_request(
+        ErrorLogDbService().log_request(
             status_code=getattr(e, "code", None) or 500,
             error=e,
             query=cls.safe_query(),

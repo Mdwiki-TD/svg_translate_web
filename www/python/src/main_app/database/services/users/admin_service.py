@@ -18,7 +18,7 @@ from ..crud_service import SESSION_VAR, CRUDService
 logger = logging.getLogger(__name__)
 
 
-class AdminService(CRUDService[AdminUserRecord]):
+class AdminDbService(CRUDService[AdminUserRecord]):
     """
     A service class for managing admin records, providing CRUD operations and additional admin-specific functionality.
     Inherits from CRUDService to handle basic database operations.
@@ -108,5 +108,5 @@ class AdminService(CRUDService[AdminUserRecord]):
 
 
 __all__ = [
-    "AdminService",
+    "AdminDbService",
 ]

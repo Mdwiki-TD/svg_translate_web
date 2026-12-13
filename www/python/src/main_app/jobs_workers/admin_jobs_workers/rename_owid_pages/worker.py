@@ -24,7 +24,7 @@ import mwclient.page
 
 from ....clients.api_services import MwClientPage
 from ....database import SESSION_VAR
-from ....database.services import TemplateService
+from ....database.services import TemplateDbService
 from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import RenameInfo, RenameOwidPagesWorkerObject
 
@@ -48,11 +48,11 @@ class RenameOwidPagesWorker(BaseObjectsJobWorker[RenameOwidPagesWorkerObject]):
         self,
         data: JobsRunner,
         session: SESSION_VAR | None = None,
-        template_service: TemplateService | None = None,
+        template_service: TemplateDbService | None = None,
         mw_client_cls: MwClientPage | None = None,
     ) -> None:
         super().__init__(data, session=session)
-        self.template_service = template_service or TemplateService(session=self.session)
+        self.template_service = template_service or TemplateDbService(session=self.session)
         self.mw_client_cls = mw_client_cls or MwClientPage
 
     def create_result(self) -> RenameOwidPagesWorkerObject:

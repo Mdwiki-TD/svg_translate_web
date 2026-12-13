@@ -13,7 +13,7 @@ from flask import (
 )
 from flask.views import MethodView
 
-from ...database.services import JobsService
+from ...database.services import JobsDbService
 from ...decorators import admin_required
 from ...jobs_workers.workers_lists import jobs_data_admins
 
@@ -36,7 +36,7 @@ class AdminDashboardView(MethodView):
     def get(self) -> str:
         """List the most recent jobs with display names and detail URLs."""
         try:
-            jobs = JobsService().list_jobs(limit=100)
+            jobs = JobsDbService().list_jobs(limit=100)
         except Exception as e:
             logger.error("Failed to list jobs: %s", str(e))
             flash("Failed to list jobs", "error")

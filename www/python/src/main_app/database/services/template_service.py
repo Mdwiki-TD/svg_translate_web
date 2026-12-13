@@ -14,7 +14,7 @@ from .crud_service import SESSION_VAR, CRUDService
 logger = logging.getLogger(__name__)
 
 
-class TemplateService(CRUDService[TemplateRecord]):
+class TemplateDbService(CRUDService[TemplateRecord]):
     model = TemplateRecord
 
     def __init__(self, session: SESSION_VAR | None = None) -> None:
@@ -79,5 +79,5 @@ class TemplateService(CRUDService[TemplateRecord]):
 
 
 __all__ = [
-    "TemplateService",
+    "TemplateDbService",
 ]

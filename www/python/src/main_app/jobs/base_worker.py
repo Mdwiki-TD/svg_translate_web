@@ -14,7 +14,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from ..clients.api_services import WikiSiteClient
 from ..config import Settings, get_settings
 from ..database import db_session
-from ..database.services import SESSION_VAR, JobsService
+from ..database.services import SESSION_VAR, JobsDbService
 from .jobs_files_service import JobFilesService
 from .jobs_lifetime.jobs_canceller import JobCanceller
 from .objects import JobsRunner
@@ -55,14 +55,14 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
         data: JobsRunner,
         *,
         wikisite_client: WikiSiteClient | None = None,
-        jobs_service: JobsService | None = None,
+        jobs_service: JobsDbService | None = None,
         jobs_files_service: JobFilesService | None = None,
         app_settings: Settings | None = None,
         session: SESSION_VAR | None = None,
     ) -> None:
         self.session = session or db_session
         self.wikisite_client = wikisite_client or WikiSiteClient()
-        self.jobs_service = jobs_service or JobsService(session=self.session)
+        self.jobs_service = jobs_service or JobsDbService(session=self.session)
         self.app_settings = app_settings or get_settings()
 
         if data.job_for_admin:

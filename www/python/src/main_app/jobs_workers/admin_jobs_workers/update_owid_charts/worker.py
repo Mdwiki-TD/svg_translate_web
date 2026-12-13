@@ -26,7 +26,7 @@ from sqlalchemy.exc import OperationalError
 from ....clients.api_services import OwidClient
 from ....database import SESSION_VAR
 from ....database.models import OwidChartRecord
-from ....database.services import OwidChartsService
+from ....database.services import OwidChartsDbService
 from ....jobs import BaseObjectsJobWorker, JobsRunner
 from ..slugs_helpers import check_slugs_url
 from .objects import ChartNewInfo, UpdateOwidChartsWorkerObject
@@ -91,11 +91,11 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
         self,
         data: JobsRunner,
         session: SESSION_VAR | None = None,
-        owid_charts_service: OwidChartsService | None = None,
+        owid_charts_service: OwidChartsDbService | None = None,
     ) -> None:
         super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
-        self.owid_charts_service = owid_charts_service or OwidChartsService(session=self.session)
+        self.owid_charts_service = owid_charts_service or OwidChartsDbService(session=self.session)
 
     def create_result(self) -> UpdateOwidChartsWorkerObject:
         """Create and return the specific result object instance."""

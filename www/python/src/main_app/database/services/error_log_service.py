@@ -120,7 +120,7 @@ def _since_day(days: int) -> date:
     return _utcnow().date() - timedelta(days=days)
 
 
-class ErrorLogService(CRUDService[ErrorLogRecord]):
+class ErrorLogDbService(CRUDService[ErrorLogRecord]):
     model = ErrorLogRecord
 
     def __init__(self, session: SESSION_VAR | None = None) -> None:
@@ -388,5 +388,5 @@ class ErrorLogService(CRUDService[ErrorLogRecord]):
 __all__ = [
     "DETAIL_RETENTION_DAYS",
     "BackfillAlreadyDoneError",
-    "ErrorLogService",
+    "ErrorLogDbService",
 ]

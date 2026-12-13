@@ -84,7 +84,7 @@ class ChartAndTemplate:
         return summary
 
 
-class ChartsAndTemplatesService:
+class ChartsAndTemplatesDbService:
     def __init__(self, session: SESSION_VAR | None = None) -> None:
         self.session = session or db_session
 
@@ -150,5 +150,5 @@ class ChartsAndTemplatesService:
 
 
 __all__ = [
-    "ChartsAndTemplatesService",
+    "ChartsAndTemplatesDbService",
 ]

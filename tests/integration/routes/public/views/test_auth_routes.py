@@ -22,7 +22,7 @@ from src.main_app.core.rate_limit import (
     LOGIN_LIMIT_STRATEGY,
     limiter,
 )
-from src.main_app.database.services import UsersService, UserTokenService
+from src.main_app.database.services import UsersDbService, UserTokenDbService
 from src.main_app.routes.public.views.auth_route import OAuthCallbackView  # noqa: F401
 
 
@@ -176,9 +176,9 @@ class TestCallback:
 
         # Verify user was persisted to the real DB
         with mock_app.app_context():
-            user = UsersService().get_user_by_username("Tester")
+            user = UsersDbService().get_user_by_username("Tester")
             assert user is not None
-            token = UserTokenService().get_record_by_id(user.user_id)
+            token = UserTokenDbService().get_record_by_id(user.user_id)
             assert token is not None
 
         with test_client.session_transaction() as sess:
@@ -237,9 +237,9 @@ class TestLogout:
         """Logout should delete the user token from DB and clear the session."""
         # Seed a real user + token in the DB
         with mock_app.app_context():
-            user = UsersService().create_user("LogoutUser")
+            user = UsersDbService().create_user("LogoutUser")
             assert user is not None
-            UserTokenService().upsert_user_token(
+            UserTokenDbService().upsert_user_token(
                 user_id=user.user_id,
                 encrypted_token=b"ak",
                 encrypted_secret=b"as",
@@ -257,7 +257,7 @@ class TestLogout:
 
         # Verify token was deleted from the real DB
         with mock_app.app_context():
-            token = UserTokenService().get_record_by_id(user_id)
+            token = UserTokenDbService().get_record_by_id(user_id)
             assert token is None
 
         with test_client.session_transaction() as sess:

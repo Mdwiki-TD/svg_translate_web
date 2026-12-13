@@ -12,7 +12,7 @@ from ....clients.api_services import FilesService
 from ....clients.api_services.files_service import DownloadAndSaveData
 from ....database import SESSION_VAR
 from ....database.models import TemplateRecord
-from ....database.services import TemplateService
+from ....database.services import TemplateDbService
 from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import DownloadMainFilesWorkerObject, FileInfo
 
@@ -29,7 +29,7 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
         data: JobsRunner,
         session: SESSION_VAR | None = None,
         output_dir: Path | None = None,
-        template_service: TemplateService | None = None,
+        template_service: TemplateDbService | None = None,
         files_service: FilesService | None = None,
     ) -> None:
         super().__init__(data, session=session)
@@ -40,7 +40,7 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
 
         self.result.output_path = str(self.output_dir)
 
-        self.template_service = template_service or TemplateService(session=self.session)
+        self.template_service = template_service or TemplateDbService(session=self.session)
 
     def create_result(self) -> DownloadMainFilesWorkerObject:
         """Create and return the specific result object instance."""

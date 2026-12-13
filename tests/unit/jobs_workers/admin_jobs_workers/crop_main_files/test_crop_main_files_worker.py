@@ -58,7 +58,7 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
     mocks["MwClientPage"].return_value.exists.return_value = False
 
     monkeypatch.setattr(
-        "src.main_app.jobs.base_worker.JobsService.update_job_status",
+        "src.main_app.jobs.base_worker.JobsDbService.update_job_status",
         mocks["update_job_status"],
     )
     monkeypatch.setattr(
@@ -66,11 +66,11 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
         mocks["save_result"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs.base_worker.JobsService.is_job_cancelled",
+        "src.main_app.jobs.base_worker.JobsDbService.is_job_cancelled",
         mocks["is_job_cancelled"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.worker.TemplateService.list_items",
+        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.worker.TemplateDbService.list_items",
         mocks["template_service_list"],
     )
     monkeypatch.setattr(
@@ -83,7 +83,7 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
         mocks["MwClientPage"],
     )
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.files_processor.ChartsAndTemplatesService",
+        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.files_processor.ChartsAndTemplatesDbService",
         MagicMock(return_value=mocks["charts_and_tmps_service"]),
     )
     monkeypatch.setattr(
@@ -1095,7 +1095,7 @@ class TestCropMainFilesProcessorRun:
         mock_save_job_result = MagicMock()
         mock_is_job_cancelled_file_exist = MagicMock(return_value=False)
         monkeypatch.setattr(
-            "src.main_app.jobs.base_worker.JobsService.update_job_status",
+            "src.main_app.jobs.base_worker.JobsDbService.update_job_status",
             mock_update_job_status,
         )
         monkeypatch.setattr(

@@ -27,7 +27,7 @@ class CRUDService[ModelT]:
     Generic CRUD service wrapping a single SQLAlchemy model.
 
     The model class is resolved automatically from the generic argument
-    of the subclass, e.g. ``class AdminService(CRUDService[AdminUserRecord, int])``.
+    of the subclass, e.g. ``class AdminDbService(CRUDService[AdminUserRecord, int])``.
     """
 
     model: type[ModelT]

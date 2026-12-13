@@ -9,7 +9,7 @@ from .crud_service import SESSION_VAR
 logger = logging.getLogger(__name__)
 
 
-class ViewsService:
+class ViewsDbService:
     def __init__(self, session: SESSION_VAR | None = None) -> None:
         self.session = session or db_session
 
@@ -20,5 +20,5 @@ class ViewsService:
 
 
 __all__ = [
-    "ViewsService",
+    "ViewsDbService",
 ]

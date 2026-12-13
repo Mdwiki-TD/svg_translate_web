@@ -638,7 +638,7 @@ The key architectural separation is:
 - **JobStarter:** validates and submits jobs.
 - **JobsQueue:** orders, claims, and dispatches jobs.
 - **Backend:** executes a claimed job.
-- **JobsService:** persists and updates job state.
+- **JobsDbService:** persists and updates job state.
 - **Lifecycle hooks and recovery:** advance the queue and recover
   missed dispatches.
 

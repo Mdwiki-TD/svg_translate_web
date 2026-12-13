@@ -14,7 +14,7 @@ from ..crud_service import SESSION_VAR, CRUDService
 logger = logging.getLogger(__name__)
 
 
-class SettingsService(CRUDService[SettingRecord]):
+class SettingsDbService(CRUDService[SettingRecord]):
     model = SettingRecord
 
     def __init__(self, session: SESSION_VAR | None = None) -> None:
@@ -149,5 +149,5 @@ class SettingsService(CRUDService[SettingRecord]):
 
 
 __all__ = [
-    "SettingsService",
+    "SettingsDbService",
 ]

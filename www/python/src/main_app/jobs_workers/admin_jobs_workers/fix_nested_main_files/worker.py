@@ -12,7 +12,7 @@ from typing import Any
 from ....app_services.copysvg_wrapper import NestedStructureService
 from ....clients.api_services import FilesService, UploadService
 from ....database import SESSION_VAR
-from ....database.services import TemplateService
+from ....database.services import TemplateDbService
 from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import FixNestedMainFilesWorkerObject, TitleInfo
 
@@ -28,7 +28,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
         self,
         data: JobsRunner,
         session: SESSION_VAR | None = None,
-        template_service: TemplateService | None = None,
+        template_service: TemplateDbService | None = None,
         files_service: FilesService | None = None,
         upload_service: UploadService | None = None,
         fix_nested_processer: NestedStructureService | None = None,
@@ -39,7 +39,7 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
         self.fix_nested_processer = fix_nested_processer or NestedStructureService(
             strategy="flatten",
         )
-        self.template_service = template_service or TemplateService(session=self.session)
+        self.template_service = template_service or TemplateDbService(session=self.session)
 
     def create_result(self) -> FixNestedMainFilesWorkerObject:
         """Create and return the specific result object instance."""

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import pytest
-from src.main_app.database.services.owid.owid_slug_redirects_service import OwidSlugRedirectsService
+from src.main_app.database.services.owid.owid_slug_redirects_service import OwidSlugRedirectsDbService
 
 
 class TestOwidSlugRedirectsService:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.service = OwidSlugRedirectsService()
+        self.service = OwidSlugRedirectsDbService()
         self.slug_redirect_record = self.service.create(slug="old-slug", redirect_to="new-slug")
 
     def test_add_new_slug_redirect_new(self) -> None:

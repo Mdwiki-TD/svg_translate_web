@@ -10,7 +10,7 @@ from ..crud_service import SESSION_VAR, CRUDService
 logger = logging.getLogger(__name__)
 
 
-class OwidSlugRedirectsService(CRUDService[OwidSlugRedirectRecord]):
+class OwidSlugRedirectsDbService(CRUDService[OwidSlugRedirectRecord]):
     model = OwidSlugRedirectRecord
 
     def __init__(self, session: SESSION_VAR | None = None) -> None:
@@ -99,5 +99,5 @@ class OwidSlugRedirectsService(CRUDService[OwidSlugRedirectRecord]):
 
 
 __all__ = [
-    "OwidSlugRedirectsService",
+    "OwidSlugRedirectsDbService",
 ]

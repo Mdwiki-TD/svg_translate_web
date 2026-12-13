@@ -64,7 +64,7 @@
 -   **Model `__init__` boilerplate**: Every model repeats the same `__init__` pattern (`for key, value in kwargs.items(): if hasattr(self, key): setattr(self, key, value)`). This is copy-pasted across 10+ models instead of being inherited from `BaseModel`.
 -   **Inconsistent `to_json()` implementations**: Some models use manual key lists, others use `__table__.columns`. `BaseModel.to_json()` exists but is overridden everywhere.
 -   **`Config` class has class-level AND instance-level initialization**: `app_settings = get_settings()` at class level (line 22 of `flask_config.py`) AND `app_settings = get_settings()` in `__init__` — confusing dual initialization.
--   **Service instantiation in route `__init__`**: Each MethodView creates service instances in `__init__` (e.g., `self.service = AdminService()`), meaning a new service is created per-request. These could be class-level or use dependency injection.
+-   **Service instantiation in route `__init__`**: Each MethodView creates service instances in `__init__` (e.g., `self.service = AdminDbService()`), meaning a new service is created per-request. These could be class-level or use dependency injection.
 -   **`UsersRoutes` has dead backward-compatibility code**: Lines 117-130 contain TODO-marked wrapper methods that duplicate MethodView functionality.
 -   **`templates.py` has a dead method**: `TemplatesRoutesFuncs.download_templates_json()` calls `create_json_file()` (module-level function) but also defines `self.create_json_file()` — the instance method shadows but is never called by `download_templates_json`.
 -   **Large route files**: `owid_charts.py` (280+ lines) and `templates.py` (270+ lines) combine business logic with HTTP handling.

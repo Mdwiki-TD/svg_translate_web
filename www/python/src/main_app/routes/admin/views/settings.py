@@ -18,7 +18,7 @@ from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 from werkzeug.datastructures import ImmutableMultiDict
 
-from ....database.services import SettingsService
+from ....database.services import SettingsDbService
 from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ class SettingsFuncs:
     """Shared service access and form-processing logic for the settings views."""
 
     def __init__(self) -> None:
-        self.service = SettingsService()
+        self.service = SettingsDbService()
 
     def settings_update_form(self, request_form: ImmutableMultiDict) -> tuple[list[str], list[str]]:
         """Apply the submitted settings form, returning ``(failed_keys, deleted_keys)``."""

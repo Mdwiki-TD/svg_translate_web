@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from src.main_app.database.services import OwidChartsService
+from src.main_app.database.services import OwidChartsDbService
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +34,7 @@ class TestCreateJsonFile:
 
     def _seed_chart(self, slug: str = "test-chart", title: str = "Test Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsService()
+        service = OwidChartsDbService()
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
@@ -82,11 +82,11 @@ class TestAddChart:
         )
 
         assert resp.status_code == 302
-        assert OwidChartsService().get_chart_by_slug("new-chart") is not None
+        assert OwidChartsDbService().get_chart_by_slug("new-chart") is not None
 
     def test_value_error(self, client):
         """POST /add with duplicate slug should redirect."""
-        service = OwidChartsService()
+        service = OwidChartsDbService()
         service.add_chart(slug="dup-chart", title="Dup")
 
         resp = client.post(
@@ -98,7 +98,7 @@ class TestAddChart:
 
     def test_from_popup_error(self, client):
         """POST /add from popup with error should redirect back to popup."""
-        service = OwidChartsService()
+        service = OwidChartsDbService()
         service.add_chart(slug="popup-dup", title="Popup Dup")
 
         resp = client.post(
@@ -114,7 +114,7 @@ class TestUpdateChart:
 
     def _seed_chart(self, slug: str = "update-chart", title: str = "Update Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsService()
+        service = OwidChartsDbService()
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
@@ -137,7 +137,7 @@ class TestUpdateChart:
         )
 
         assert resp.status_code == 302
-        updated = OwidChartsService().get_chart_by_id(chart.chart_id)
+        updated = OwidChartsDbService().get_chart_by_id(chart.chart_id)
         assert updated.title == "New Title"
 
     def test_record_none(self, client):
@@ -164,7 +164,7 @@ class TestDeleteChart:
 
     def _seed_chart(self, slug: str = "del-chart", title: str = "Delete Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsService()
+        service = OwidChartsDbService()
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
@@ -175,7 +175,7 @@ class TestDeleteChart:
         resp = client.post(f"/admin_panel/owidcharts/{chart.chart_id}/delete")
 
         assert resp.status_code == 302
-        assert OwidChartsService().get_chart_by_id(chart.chart_id) is None
+        assert OwidChartsDbService().get_chart_by_id(chart.chart_id) is None
 
     def test_not_found(self, client):
         """POST /<chart_id>/delete with nonexistent id should redirect."""
@@ -202,7 +202,7 @@ class TestEditChart:
 
     def _seed_chart(self, slug: str = "edit-chart", title: str = "Edit Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsService()
+        service = OwidChartsDbService()
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 

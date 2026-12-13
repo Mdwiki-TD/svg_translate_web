@@ -65,11 +65,11 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
     mock_template_service.get_template_by_title = MagicMock()
 
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateService",
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.TemplateDbService",
         MagicMock(return_value=mock_template_service),
     )
     monkeypatch.setattr(
-        "src.main_app.jobs.base_worker.JobsService.update_job_status",
+        "src.main_app.jobs.base_worker.JobsDbService.update_job_status",
         mocks["update_job_status"],
     )
     monkeypatch.setattr(
@@ -96,7 +96,7 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_before
     _mock_class.return_value = _mock_instance
 
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.OwidChartsService", _mock_class
+        "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.worker.OwidChartsDbService", _mock_class
     )
     monkeypatch.setattr(
         "src.main_app.jobs_workers.admin_jobs_workers.collect_templates_data.files_processor.OwidClient.fetch_grapher_metadata_raw",

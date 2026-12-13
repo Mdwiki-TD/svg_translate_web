@@ -139,7 +139,7 @@ def test_init_with_defaults(mock_settings: SimpleNamespace) -> None:
         patch("src.main_app.core.auth.flow.get_settings", return_value=mock_settings),
         patch("src.main_app.core.auth.flow.OAuthService") as mock_oauth_cls,
         patch("src.main_app.core.auth.flow.TokenManager") as mock_tm_cls,
-        patch("src.main_app.core.auth.flow.UsersService") as mock_us_cls,
+        patch("src.main_app.core.auth.flow.UsersDbService") as mock_us_cls,
         patch("src.main_app.core.auth.flow.SignedTokenService") as mock_ts_cls,
     ):
         svc = AuthFlowService()

@@ -9,14 +9,14 @@ import pytest
 from sqlalchemy.exc import OperationalError
 from src.main_app.database.exceptions import DuplicateRecordError
 from src.main_app.database.models import JobRecord
-from src.main_app.database.services import JobsService, JobStats, UserJobsStats
+from src.main_app.database.services import JobsDbService, JobStats, UserJobsStats
 from src.main_app.database.services.jobs_service import _normalize_limit
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.job_service = JobsService()
+        self.job_service = JobsDbService()
 
 
 class TestGet(TestSetup):

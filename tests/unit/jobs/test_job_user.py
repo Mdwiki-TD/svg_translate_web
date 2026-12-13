@@ -13,7 +13,7 @@ def mock_user_token_service_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock_class = MagicMock()
     _mock_class.return_value = MagicMock()
     monkeypatch.setattr(
-        "src.main_app.database.services.users.user_token_service.UserTokenService",
+        "src.main_app.database.services.users.user_token_service.UserTokenDbService",
         _mock_class,
     )
     return _mock_class

@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import Mock
 
 import pytest
-from src.main_app.database.services import TemplateService
+from src.main_app.database.services import TemplateDbService
 from src.main_app.routes.admin.views import templates
 
 
@@ -25,7 +25,7 @@ def flash_redirect_mocks(monkeypatch: pytest.MonkeyPatch):
 
 def test_update_template_uses_request_form_type_parameter(mock_app, flash_redirect_mocks):
     """Test that _update_template parses id as int (type=int parameter)."""
-    svc = TemplateService()
+    svc = TemplateDbService()
     created = svc.add_template_data({"title": "Test Title", "main_file": "test.svg"})
 
     templates.TemplatesRoutesFuncs()._update_template(
@@ -39,7 +39,7 @@ def test_update_template_uses_request_form_type_parameter(mock_app, flash_redire
 
 def test_update_template_correct_error_message_for_missing_title(mock_app, flash_redirect_mocks):
     """Test that _update_template shows correct error message for update (not 'add')."""
-    svc = TemplateService()
+    svc = TemplateDbService()
     created = svc.add_template_data({"title": "Existing", "main_file": "test.svg"})
 
     templates.TemplatesRoutesFuncs()._update_template({"id": created.id, "title": "", "main_file": "test.svg"})

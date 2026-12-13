@@ -20,7 +20,7 @@ from ....clients.api_services import MwClientPage
 from ....clients.api_services.files_service import FilesService
 from ....config import get_settings
 from ....database.models import TemplateRecord
-from ....database.services import ChartsAndTemplatesService
+from ....database.services import ChartsAndTemplatesDbService
 from .objects import CropFileProcessingInfo, FileStep
 from .steps import CropMainFilesSteps
 
@@ -34,7 +34,7 @@ class OneFileProcessor:
         site: Site,
         args: dict[str, Any],
         files_service: FilesService | None = None,
-        charts_and_tmps_service: ChartsAndTemplatesService | None = None,
+        charts_and_tmps_service: ChartsAndTemplatesDbService | None = None,
         *,
         original_dir: Path | None = None,
         cropped_dir: Path | None = None,
@@ -49,7 +49,7 @@ class OneFileProcessor:
         self.cropped_dir = cropped_dir or crop_main_files_path / "cropped"
 
         self.files_service = files_service or FilesService()
-        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesService()
+        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesDbService()
 
     # ------------------------------------------------------------------
     # Per-template orchestration

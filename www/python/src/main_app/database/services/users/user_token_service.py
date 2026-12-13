@@ -18,7 +18,7 @@ from ..utils import retry_on_db_disconnect
 logger = logging.getLogger(__name__)
 
 
-class UserTokenService(CRUDService[UserTokenRecord]):
+class UserTokenDbService(CRUDService[UserTokenRecord]):
     """Stores and retrieves already-encrypted OAuth tokens."""
 
     model = UserTokenRecord
@@ -110,5 +110,5 @@ class UserTokenService(CRUDService[UserTokenRecord]):
 
 
 __all__ = [
-    "UserTokenService",
+    "UserTokenDbService",
 ]

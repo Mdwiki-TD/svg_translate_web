@@ -64,7 +64,7 @@ def build_engine_options(uri: str, *, cli: bool) -> dict[str, Any]:
     return {
         "pool_pre_ping": True,  # validate a connection before using it
         "pool_size": 4,  # MUST equal `threads` in uwsgi.ini
-        "max_overflow": 2,  # for background threads (e.g. JobsService)
+        "max_overflow": 2,  # for background threads (e.g. JobsDbService)
         "pool_recycle": 280,  # below the server's wait_timeout = 600
         "pool_timeout": 10,  # fail fast instead of hanging
         "pool_use_lifo": True,  # let surplus connections idle out and die

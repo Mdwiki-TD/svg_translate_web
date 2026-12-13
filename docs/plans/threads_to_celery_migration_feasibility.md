@@ -155,7 +155,7 @@ def start_job(
     args: dict[str, Any] | None = None,
 ) -> int:
     # 1. إنشاء سجل المهمة في قاعدة البيانات للحصول على المعرف ID
-    job = JobsService().create_job(job_type, auth_payload.get("username"))
+    job = JobsDbService().create_job(job_type, auth_payload.get("username"))
 
     # 2. إرسال المهمة إلى Celery بشكل غير متزامن
     run_background_job_task.delay(job_id=job.id, auth_payload=auth_payload, job_type=job_type, args=args)
@@ -198,7 +198,7 @@ def run_background_job_task(self, job_id: int, auth_payload: dict, job_type: str
 
 ### الخطوة 5: تحديث منطق الإلغاء (Cancellation)
 بما أن المهام تعمل في عمليات منفصلة، لا يمكن استخدام كائن `threading.Event` المشترك في الذاكرة. بدلاً من ذلك، سنعتمد كلياً على الآليات الفعالة المتوفرة حالياً بالبنية الأساسية لـ `BaseObjectsJobWorker`:
-1. **فحص قاعدة البيانات (`check_db=True`):** فحص عمود الإلغاء في سجل `JobRecord` دورياً عبر `JobsService`.
+1. **فحص قاعدة البيانات (`check_db=True`):** فحص عمود الإلغاء في سجل `JobRecord` دورياً عبر `JobsDbService`.
 2. **ملف الإلغاء (`result_file_cancelled`):** التحقق من وجود ملف `.cancelled` الخاص بالمهمة على القرص المشترك.
 3. **أمر الإلغاء من Celery (اختياري إضافي):**
    ```python

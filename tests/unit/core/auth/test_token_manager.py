@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 from flask import Flask
 from src.main_app.core.auth.token_manager import TokenManager
-from src.main_app.database.services import AdminService, UsersService, UserTokenService
+from src.main_app.database.services import AdminDbService, UsersDbService, UserTokenDbService
 
 
 @pytest.mark.usefixtures("mock_app")
@@ -29,7 +29,7 @@ class TestUserService:
         a user_id to TokenManager.save_token.
         """
         with self.app.app_context():
-            user = UsersService().create_user(username)
+            user = UsersDbService().create_user(username)
 
             assert user is not None
             return user.user_id
@@ -37,7 +37,7 @@ class TestUserService:
     def _seed_admin(self, username: str) -> None:
         """Create an active admin record."""
         with self.app.app_context():
-            AdminService().add_admin(username)
+            AdminDbService().add_admin(username)
 
     # ── save_token ──
 
@@ -77,7 +77,7 @@ class TestUserService:
 
         # Verify the token was persisted
         with self.app.app_context():
-            token = UserTokenService().get_record_by_id(user_id)
+            token = UserTokenDbService().get_record_by_id(user_id)
             assert token is not None
 
     def test_save_and_get_user_upsert_fail(self, monkeypatch: pytest.MonkeyPatch):
@@ -88,7 +88,7 @@ class TestUserService:
             raise Exception("DB Error")
 
         monkeypatch.setattr(
-            "src.main_app.core.auth.token_manager.UserTokenService.upsert_user_token",
+            "src.main_app.core.auth.token_manager.UserTokenDbService.upsert_user_token",
             raise_error,
         )
         assert self.service.save_token(user_id, "k", "s") is None
@@ -101,7 +101,7 @@ class TestUserService:
             raise Exception("Token Error")
 
         monkeypatch.setattr(
-            "src.main_app.core.auth.token_manager.UserTokenService.upsert_by",
+            "src.main_app.core.auth.token_manager.UserTokenDbService.upsert_by",
             raise_error,
         )
         self.service.save_token(user_id, "k", "s")
@@ -140,7 +140,7 @@ class TestUserService:
             raise Exception("Load error")
 
         monkeypatch.setattr(
-            "src.main_app.core.auth.token_manager.UserTokenService.get_authenticated_user_context",
+            "src.main_app.core.auth.token_manager.UserTokenDbService.get_authenticated_user_context",
             raise_error,
         )
         assert self.service.get_authenticated_user(123) is None

@@ -12,7 +12,7 @@ honor its STOP conditions, and update your row when done.
 | 002  | Protect API endpoints and unpublished chart data         | P1       | M      | —          | TODO   |
 | 003  | Fix Python version mismatch in pyproject.toml            | P2       | S      | —          | TODO   |
 | 004  | Add global response-hardening headers                    | P1       | S      | —          | TODO   |
-| 005  | Deduplicate job stats query methods in JobsService       | P2       | S      | —          | TODO   |
+| 005  | Deduplicate job stats query methods in JobsDbService       | P2       | S      | —          | TODO   |
 | 006  | Replace custom in-memory rate limiter with flask-limiter | P2       | M      | —          | TODO   |
 
 Plans 001, 003, 004 are independent quick wins (S effort, LOW risk) and can be

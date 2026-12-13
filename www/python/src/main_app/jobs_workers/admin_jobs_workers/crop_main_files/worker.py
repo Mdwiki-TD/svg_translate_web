@@ -10,7 +10,7 @@ from typing import Any
 from ....clients.api_services import MediaWikiQueryService
 from ....database import SESSION_VAR
 from ....database.models import TemplateRecord
-from ....database.services import ChartsAndTemplatesService, TemplateService
+from ....database.services import ChartsAndTemplatesDbService, TemplateDbService
 from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .files_processor import OneFileProcessor
 from .objects import CropFileProcessingInfo, CropMainFilesWorkerObject
@@ -38,13 +38,13 @@ class CropMainFilesWorker(BaseObjectsJobWorker[CropMainFilesWorkerObject]):
         self,
         data: JobsRunner,
         session: SESSION_VAR | None = None,
-        template_service: TemplateService | None = None,
-        charts_and_tmps_service: ChartsAndTemplatesService | None = None,
+        template_service: TemplateDbService | None = None,
+        charts_and_tmps_service: ChartsAndTemplatesDbService | None = None,
     ) -> None:
         super().__init__(data, session=session)
         self.upload_limit = self.args.get("upload_limit") or 0
 
-        self.template_service = template_service or TemplateService(session=self.session)
+        self.template_service = template_service or TemplateDbService(session=self.session)
 
         self.exists: dict[str, Any] = {}
 

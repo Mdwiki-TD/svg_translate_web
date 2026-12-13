@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from ....config import get_settings
-from ....database.services import TemplateService
+from ....database.services import TemplateDbService
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ class ExplorerDataService:
     def __init__(
         self,
         svg_data_path: Path | None = None,
-        template_service: TemplateService | None = None,
+        template_service: TemplateDbService | None = None,
     ) -> None:
         """Initialize with optional dependencies.
 
@@ -24,8 +24,8 @@ class ExplorerDataService:
             template_service: Template service instance. Falls back to default if None.
         """
         self._svg_data_path = svg_data_path or self.load_svg_data_path()
-        # template_service: TemplateService | None = None,
-        self.template_service = template_service or TemplateService()
+        # template_service: TemplateDbService | None = None,
+        self.template_service = template_service or TemplateDbService()
 
     def load_svg_data_path(self) -> Path:
         # return Path("I:/TOOLFORGE_TOOLS/copy-svg-langs.toolforge.org/data/svg_data")

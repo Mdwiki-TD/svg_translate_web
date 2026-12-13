@@ -16,7 +16,7 @@ from ..crud_service import SESSION_VAR, CRUDService
 logger = logging.getLogger(__name__)
 
 
-class UsersService(CRUDService[UserRecord]):
+class UsersDbService(CRUDService[UserRecord]):
     """CRUD + domain-specific queries for user records."""
 
     model = UserRecord
@@ -94,5 +94,5 @@ class UsersService(CRUDService[UserRecord]):
 
 
 __all__ = [
-    "UsersService",
+    "UsersDbService",
 ]

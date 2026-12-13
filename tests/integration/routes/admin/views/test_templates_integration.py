@@ -1,7 +1,7 @@
 from unittest.mock import Mock
 
 import pytest
-from src.main_app.database.services import TemplateService
+from src.main_app.database.services import TemplateDbService
 from src.main_app.routes.admin.views.templates import (
     TemplatesRoutesFuncs,
 )
@@ -44,7 +44,7 @@ def test_add_template_success(mock_flash, mock_redirect, mock_url_for):
 
     mock_flash.assert_called_with("Template 'NewT' added.", "success")
 
-    svc = TemplateService()
+    svc = TemplateDbService()
     record = svc.get_template_by_title("NewT")
     assert record is not None
     assert record.main_file == "f.svg"
@@ -57,7 +57,7 @@ def test_add_template_missing_title(mock_flash, mock_redirect, mock_url_for):
 
 
 def test_update_template_success(mock_flash, mock_redirect, mock_url_for):
-    svc = TemplateService()
+    svc = TemplateDbService()
     created = svc.add_template_data({"title": "UpdT", "main_file": "f.svg"})
     assert created is not None
 
@@ -78,7 +78,7 @@ def test_update_template_missing_id(mock_flash, mock_redirect, mock_url_for):
 
 
 def test_delete_template_success(mock_flash, mock_redirect, mock_url_for):
-    svc = TemplateService()
+    svc = TemplateDbService()
     created = svc.add_template_data({"title": "DelT", "main_file": "f.svg"})
     assert created is not None
 
@@ -94,7 +94,7 @@ def test_create_json_file_success(mock_app):
     """Test create_json_file returns JSON file with templates data."""
     from src.main_app.routes.admin.views.templates import create_json_file
 
-    svc = TemplateService()
+    svc = TemplateDbService()
     svc.add_template_data(
         {
             "title": "Test Template",
@@ -125,7 +125,7 @@ def test_create_json_file_no_templates(mock_app):
 
 def test_edit_template_found(mock_app, mock_render_template):
     """Test TemplatesRoutesFuncs().edit_template returns template when found."""
-    svc = TemplateService()
+    svc = TemplateDbService()
     created = svc.add_template_data(
         {
             "title": "Test Template",

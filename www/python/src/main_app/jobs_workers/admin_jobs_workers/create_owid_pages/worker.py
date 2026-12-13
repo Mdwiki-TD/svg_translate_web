@@ -11,7 +11,7 @@ from ....clients.api_services import MediaWikiQueryService, MwClientPage
 from ....data import get_slug_categories
 from ....database import SESSION_VAR
 from ....database.models import TemplateRecord
-from ....database.services import TemplateService
+from ....database.services import TemplateDbService
 from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import CreateOwidPagesWorkerObject, OneStep, TemplateProcessingInfo
 from .owid_template_converter import create_new_text
@@ -35,13 +35,13 @@ class CreateOwidPagesWorker(BaseObjectsJobWorker[CreateOwidPagesWorkerObject]):
         self,
         data: JobsRunner,
         session: SESSION_VAR | None = None,
-        template_service: TemplateService | None = None,
+        template_service: TemplateDbService | None = None,
     ) -> None:
         super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
 
-        self.template_service = template_service or TemplateService(session=self.session)
+        self.template_service = template_service or TemplateDbService(session=self.session)
 
     def create_result(self) -> CreateOwidPagesWorkerObject:
         """Create and return the specific result object instance."""

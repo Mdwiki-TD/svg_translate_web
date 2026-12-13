@@ -9,7 +9,7 @@ import logging
 from ....clients.api_services import MwClientPage
 from ....database import SESSION_VAR
 from ....database.models import TemplateRecord
-from ....database.services import TemplateService
+from ....database.services import TemplateDbService
 from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import AddSvgLanguagesWorkerObject, OneStep, TemplateInfo
 from .utils import RE_SVG_LANG, add_template_to_text, extract_svg_file_name
@@ -34,12 +34,12 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
         self,
         data: JobsRunner,
         session: SESSION_VAR | None = None,
-        template_service: TemplateService | None = None,
+        template_service: TemplateDbService | None = None,
     ) -> None:
         super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
 
-        self.template_service = template_service or TemplateService(session=self.session)
+        self.template_service = template_service or TemplateDbService(session=self.session)
 
     def create_result(self) -> AddSvgLanguagesWorkerObject:
         """Create and return the specific result object instance."""

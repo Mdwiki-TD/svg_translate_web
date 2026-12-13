@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from src.main_app.database.services import TemplateService
+from src.main_app.database.services import TemplateDbService
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +34,7 @@ class TestTemplatesUnit:
 
     def _seed_template(self, title: str = "T1", main_file: str = "f.svg", source: str = ""):
         """Seed a template record via the real service."""
-        service = TemplateService()
+        service = TemplateDbService()
         data = {"title": title, "main_file": main_file, "last_world_file": "", "source": source}
         service.add_template_data(data)
         return service.get_template_by_title(title)
@@ -76,7 +76,7 @@ class TestTemplatesUnit:
         )
 
         assert resp.status_code == 302
-        assert TemplateService().get_template_by_title("NewT") is not None
+        assert TemplateDbService().get_template_by_title("NewT") is not None
 
     def test_add_template_value_error(self, client):
         """POST /add with duplicate title should redirect."""
@@ -108,7 +108,7 @@ class TestTemplatesUnit:
         )
 
         assert resp.status_code == 302
-        updated = TemplateService().get_template(template.id)
+        updated = TemplateDbService().get_template(template.id)
         assert updated.main_file == "new.svg"
 
     def test_update_template_not_found(self, client):
@@ -140,7 +140,7 @@ class TestTemplatesUnit:
         resp = client.post(f"/admin_panel/templates/{template.id}/delete")
 
         assert resp.status_code == 302
-        assert TemplateService().get_template(template.id) is None
+        assert TemplateDbService().get_template(template.id) is None
 
     def test_delete_template_not_found(self, client):
         """POST /<id>/delete with nonexistent id should redirect."""

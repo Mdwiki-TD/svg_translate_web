@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 from flask import Flask
-from src.main_app.database.services import SettingsService
+from src.main_app.database.services import SettingsDbService
 from src.main_app.routes.admin.views.settings import (
     SettingsFuncs,
     _parse_setting_value,
@@ -25,7 +25,7 @@ class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
         self.func_service = SettingsFuncs()
-        self.service = SettingsService()
+        self.service = SettingsDbService()
 
 
 # ---------------------------------------------------------------------------
@@ -224,7 +224,7 @@ class TestSettingsUpdateForm(TestSetup):
             return False
 
         monkeypatch.setattr(
-            "src.main_app.routes.admin.views.settings.SettingsService.update_setting",
+            "src.main_app.routes.admin.views.settings.SettingsDbService.update_setting",
             fail_update,
         )
 

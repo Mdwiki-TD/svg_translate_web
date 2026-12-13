@@ -13,8 +13,8 @@ from mwclient.client import Site
 from ....app_services.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
 from ....clients.api_services import MwClientPage, OwidClient
 from ....database.services import (
-    OwidChartsService,
-    TemplateService,
+    OwidChartsDbService,
+    TemplateDbService,
 )
 from ....database.templates_utils import TemplateDataHelper
 from ..slugs_helpers import check_slugs
@@ -54,13 +54,13 @@ class OneFileProcessor:
         self,
         job_id: int,
         site: Site,
-        template_service: TemplateService,
-        owid_charts_service: OwidChartsService | None = None,
+        template_service: TemplateDbService,
+        owid_charts_service: OwidChartsDbService | None = None,
     ) -> None:
         self.job_id = job_id
         self.site = site
         self.template_service = template_service
-        self.owid_charts_service = owid_charts_service or OwidChartsService()
+        self.owid_charts_service = owid_charts_service or OwidChartsDbService()
 
     # ------------------------------------------------------------------
     # Per-template orchestration

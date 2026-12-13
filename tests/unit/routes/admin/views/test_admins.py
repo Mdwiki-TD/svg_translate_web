@@ -7,7 +7,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from src.main_app.database.services import AdminService, UsersService
+from src.main_app.database.services import AdminDbService, UsersDbService
 
 
 @pytest.fixture(autouse=True)
@@ -36,8 +36,8 @@ class TestAdminDashboard:
 
     def _seed_admin(self, username: str = "coord1", is_active: bool = True):
         """Seed an admin via real services."""
-        UsersService().create_user(username)
-        admin_service = AdminService()
+        UsersDbService().create_user(username)
+        admin_service = AdminDbService()
         admin_service.add_admin(username)
         if not is_active:
             record = admin_service.get_record_by_id(
@@ -77,7 +77,7 @@ class TestAddAdmin:
 
     def _seed_user(self, username: str = "new_user"):
         """Seed a user record for foreign key."""
-        UsersService().create_user(username)
+        UsersDbService().create_user(username)
 
     def test_missing_username(self, client):
         """POST /add with empty username should redirect."""
@@ -100,7 +100,7 @@ class TestAddAdmin:
     def test_duplicate_user(self, client):
         """POST /add with existing admin should redirect."""
         self._seed_user("existing_user")
-        admin_service = AdminService()
+        admin_service = AdminDbService()
         admin_service.add_admin("existing_user")
 
         resp = client.post(
@@ -120,7 +120,7 @@ class TestAddAdmin:
         )
 
         assert resp.status_code == 302
-        admin_service = AdminService()
+        admin_service = AdminDbService()
         admins = admin_service.list_admins()
         assert any(c.username == "new_coord" for c in admins)
 
@@ -130,18 +130,18 @@ class TestSetRecordActiveStatus:
 
     def _seed_admin(self, username: str = "toggle_coord"):
         """Seed an admin via real services."""
-        UsersService().create_user(username)
-        return AdminService().add_admin(username)
+        UsersDbService().create_user(username)
+        return AdminDbService().add_admin(username)
 
     def test_activate_success(self, client):
         """POST /<id>/activate should set is_active=True."""
         coord = self._seed_admin("activate_coord")
-        AdminService().set_admin_active(coord.id, False)
+        AdminDbService().set_admin_active(coord.id, False)
 
         resp = client.post(f"/admin_panel/admins/{coord.id}/activate")
 
         assert resp.status_code == 302
-        updated = AdminService().get_record_by_id(coord.id)
+        updated = AdminDbService().get_record_by_id(coord.id)
         assert updated.is_active is True
 
     def test_deactivate_success(self, client):
@@ -151,7 +151,7 @@ class TestSetRecordActiveStatus:
         resp = client.post(f"/admin_panel/admins/{coord.id}/deactivate")
 
         assert resp.status_code == 302
-        updated = AdminService().get_record_by_id(coord.id)
+        updated = AdminDbService().get_record_by_id(coord.id)
         assert updated.is_active is False
 
     def test_not_found(self, client):
@@ -166,8 +166,8 @@ class TestDeleteAdmin:
 
     def _seed_admin(self, username: str = "del_coord"):
         """Seed an admin via real services."""
-        UsersService().create_user(username)
-        return AdminService().add_admin(username)
+        UsersDbService().create_user(username)
+        return AdminDbService().add_admin(username)
 
     def test_success(self, client):
         """POST /<id>/delete should remove the admin."""
@@ -176,7 +176,7 @@ class TestDeleteAdmin:
         resp = client.post(f"/admin_panel/admins/{coord.id}/delete")
 
         assert resp.status_code == 302
-        assert AdminService().get_record_by_id(coord.id) is None
+        assert AdminDbService().get_record_by_id(coord.id) is None
 
     def test_not_found(self, client):
         """POST /<id>/delete with nonexistent id should redirect."""

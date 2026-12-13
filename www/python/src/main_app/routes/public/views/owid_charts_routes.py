@@ -10,7 +10,7 @@ from flask import (
 )
 from flask.views import MethodView
 
-from ....database.services import ChartsAndTemplatesService  # , OwidChartsService
+from ....database.services import ChartsAndTemplatesDbService  # , OwidChartsDbService
 from ....database.services.owid.charts_and_templates_service import ChartAndTemplate
 
 logger = logging.getLogger(__name__)
@@ -20,8 +20,8 @@ class OwidChartsIndexView(MethodView):
     """View to display a list of all published OWID charts."""
 
     def __init__(self) -> None:
-        # self.owid_charts_service = OwidChartsService()
-        self.charts_and_tmps_service = ChartsAndTemplatesService()
+        # self.owid_charts_service = OwidChartsDbService()
+        self.charts_and_tmps_service = ChartsAndTemplatesDbService()
 
     def get(self) -> str:
         """Render the published charts page."""
@@ -46,8 +46,8 @@ class OwidChartsAllView(MethodView):
     """View to display ALL charts (including unpublished) for debugging."""
 
     def __init__(self) -> None:
-        # self.owid_charts_service = OwidChartsService()
-        self.charts_and_tmps_service = ChartsAndTemplatesService()
+        # self.owid_charts_service = OwidChartsDbService()
+        self.charts_and_tmps_service = ChartsAndTemplatesDbService()
 
     def get(self) -> str:
         """Render the all charts page."""

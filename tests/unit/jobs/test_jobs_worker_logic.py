@@ -26,7 +26,7 @@ def flask_app():
 
 @pytest.fixture
 def mock_jobs_service() -> MagicMock:
-    """Fake JobsService, injected directly into JobStarter / JobCanceller."""
+    """Fake JobsDbService, injected directly into JobStarter / JobCanceller."""
     return MagicMock()
 
 
@@ -43,7 +43,7 @@ def mock_db_services(monkeypatch: pytest.MonkeyPatch):
         "backend": MagicMock(),
     }
     monkeypatch.setattr(
-        "src.main_app.jobs.jobs_lifetime.job_creator.SettingsService.get_all_settings_ready",
+        "src.main_app.jobs.jobs_lifetime.job_creator.SettingsDbService.get_all_settings_ready",
         mocks["settings"],
     )
     monkeypatch.setattr(

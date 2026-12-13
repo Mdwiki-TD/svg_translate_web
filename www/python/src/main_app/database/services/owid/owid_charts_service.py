@@ -13,7 +13,7 @@ from ..utils import retry_on_db_disconnect
 logger = logging.getLogger(__name__)
 
 
-class OwidChartsService(CRUDService[OwidChartRecord]):
+class OwidChartsDbService(CRUDService[OwidChartRecord]):
     model = OwidChartRecord
 
     def __init__(self, session: SESSION_VAR | None = None) -> None:
@@ -133,5 +133,5 @@ class OwidChartsService(CRUDService[OwidChartRecord]):
 
 
 __all__ = [
-    "OwidChartsService",
+    "OwidChartsDbService",
 ]

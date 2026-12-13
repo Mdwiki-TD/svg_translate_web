@@ -11,7 +11,7 @@ from flask import (
 from flask.views import MethodView
 
 from ....database.services import (
-    TemplateService,
+    TemplateDbService,
 )
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ class TemplatesView(MethodView):
     """View to render the public templates dashboard page."""
 
     def __init__(self) -> None:
-        self.service = TemplateService()
+        self.service = TemplateDbService()
 
     def get(self) -> str:
         """Render the templates dashboard page."""

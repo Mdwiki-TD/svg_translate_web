@@ -3,19 +3,19 @@ from __future__ import annotations
 import pytest
 from src.main_app.database.models.owid_charts import OwidChartRecord
 from src.main_app.database.models.templates import TemplateRecord
-from src.main_app.database.services import OwidChartsService, TemplateService
-from src.main_app.database.services.views_service import ViewsService
+from src.main_app.database.services import OwidChartsDbService, TemplateDbService
+from src.main_app.database.services.views_service import ViewsDbService
 
 
 @pytest.fixture
 def chart_template_records() -> tuple[OwidChartRecord, TemplateRecord]:
-    chart_record = OwidChartsService().create(
+    chart_record = OwidChartsDbService().create(
         slug="chart-a",
         title="Chart A",
         max_time=2024,
         owid_variable_id=123,
     )
-    template_record = TemplateService().create(
+    template_record = TemplateDbService().create(
         title="Template A",
         slug="chart-a",
         last_world_year=2023,
@@ -27,7 +27,7 @@ def chart_template_records() -> tuple[OwidChartRecord, TemplateRecord]:
 class TestViewsService:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.service = ViewsService()
+        self.service = ViewsDbService()
 
     def test_list_templates_need_update_returns_records(
         self, chart_template_records: tuple[OwidChartRecord, TemplateRecord]

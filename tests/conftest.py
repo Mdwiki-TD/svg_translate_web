@@ -304,9 +304,9 @@ def mock_base_worker(monkeypatch: pytest.MonkeyPatch):
         "src.main_app.jobs.base_worker.WikiSiteClient.get_user_site",
         mocks["get_user_site"],
     )
-    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsService.update_job_status", mocks["update_job_status"])
+    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsDbService.update_job_status", mocks["update_job_status"])
     monkeypatch.setattr(
-        "src.main_app.jobs.base_worker.JobsService.update_job_status_with_retry",
+        "src.main_app.jobs.base_worker.JobsDbService.update_job_status_with_retry",
         mocks["update_job_status_with_retry"],
     )
     monkeypatch.setattr(

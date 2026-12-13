@@ -51,7 +51,7 @@ def _normalize_limit(
     return min(limit, max_limit)
 
 
-class JobsService(CRUDService[JobRecord]):
+class JobsDbService(CRUDService[JobRecord]):
     model = JobRecord
 
     FINAL_STATUSES = ("completed", "failed", "cancelled", "skipped")
@@ -504,6 +504,6 @@ class JobsService(CRUDService[JobRecord]):
 
 __all__ = [
     "JobStats",
-    "JobsService",
+    "JobsDbService",
     "UserJobsStats",
 ]
