@@ -144,7 +144,7 @@ class MwClientPage:
             return False
         try:
             if not self.page.exists:
-                logger.warning("Page '%s' does not exist", self.title)
+                # logger.warning("Page '%s' does not exist", self.title)
                 return False
         except Exception as exc:
             logger.warning("Could not check if page '%s' exists: %s", self.title, exc)

@@ -85,7 +85,7 @@ class JobExecutor:
         if install_signal_handlers:
             signal.signal(signal.SIGTERM, lambda *_: cancel_event.set())
 
-        runner_data = runner_data = JobsRunner.from_job_data(
+        runner_data = JobsRunner.from_job_data(
             job,
             job_data,
             user,
@@ -111,7 +111,6 @@ class JobExecutor:
         if job and job.status in ("pending", "running"):
             self.svc.mark_as_completed(job)
         return EXIT_OK
-
 
 __all__ = [
     "EXIT_AUTH_ERROR",

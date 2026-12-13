@@ -444,6 +444,7 @@ class JobsPageService(JobsPageServiceHelpers):
                 error=True,
                 messages=[(f"Unknown log file: {filelog[:20]!r}", "danger")],
             )
+
         invalid = invalid_name_message(job_id)
         if invalid:
             return JobLogsPage(job_id=job_id, lines=lines, messages=[(invalid, "danger")], error=True)

@@ -62,6 +62,29 @@ class Summary(SharedMapToJson):
 
 
 @dataclass
+class MsgStatusDetail(SharedMapToJson):
+    status: str = "pending"
+    msg: str = ""
+
+    def _update(self, status: str, msg: str | None = None) -> None:
+        self.status = status
+        if msg:
+            self.msg = msg
+
+    def failed(self, msg: str | None = None) -> None:
+        self._update("failed", msg)
+
+    def skipped(self, msg: str | None = None) -> None:
+        self._update("skipped", msg)
+
+    def completed(self, msg: str | None = None) -> None:
+        self._update("completed", msg)
+
+    def success(self, msg: str | None = None) -> None:
+        self._update("success", msg)
+
+
+@dataclass
 class StageDetail(SharedMapToJson):
     name: str = ""
     status: STATUS_LITERAL = "pending"
@@ -112,7 +135,12 @@ class StepResult:
     msg: str = ""
     details: dict[str, Any] | None = None
 
-    def _update(self, result: bool | None = None, msg: str = "", details: dict[str, Any] | None = None) -> None:
+    def _update(
+        self,
+        result: bool | None = None,
+        msg: str = "",
+        details: dict[str, Any] | None = None,
+    ) -> None:
         self.result = result
 
         if msg:
@@ -134,8 +162,9 @@ class StepResult:
 
 
 @dataclass
-class OneItem(SharedMapToJson):
+class OneItem(MsgStatusDetail):
     title: str = ""
+    msg: str = ""
     status: STATUS_LITERAL = "pending"
 
     @property

@@ -23,7 +23,7 @@ class FileUploader:
         self.site = site
 
     @staticmethod
-    def _err(message: str, error_details: str = "", **kwargs) -> dict[str, object]:
+    def _err(message: str, error_details: str = "", **kwargs) -> dict[str, Any]:
         result = {"success": False, "error": message, "error_details": error_details}
         result.update(kwargs)
         return result

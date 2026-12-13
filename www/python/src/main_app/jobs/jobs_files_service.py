@@ -1,7 +1,7 @@
 """Service for managing background job result files.
 
 Provides :class:`JobFilesService` for saving and loading job result JSON files
-and cancellation markers, plus backward-compatible legacy functions.
+and cancellation markers.
 """
 
 from __future__ import annotations
