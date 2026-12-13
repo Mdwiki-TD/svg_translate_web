@@ -13,7 +13,7 @@ SYSTEM_USERNAME = "Background job"
 
 
 def system_user() -> dict[str, Any]:
-    """Return the identity used by jobs that need no user data (e.g. ``collect_templates_data``)."""
+    """Return the identity used by jobs that need no user data."""
     return {"username": SYSTEM_USERNAME}
 
 

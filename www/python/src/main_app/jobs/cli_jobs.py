@@ -29,7 +29,7 @@ def register_cli_jobs(app: Flask) -> None:
     @click.argument("job_type")
     # Adds an optional flag --update-all (default is False if not provided)
     @click.option("--update-all", is_flag=True, help="Set to True if you want to update all.")
-    def _run_job(job_type: str, update_all: bool) -> None:
+    def _create_and_run_job(job_type: str, update_all: bool) -> None:
         """Create and run a background job inline, in this process (no thread, no pod).
 
         How to test locally:
