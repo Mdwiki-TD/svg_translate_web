@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ...database.services import JobsService
+from ...database.services import JobsDbService
 from ..backends import BackendRegistry
 from ..job_executor import JobExecutor
 from ..job_user import system_user
@@ -31,13 +31,13 @@ class JobStarter:
 
     def __init__(
         self,
-        jobs_service: JobsService | None = None,
+        jobs_service: JobsDbService | None = None,
         creator: JobCreator | None = None,
         executor: JobExecutor | None = None,
         backend_registry: BackendRegistry | None = None,
     ) -> None:
         """Initialize with optional dependencies."""
-        self.jobs_service = jobs_service or JobsService()
+        self.jobs_service = jobs_service or JobsDbService()
         self.creator = creator or JobCreator(self.jobs_service)
         self.executor = executor or JobExecutor(self.jobs_service)
         self.backend_registry = backend_registry or BackendRegistry()

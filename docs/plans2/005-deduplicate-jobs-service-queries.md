@@ -1,4 +1,4 @@
-# Plan 005: Deduplicate job stats query methods in JobsService
+# Plan 005: Deduplicate job stats query methods in JobsDbService
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
@@ -19,7 +19,7 @@
 
 ## Why this matters
 
-`JobsService` has two methods that compute user job statistics:
+`JobsDbService` has two methods that compute user job statistics:
 `get_user_jobs_stats` (lines 68-120) and `_get_all_user_jobs_stats` (lines 270-302).
 They share ~80% identical code: both build a `base_query`, run a `group_by` status
 count query, fetch recent jobs, compute `status_counts`, and assemble the same
@@ -30,7 +30,7 @@ divergence (one uses `.in_()` filter, the other doesn't) is a maintenance hazard
 
 ## Current state
 
-- `src/main_app/database/services/jobs_service.py` — JobsService class
+- `src/main_app/database/services/jobs_service.py` — JobsDbService class
   - Lines 68-120: `get_user_jobs_stats` — takes optional `jobs_types` list, falls back to `_get_all_user_jobs_stats`
   - Lines 270-302: `_get_all_user_jobs_stats` — same logic without the `jobs_types` filter
   - Line 58: `get_all_user_jobs_stats` — public wrapper that calls `_get_all_user_jobs_stats`
@@ -132,7 +132,7 @@ def get_all_user_jobs_stats(
 
 ## Test plan
 
-No new tests needed. The existing tests for `JobsService` exercise the public methods
+No new tests needed. The existing tests for `JobsDbService` exercise the public methods
 `get_all_user_jobs_stats` and `get_user_jobs_stats`, which maintain the same interface.
 
 ## Done criteria

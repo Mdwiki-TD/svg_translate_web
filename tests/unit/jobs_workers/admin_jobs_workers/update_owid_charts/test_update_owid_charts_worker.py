@@ -41,7 +41,7 @@ def mock_update_owid_services(monkeypatch: pytest.MonkeyPatch) -> MockServices:
     mock_service = MagicMock()
     mock_service_class = MagicMock(return_value=mock_service)
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.update_owid_charts.worker.OwidChartsService", mock_service_class
+        "src.main_app.jobs_workers.admin_jobs_workers.update_owid_charts.worker.OwidChartsDbService", mock_service_class
     )
 
     return MockServices(

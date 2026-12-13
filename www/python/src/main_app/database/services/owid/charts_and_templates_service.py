@@ -4,11 +4,10 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy.orm import Session
-
-from ...db_base import db
+from ...db_base import db_session
 from ...models import OwidChartRecord, TemplateRecord
 from ...templates_utils import TemplateDataHelper
+from ..crud_service import SESSION_VAR
 
 logger = logging.getLogger(__name__)
 
@@ -85,9 +84,9 @@ class ChartAndTemplate:
         return summary
 
 
-class ChartsAndTemplatesService:
-    def __init__(self, session: Session | None = None) -> None:
-        self.session = session or db.session
+class ChartsAndTemplatesDbService:
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        self.session = session or db_session
 
     def list_all_charts(self) -> list[ChartAndTemplate]:
         """
@@ -151,5 +150,5 @@ class ChartsAndTemplatesService:
 
 
 __all__ = [
-    "ChartsAndTemplatesService",
+    "ChartsAndTemplatesDbService",
 ]

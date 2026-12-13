@@ -12,7 +12,7 @@ from typing import Any
 
 from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
-from ...database.services import JobsService, SettingsService
+from ...database.services import JobsDbService, SettingsDbService
 from ..objects import JobData
 from ..registry import load_job_data
 
@@ -24,7 +24,7 @@ def _load_job_args(job_args: list[dict[str, str]]) -> dict[str, Any]:
         return {}
 
     try:
-        settings_ready = SettingsService().get_all_settings_ready()
+        settings_ready = SettingsDbService().get_all_settings_ready()
     except Exception as e:
         logger.error("Failed to load settings for job args: %s", str(e))
         settings_ready = {}
@@ -58,9 +58,9 @@ class CreatedJob:
 class JobCreator:
     """Creates a job record and persists its payload."""
 
-    def __init__(self, jobs_service: JobsService | None = None) -> None:
+    def __init__(self, jobs_service: JobsDbService | None = None) -> None:
         """Initialize with optional dependencies."""
-        self.jobs_service = jobs_service or JobsService()
+        self.jobs_service = jobs_service or JobsDbService()
 
     def create(
         self,

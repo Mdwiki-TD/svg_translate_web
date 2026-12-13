@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from flask import Blueprint, Flask
-from src.main_app.database.services import UsersService
+from src.main_app.database.services import UsersDbService
 from src.main_app.routes.admin.views.users import (
     UpdateCanRunBgJobsView,
     UpdateCanRunJobsView,
@@ -40,13 +40,13 @@ def mock_deps(monkeypatch: pytest.MonkeyPatch) -> MockUsersDeps:
 
 
 @pytest.fixture
-def users_service() -> UsersService:
-    return UsersService()
+def users_service() -> UsersDbService:
+    return UsersDbService()
 
 
 @pytest.fixture
 def seeded_users() -> list[int]:
-    users_service = UsersService()
+    users_service = UsersDbService()
     alice = users_service.create_user("alice")
     bob = users_service.create_user("bob")
 

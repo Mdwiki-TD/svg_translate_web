@@ -10,15 +10,15 @@ from unittest.mock import Mock
 import pytest
 from src.main_app.core.crypto import CryptoService
 from src.main_app.database.exceptions import DuplicateRecordError
-from src.main_app.database.services import AdminService, UsersService, UserTokenService
+from src.main_app.database.services import AdminDbService, UsersDbService, UserTokenDbService
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self, monkeypatch):
-        self.service = AdminService()
-        self.users_service = UsersService()
-        self.users_token_service = UserTokenService()
+        self.service = AdminDbService()
+        self.users_service = UsersDbService()
+        self.users_token_service = UserTokenDbService()
         self._crypto = CryptoService()
 
     def _upsert_u_token(self, username: str, access_key: str, access_secret: str) -> int:
@@ -28,7 +28,7 @@ class TestSetup:
 
         assert user is not None
 
-        UserTokenService().upsert_user_token(
+        UserTokenDbService().upsert_user_token(
             user_id=user.user_id,
             encrypted_token=encrypted_token,
             encrypted_secret=encrypted_secret,

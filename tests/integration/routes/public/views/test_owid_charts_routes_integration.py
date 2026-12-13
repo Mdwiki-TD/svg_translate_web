@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import pytest
 from src.main_app.config import TestingConfig
-from src.main_app.database import db as _db
-from src.main_app.database.services import OwidChartsService
+from src.main_app.database.services import OwidChartsDbService
 
 
 @pytest.fixture
@@ -20,11 +19,7 @@ def owid_charts_client(monkeypatch):
     flask_app.config["WTF_CSRF_ENABLED"] = False
 
     with flask_app.app_context():
-        real_tables = [t for t in _db.metadata.tables.values() if not t.info.get("is_view")]
-        _db.metadata.create_all(_db.engine, tables=real_tables)
         yield flask_app.test_client()
-        _db.session.remove()
-        _db.metadata.drop_all(_db.engine, tables=real_tables)
 
 
 class TestIndexRoute:
@@ -32,7 +27,7 @@ class TestIndexRoute:
 
     def test_index_renders_with_published_charts(self, owid_charts_client):
         """Test index page renders with published charts."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="published-chart", title="Published Chart", is_published=True)
 
         response = owid_charts_client.get("/owidcharts/")
@@ -40,7 +35,7 @@ class TestIndexRoute:
 
     def test_index_calls_count_charts(self, owid_charts_client):
         """Test index page also calls count_charts for total count."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="chart-a", title="Chart A", is_published=True)
         svc.add_chart(slug="chart-b", title="Chart B", is_published=False)
 
@@ -53,7 +48,7 @@ class TestAllChartsRoute:
 
     def test_all_charts_renders(self, owid_charts_client):
         """Test all charts page renders."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="chart-1", title="Chart 1")
 
         response = owid_charts_client.get("/owidcharts/all")
@@ -61,7 +56,7 @@ class TestAllChartsRoute:
 
     def test_all_charts_includes_unpublished(self, owid_charts_client):
         """Test all charts page includes unpublished charts."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="draft-chart", title="Draft Chart", is_published=False)
 
         response = owid_charts_client.get("/owidcharts/all")

@@ -15,8 +15,8 @@ from ....app_services.copysvg_wrapper import (
 )
 from ....app_services.copysvg_wrapper.mapping import TranslationMapping
 from ....clients.api_services.files_service import DownloadAndSaveData, FilesService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from ..copy_svg_langs.steps import ExtractText, ExtractTitles
 from .objects import (
     ExtractFilesTranslationsObject,
@@ -36,9 +36,10 @@ class ExtractFilesTranslationsWorker(BaseObjectsJobWorker[ExtractFilesTranslatio
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         files_service: FilesService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.title = self.args["title"].strip() if self.args.get("title") else None
 
         self.output_dir = self._compute_output_dir(self.title)

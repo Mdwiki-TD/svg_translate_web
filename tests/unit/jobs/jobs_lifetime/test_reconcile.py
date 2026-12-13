@@ -23,7 +23,7 @@ def _patch_class(monkeypatch: pytest.MonkeyPatch, name: str) -> MagicMock:
 
 @pytest.fixture
 def mock_jobs_service_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    _mock_class = _patch_class(monkeypatch, "JobsService")
+    _mock_class = _patch_class(monkeypatch, "JobsDbService")
     _mock_class.return_value.FINAL_STATUSES = ("completed", "failed", "cancelled")
     _mock_class.return_value.list_active.return_value = []
     return _mock_class

@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from flask.testing import FlaskClient
-from src.main_app.database.services import JobsService, JobStats, UserJobsStats
+from src.main_app.database.services import JobsDbService, JobStats, UserJobsStats
 
 
 class MockUser:
@@ -31,7 +31,7 @@ def _mock_jobs_data_public(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def seeded_jobs() -> None:
-    svc = JobsService()
+    svc = JobsDbService()
     svc.create_job("job_type_1", "alice")
     svc.create_job("job_type_2", "alice")
     svc.create_job("job_type_3", "other_user")
@@ -152,7 +152,7 @@ class TestDashboard:
             "src.main_app.routes.public.views.profile_view.CurrentUserResolver.get_current_user",
             lambda: MockUser(username="admin", is_active_admin=True),
         )
-        monkeypatch.setattr(JobsService, "get_all_user_jobs_stats", raise_loading_error)
+        monkeypatch.setattr(JobsDbService, "get_all_user_jobs_stats", raise_loading_error)
         monkeypatch.setattr("src.main_app.routes.public.views.profile_view.render_template", capture_template)
 
         response = test_client.get("/profile/other_user")

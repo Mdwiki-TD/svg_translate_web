@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import pytest
 from src.main_app import AppFactory
 from src.main_app.config import TestingConfig
-from src.main_app.database import db as _db
 
 
 @pytest.fixture
@@ -47,8 +46,4 @@ def admin_jobs_client(monkeypatch: pytest.MonkeyPatch):
     app.config["WTF_CSRF_ENABLED"] = False
 
     with app.app_context():
-        real_tables = [t for t in _db.metadata.tables.values() if not t.info.get("is_view")]
-        _db.metadata.create_all(_db.engine, tables=real_tables)
         yield app.test_client()
-        _db.session.remove()
-        _db.metadata.drop_all(_db.engine, tables=real_tables)

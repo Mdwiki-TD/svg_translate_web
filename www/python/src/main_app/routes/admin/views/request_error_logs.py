@@ -13,7 +13,7 @@ import logging
 from flask import Blueprint, redirect, render_template, request, url_for
 from flask.views import MethodView
 
-from ....database.services.error_log_service import DETAIL_RETENTION_DAYS, ErrorLogService
+from ....database.services.error_log_service import DETAIL_RETENTION_DAYS, ErrorLogDbService
 from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ HISTORY_DEFAULT_DAYS = 90
 
 class ErrorLogsBase(MethodView):
     def __init__(self):
-        self.service = ErrorLogService()
+        self.service = ErrorLogDbService()
 
 
 class ErrorLogsView(ErrorLogsBase):

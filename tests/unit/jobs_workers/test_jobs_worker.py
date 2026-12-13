@@ -1,6 +1,6 @@
 """Unit tests for src/main_app/jobs_workers/jobs_worker.py.
 
-Uses real DB (TestingConfig SQLite) for JobsService calls.
+Uses real DB (TestingConfig SQLite) for JobsDbService calls.
 Mocks only external/non-DB dependencies:
 - threading.Thread (prevents background execution)
 - jobs_data_admins (test job registry)
@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from flask import Flask
-from src.main_app.database.services import JobsService, UsersService
+from src.main_app.database.services import JobsDbService, UsersDbService
 from src.main_app.jobs.backends.thread_cancel_registry import (
     get_cancel_event,
     pop_cancel_event,
@@ -48,7 +48,7 @@ def mock_load_job_data(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.job_service = JobsService()
+        self.job_service = JobsDbService()
 
 
 @pytest.mark.usefixtures("mock_app")
@@ -93,14 +93,14 @@ class TestStartJob(TestSetup):
     def test_start_job(self, mock_thread, mock_app: Flask, mock_load_job_data):
         """JobStarter.start should create a DB record, register cancel event, and spawn a thread."""
         with mock_app.app_context():
-            UsersService().create_user("test_user")
+            UsersDbService().create_user("test_user")
 
         user_payload = {"username": "test_user"}
         job_type = "test_type"
 
         mock_job_data = MagicMock()
         mock_job_data.job_class = MagicMock()
-        mock_job_data.job_args = []  # Empty args to avoid SettingsService
+        mock_job_data.job_args = []  # Empty args to avoid SettingsDbService
         mock_load_job_data.return_value = mock_job_data
 
         with mock_app.app_context():

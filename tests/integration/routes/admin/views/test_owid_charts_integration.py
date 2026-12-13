@@ -8,9 +8,8 @@ from types import SimpleNamespace
 import pytest
 from src.main_app import AppFactory
 from src.main_app.config import TestingConfig
-from src.main_app.database import db as _db
 from src.main_app.database.models import OwidChartRecord
-from src.main_app.database.services import OwidChartsService
+from src.main_app.database.services import OwidChartsDbService
 
 
 @pytest.fixture
@@ -52,11 +51,7 @@ def owid_charts_admin_client(monkeypatch: pytest.MonkeyPatch):
     flask_app.config["WTF_CSRF_ENABLED"] = False
 
     with flask_app.app_context():
-        real_tables = [t for t in _db.metadata.tables.values() if not t.info.get("is_view")]
-        _db.metadata.create_all(_db.engine, tables=real_tables)
         yield flask_app.test_client()
-        _db.session.remove()
-        _db.metadata.drop_all(_db.engine, tables=real_tables)
 
 
 class TestOwidChartsDashboard:
@@ -69,7 +64,7 @@ class TestOwidChartsDashboard:
 
     def test_dashboard_renders_with_charts(self, owid_charts_admin_client, sample_chart_record):
         """Test dashboard renders with charts."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(
             slug=sample_chart_record.slug,
             title=sample_chart_record.title,
@@ -88,7 +83,7 @@ class TestOwidChartsDashboard:
 
     def test_dashboard_filter_has_template(self, owid_charts_admin_client):
         """Test dashboard filters charts with templates."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="chart1", title="Chart 1")
         svc.add_chart(slug="chart2", title="Chart 2")
 
@@ -97,7 +92,7 @@ class TestOwidChartsDashboard:
 
     def test_dashboard_filter_no_template(self, owid_charts_admin_client):
         """Test dashboard filters charts without templates."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="chart2", title="Chart 2")
 
         response = owid_charts_admin_client.get("/admin_panel/owidcharts?template=no_template")
@@ -130,7 +125,7 @@ class TestAddChart:
         )
 
         assert response.status_code == 200
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         assert svc.get_chart_by_slug("new-chart") is not None
 
     def test_add_chart_missing_slug(self, owid_charts_admin_client):
@@ -177,7 +172,7 @@ class TestAddChart:
         )
 
         assert response.status_code == 200
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         chart = svc.get_chart_by_slug("full-chart")
         assert chart is not None
         assert chart.has_map_tab is True
@@ -195,7 +190,7 @@ class TestUpdateChart:
 
     def test_update_chart_success(self, owid_charts_admin_client):
         """Test updating a chart successfully."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         created = svc.add_chart(slug="update-me", title="Update Me")
 
         response = owid_charts_admin_client.post(
@@ -227,7 +222,7 @@ class TestUpdateChart:
 
     def test_update_chart_missing_slug(self, owid_charts_admin_client):
         """Test updating without slug redirects with flash."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         created = svc.add_chart(slug="chart-x", title="Chart X")
 
         response = owid_charts_admin_client.post(
@@ -243,7 +238,7 @@ class TestUpdateChart:
 
     def test_update_chart_from_popup(self, owid_charts_admin_client):
         """Test updating a chart from popup renders popup action."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         created = svc.add_chart(slug="popup-chart", title="Popup Chart")
 
         response = owid_charts_admin_client.post(
@@ -263,7 +258,7 @@ class TestDeleteChart:
 
     def test_delete_chart_success(self, owid_charts_admin_client):
         """Test deleting a chart successfully."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         created = svc.add_chart(slug="delete-me", title="Delete Me")
 
         response = owid_charts_admin_client.post(
@@ -281,7 +276,7 @@ class TestDeleteChart:
 
     def test_delete_chart_from_popup(self, owid_charts_admin_client):
         """Test deleting a chart from popup renders popup action."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         created = svc.add_chart(slug="popup-del", title="Popup Del")
 
         response = owid_charts_admin_client.post(
@@ -296,7 +291,7 @@ class TestEditChart:
 
     def test_edit_chart_success(self, owid_charts_admin_client):
         """Test editing a chart renders edit page."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         created = svc.add_chart(slug="edit-me", title="Edit Me")
 
         response = owid_charts_admin_client.get(f"/admin_panel/owidcharts/{created.chart_id}/edit")
@@ -308,7 +303,7 @@ class TestDownloadJson:
 
     def test_download_json_success(self, owid_charts_admin_client):
         """Test downloading charts as JSON."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="test-chart", title="Test Chart")
 
         response = owid_charts_admin_client.get("/admin_panel/owidcharts/download-json")
@@ -326,7 +321,7 @@ class TestDownloadJson:
 
     def test_download_json_multiple_charts(self, owid_charts_admin_client):
         """Test downloading multiple charts as JSON."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         for i in range(1, 4):
             svc.add_chart(slug=f"chart-{i}", title=f"Chart {i}")
 
@@ -339,7 +334,7 @@ class TestDownloadJson:
 
     def test_download_json_includes_all_fields(self, owid_charts_admin_client):
         """Test that JSON export includes all chart fields."""
-        svc = OwidChartsService()
+        svc = OwidChartsDbService()
         svc.add_chart(slug="test-chart", title="Test Chart")
 
         response = owid_charts_admin_client.get("/admin_panel/owidcharts/download-json")

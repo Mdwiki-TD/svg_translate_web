@@ -6,14 +6,15 @@ import logging
 import threading
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any, Final, TypeVar
+from typing import Any, TypeVar
 
 from mwclient.client import Site
 from sqlalchemy.orm.exc import StaleDataError
 
 from ..clients.api_services import WikiSiteClient
 from ..config import Settings, get_settings
-from ..database.services import JobsService
+from ..database import db_session
+from ..database.services import SESSION_VAR, JobsDbService
 from .jobs_files_service import JobFilesService
 from .jobs_lifetime.jobs_canceller import JobCanceller
 from .objects import JobsRunner
@@ -54,12 +55,14 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
         data: JobsRunner,
         *,
         wikisite_client: WikiSiteClient | None = None,
-        jobs_service: JobsService | None = None,
+        jobs_service: JobsDbService | None = None,
         jobs_files_service: JobFilesService | None = None,
         app_settings: Settings | None = None,
+        session: SESSION_VAR | None = None,
     ) -> None:
+        self.session = session or db_session
         self.wikisite_client = wikisite_client or WikiSiteClient()
-        self.jobs_service = jobs_service or JobsService()
+        self.jobs_service = jobs_service or JobsDbService(session=self.session)
         self.app_settings = app_settings or get_settings()
 
         if data.job_for_admin:
@@ -69,15 +72,16 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
 
         self.jobs_files_service = jobs_files_service or JobFilesService(jobs_dir=jobs_dir)
         self.jobs_canceller = JobCanceller(
+            jobs_service=self.jobs_service,
             jobs_files_service=self.jobs_files_service,
         )
 
-        self.job_id: Final[int] = data.job_id
+        self.job_id: int = data.job_id
         self.args: dict[str, Any] = data.args or {}
 
-        self.user: Final[dict[str, Any]] = data.user
-        self.cancel_event: Final[threading.Event | None] = data.cancel_event
-        self._status: str = "pending"
+        self.user: dict[str, Any] = data.user
+        self.cancel_event: threading.Event | None = data.cancel_event
+        # self._status: str = "pending"
 
         self.result_file: str = generate_result_file_name(data.job_id, self.JOB_TYPE)
         self.result_file_cancelled: str = generate_cancelled_file_name(result_file=self.result_file)

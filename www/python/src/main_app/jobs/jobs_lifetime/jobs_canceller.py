@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from ...database.models import JobRecord
-from ...database.services import JobsService
+from ...database.services import JobsDbService
 from ..backends import BackendRegistry
 from ..jobs_files_service import JobFilesService
 from ..utils import generate_cancelled_file_name
@@ -26,7 +26,7 @@ class JobCanceller:
     def __init__(
         self,
         jobs_files_service: JobFilesService,
-        jobs_service: JobsService | None = None,
+        jobs_service: JobsDbService | None = None,
         backend_registry: BackendRegistry | None = None,
     ) -> None:
         """Initialize with optional dependencies.
@@ -37,7 +37,7 @@ class JobCanceller:
             backend_registry: Backend registry. Falls back to default if None.
         """
         self.jobs_files_service = jobs_files_service
-        self.jobs_service = jobs_service or JobsService()
+        self.jobs_service = jobs_service or JobsDbService()
         self.backend_registry = backend_registry or BackendRegistry()
 
     def cancel(

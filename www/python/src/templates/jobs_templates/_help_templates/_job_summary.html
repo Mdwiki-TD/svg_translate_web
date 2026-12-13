@@ -1,23 +1,33 @@
-{% from "_macros/temp.html" import status_icon, stats_card %}
+{% from "_macros/temp.html" import stats_card %}
 
+{% macro result_stats_raw(summary, cards) %}
 <div class="row g-3 mb-4">
     <div class="col-md-3">
-        {{ stats_card('Processing', (result_data.summary.scanned or result_data.summary.processed) ~ ' / ' ~ result_data.summary.total, "primary", "") }}
+        {{ stats_card('Processing', (summary.scanned or summary.processed) ~ ' / ' ~ summary.total, 'primary', '') }}
     </div>
     <div class="col-md-9">
         <div class="row g-3">
+            {% for label, value, color in cards %}
             <div class="col">
-                {{ stats_card('Changed', result_data.pages_updated|length, "success", "") }}
+                {{ stats_card(label, value, color, '') }}
             </div>
-            <div class="col">
-                {{ stats_card('Skipped', result_data.pages_skipped|length, "secondary", "") }}
-            </div>
-            <div class="col">
-                {{ stats_card('Missing', result_data.pages_missing|length, "warning", "") }}
-            </div>
-            <div class="col">
-                {{ stats_card('Errors', result_data.pages_failed|length, "danger", "") }}
-            </div>
+            {% endfor %}
         </div>
     </div>
 </div>
+{% endmacro %}
+
+{% macro result_stats(result_data) %}
+{% set summary = result_data.summary %}
+{% set cards = [
+    ('Changed', result_data.pages_updated|length, 'success'),
+    ('Skipped', result_data.pages_skipped|length, 'secondary'),
+    ('Missing', result_data.pages_missing|length, 'warning'),
+    ('Errors',  result_data.pages_failed|length,  'danger'),
+] %}
+
+{{ result_stats_raw(summary, cards) }}
+
+{% endmacro %}
+
+{{ result_stats(result_data) }}

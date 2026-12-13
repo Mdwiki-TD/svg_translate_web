@@ -7,20 +7,18 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy.orm import Session
-
-from ...db_base import db
+from ...db_base import db_session
 from ...models import SettingRecord
-from ..crud_service import CRUDService
+from ..crud_service import SESSION_VAR, CRUDService
 
 logger = logging.getLogger(__name__)
 
 
-class SettingsService(CRUDService[SettingRecord]):
+class SettingsDbService(CRUDService[SettingRecord]):
     model = SettingRecord
 
-    def __init__(self, session: Session | None = None) -> None:
-        super().__init__(session=session or db.session)
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        super().__init__(session=session or db_session)
 
     @staticmethod
     def serialize_value(value: Any, value_type: str) -> str | None:
@@ -151,5 +149,5 @@ class SettingsService(CRUDService[SettingRecord]):
 
 
 __all__ = [
-    "SettingsService",
+    "SettingsDbService",
 ]

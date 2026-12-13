@@ -6,18 +6,18 @@ import pytest
 from src.main_app.database.models import OwidChartRecord
 from src.main_app.database.services import (
     ChartAndTemplate,
-    ChartsAndTemplatesService,
-    OwidChartsService,
-    TemplateService,
+    ChartsAndTemplatesDbService,
+    OwidChartsDbService,
+    TemplateDbService,
 )
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.service = OwidChartsService()
-        self.charts_and_tmps_service = ChartsAndTemplatesService()
-        self.templates_service = TemplateService()
+        self.service = OwidChartsDbService()
+        self.charts_and_tmps_service = ChartsAndTemplatesDbService()
+        self.templates_service = TemplateDbService()
 
 
 class TestListChartsWithTemplates(TestSetup):

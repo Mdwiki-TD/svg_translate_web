@@ -8,13 +8,16 @@ import logging
 from collections.abc import Iterable, Sequence
 from typing import Any, TypeVar
 
+from flask_sqlalchemy import session
 from sqlalchemy import Select, func, inspect, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, scoped_session
 
 from ..exceptions import RecordNotFoundError
 
 logger = logging.getLogger(__name__)
+
+SESSION_VAR = Session | scoped_session[session.Session]
 
 ModelT = TypeVar("ModelT")  # , bound=db.Model
 PKT = TypeVar("PKT")  # primary key type, e.g. int, str, uuid.UUID
@@ -25,12 +28,12 @@ class CRUDService[ModelT]:
     Generic CRUD service wrapping a single SQLAlchemy model.
 
     The model class is resolved automatically from the generic argument
-    of the subclass, e.g. ``class AdminService(CRUDService[AdminUserRecord, int])``.
+    of the subclass, e.g. ``class AdminDbService(CRUDService[AdminUserRecord, int])``.
     """
 
     model: type[ModelT]
 
-    def __init__(self, session: Session | Any) -> None:
+    def __init__(self, session: SESSION_VAR) -> None:
         self.session = session
 
         if getattr(self, "model", None) is None:

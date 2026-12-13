@@ -6,7 +6,7 @@ import json
 from html import unescape
 from typing import Any
 
-from src.main_app.database.services import JobsService
+from src.main_app.database.services import JobsDbService
 
 _JOB_TYPE = "crop_main_files"
 
@@ -49,10 +49,10 @@ def _result_data() -> dict[str, Any]:
 
 def _create_job_with_result(result_data: dict, tmp_path):
     """Create a completed crop job that points to a serialized result file."""
-    job = JobsService().create_job(_JOB_TYPE, "admin")
+    job = JobsDbService().create_job(_JOB_TYPE, "admin")
     result_file = tmp_path / "crop_main_files_result.json"
     result_file.write_text(json.dumps(result_data))
-    JobsService().update_job_status(job.id, "completed", str(result_file), job_type=_JOB_TYPE)
+    JobsDbService().update_job_status(job.id, "completed", str(result_file), job_type=_JOB_TYPE)
     return job
 
 

@@ -8,9 +8,9 @@ import logging
 
 from ....app_services.new_wikitext import SvgFilesCollector
 from ....clients.api_services import MwClientPage
-from ....database.services import ChartsAndTemplatesService, TemplateService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....database import SESSION_VAR
+from ....database.services import ChartsAndTemplatesDbService, TemplateDbService
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .files_processor import UpdateWikiTextProcessor
 from .objects import ProcessingFileInfo, UpdateFilesWikiTextObject
 
@@ -32,11 +32,12 @@ class UpdateFilesWikiTextWorker(BaseObjectsJobWorker[UpdateFilesWikiTextObject])
     def __init__(
         self,
         data: JobsRunner,
-        template_service: TemplateService | None = None,
-        charts_and_tmps_service: ChartsAndTemplatesService | None = None,
+        session: SESSION_VAR | None = None,
+        template_service: TemplateDbService | None = None,
+        charts_and_tmps_service: ChartsAndTemplatesDbService | None = None,
         files_processor: UpdateWikiTextProcessor | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.title = self.args.get("template_name") or ""
         self.titles: list[str] = []
 
@@ -44,8 +45,8 @@ class UpdateFilesWikiTextWorker(BaseObjectsJobWorker[UpdateFilesWikiTextObject])
             site=self._site,  # pyright: ignore[reportArgumentType]
         )
 
-        self.template_service = template_service or TemplateService()
-        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesService()
+        self.template_service = template_service or TemplateDbService(session=self.session)
+        self.charts_and_tmps_service = charts_and_tmps_service or ChartsAndTemplatesDbService(session=self.session)
 
     def create_result(self) -> UpdateFilesWikiTextObject:
         """Create and return the specific result object instance."""

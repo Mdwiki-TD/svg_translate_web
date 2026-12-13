@@ -84,8 +84,8 @@ Refactor standalone functions across the `www/python/src/main_app/` codebase int
 - `jobs_workers/cli_jobs.py` imports `start_job_cli`
 
 **Refactor:**
-- `JobStarter` class: `start_form()`, `start()`, `start_cli()` methods. Constructor injects `jobs_service` (default `JobsService`), `backend_cls` (default `ThreadBackend`), `cancel_registry` (default `CancelEventRegistry`).
-- `JobCanceller` class: `cancel()` method. Constructor injects `cancel_registry`, `jobs_files_service` (default `JobFilesService`), `jobs_service` (default `JobsService`).
+- `JobStarter` class: `start_form()`, `start()`, `start_cli()` methods. Constructor injects `jobs_service` (default `JobsDbService`), `backend_cls` (default `ThreadBackend`), `cancel_registry` (default `CancelEventRegistry`).
+- `JobCanceller` class: `cancel()` method. Constructor injects `cancel_registry`, `jobs_files_service` (default `JobFilesService`), `jobs_service` (default `JobsDbService`).
 - `load_job_data` stays as a module-level pure function (it's a simple dict lookup with no state).
 - Legacy wrappers preserve all 4 public function signatures.
 
@@ -141,7 +141,7 @@ Refactor standalone functions across the `www/python/src/main_app/` codebase int
 - `public/routes/explorer_routes.py` imports `get_files`, `get_informations`
 
 **Refactor:**
-- New class `ExplorerDataService` with constructor accepting optional `svg_data_path: Path | None = None` (falls back to `load_svg_data_path()` lazily) and optional `template_service: TemplateService | None = None`.
+- New class `ExplorerDataService` with constructor accepting optional `svg_data_path: Path | None = None` (falls back to `load_svg_data_path()` lazily) and optional `template_service: TemplateDbService | None = None`.
 - All public functions become methods.
 - Legacy wrappers preserve signatures.
 
@@ -347,7 +347,7 @@ Refactor standalone functions across the `www/python/src/main_app/` codebase int
 - `admin/routes/errors_route.py` imports `get_log_dir` (from logger_config)
 
 **Refactor:**
-- New class `ErrorHandler` with constructor accepting optional `error_log_service: ErrorLogService | None = None`.
+- New class `ErrorHandler` with constructor accepting optional `error_log_service: ErrorLogDbService | None = None`.
 - `safe_headers`, `safe_query`, `client_ip`, `log_error`, `wants_json`, `respond` become methods.
 - `register_cache_headers` and `register_error_pages` stay as standalone functions (they are Flask registration hooks, not business logic).
 
@@ -442,12 +442,12 @@ Execute in dependency order (leaves first):
 3. **`database/templates_utils.py`** — pure functions, no dependencies
 4. **`public/routes_services/compare.py`** — pure functions, no dependencies
 5. **`api_services/query_api.py`** — depends only on mwclient `Site`
-6. **`public/routes_services/explorer_utils.py`** — depends on config + TemplateService
+6. **`public/routes_services/explorer_utils.py`** — depends on config + TemplateDbService
 7. **`public/routes_utils.py`** — depends on auth resolver
 8. **`services/copysvg_wrapper/inject_one_file.py`** — depends on CopySVGTranslation
 9. **`services/copysvg_wrapper/extract_translations.py`** — depends on CopySVGTranslation
 10. **`jobs_workers/jobs_worker.py`** — depends on #1, #2
-11. **`error_pages.py`** — depends on ErrorLogService
+11. **`error_pages.py`** — depends on ErrorLogDbService
 12. **`logger_config.py`** — standalone
 13. **`admin/admin_sidebar.py`** — depends on templates_markups
 14. **`owid_template_converter.py`** — pure text processing

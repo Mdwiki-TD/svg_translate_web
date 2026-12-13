@@ -28,11 +28,11 @@
 
 1. **سجلات عالقة تقفل نوع المهمة كله (حرجة):** جدول `jobs` فيه قيد فريد `idx_unique_active_job` على `(job_type, is_running)`، أي مهمة نشطة واحدة فقط لكل نوع على مستوى التطبيق كله. تبقى `is_running = 1` حتى تمر الحالة عبر `update_job_status` بحالة نهائية أو عبر `cancel_job_db`. إذا قُتل الخيط بإعادة تشغيل الـ webservice يبقى الصف عالقًا، وكل محاولة بدء جديدة لهذا النوع تفشل بـ `DuplicateRecordError` إلى أن يُصلح الصف يدويًا. لا يوجد تنظيف عند الإقلاع.
 2. **لا معالجة للاستثناءات في `_runner` (عالية):** يوجد `try/finally` فقط. إن رمى `run()` استثناءً ولم تعالجه فئة المهمة يضيع الخطأ في stderr الخاص بالخيط وتبقى الحالة running مع `is_running = 1` (يتصل بالنقطة 1). تحقق من أن فئات المهام تضبط failed بنفسها.
-3. **حدث الإلغاء محلي لكل عملية (عالية):** مع عدة workers لا يصل `cancel_event.set()` إلا إن كان الطلب في نفس العملية. التعويض موجود: `JobsService.is_job_cancelled` يقرأ الحالة من قاعدة البيانات مع `refresh`، وهناك ملف `.cancelled`. لكنهما يعملان فقط إن كانت فئة المهمة تستطلعهما.
+3. **حدث الإلغاء محلي لكل عملية (عالية):** مع عدة workers لا يصل `cancel_event.set()` إلا إن كان الطلب في نفس العملية. التعويض موجود: `JobsDbService.is_job_cancelled` يقرأ الحالة من قاعدة البيانات مع `refresh`، وهناك ملف `.cancelled`. لكنهما يعملان فقط إن كانت فئة المهمة تستطلعهما.
 4. **سباق بين الإلغاء والاكتمال (متوسطة):** `_update_job_status` يكتب الحالة المطلوبة دون النظر إلى الحالة الحالية. إن أُلغيت المهمة (`cancelled` و`is_running = NULL`) ثم أنهت عملها قبل أن ترصد الإلغاء، تُكتب `completed` فوق `cancelled`.
 5. **سجل يتيم إذا فشل بدء الخيط (متوسطة):** `create_job` يُنفَّذ (ويضع `is_running = 1`) قبل `thread.start()`، فإن فشل البدء يبقى السجل وحدث الإلغاء المسجَّل، ويُقفل النوع كما في النقطة 1.
 6. **لا حد للموارد (متوسطة):** كل خيط يستهلك ذاكرة وCPU من حدود الـ webservice ويتنافس مع الطلبات على GIL. القيد الفريد يحد من التوازي لكل نوع فقط، وليس لمجموع الأنواع.
-7. **أولوية المعاملات (متوسطة، أمنية):** `resolved_args.update(args)` يجعل معاملات المستدعي تتجاوز القيم القادمة من `SettingsService`، ولا يُحذف سوى `csrf_token`. الأفضل قائمة بيضاء من المفاتيح.
+7. **أولوية المعاملات (متوسطة، أمنية):** `resolved_args.update(args)` يجعل معاملات المستدعي تتجاوز القيم القادمة من `SettingsDbService`، ولا يُحذف سوى `csrf_token`. الأفضل قائمة بيضاء من المفاتيح.
 8. **نجاح الإلغاء مضلل (منخفضة):** `cancel_job_worker` يُرجع True إذا أُنشئ ملف `.cancelled` حتى لو فشل تحديث قاعدة البيانات (`cancel_job_db` يبتلع الاستثناء ويرجع False).
 9. **تكرار وتحديد الأنواع (منخفضة):** ثلاث دوال start شبه متطابقة، و`Callable[[JobsRunner]]` غير صحيح (المطلوب `Callable[[JobsRunner], Any]`)، وحقل `JobsRunner.cancel_event` معرَّف في `objects.py` كـ `threading.Event | None` فلا يقبل بديلًا بين العمليات دون تعديل.
 10. **المسار الموجود في `cli_jobs.py` (ملاحظة):** الأمر `flask run-job <job_type>` يستدعي `start_job_cli` ويعمل في خيط غير daemon داخل عملية الأمر نفسها، أي أن المهام المجدولة تعمل على الأرجح بهذه الطريقة اليوم. لكنه ينشئ سجلًا جديدًا باسم مستخدم `Background job` ويمرر `update_all` فقط، فلا يشغّل سجلًا موجودًا بمعرّفه. وحدث الإلغاء فيه محلي أيضًا، فلا يصله إلا الإلغاء عبر قاعدة البيانات أو الملف.
@@ -142,13 +142,13 @@ payload: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 **لا تخزّن في `payload` أي بيانات مستخدم أو توكنات.** التوكنات موجودة أصلًا مشفرة في `user_tokens`، وتبني الحاوية `auth_payload` من `JobRecord.username` وقت التنفيذ (القسم 6.6)، فيصلها أحدث توكن. نظّف `form_data` من `csrf_token` وأي حقل حساس قبل حفظه.
 
-دوال جديدة في `JobsService` بنفس أسلوب الصنف الحالي (لا توجد فيه الآن `save_payload` ولا `list_active` ولا `mark_failed`):
+دوال جديدة في `JobsDbService` بنفس أسلوب الصنف الحالي (لا توجد فيه الآن `save_payload` ولا `list_active` ولا `mark_failed`):
 
 ```python
 FINAL_STATUSES = ("completed", "failed", "cancelled", "skipped")
 
 
-class JobsService(CRUDService[JobRecord]):
+class JobsDbService(CRUDService[JobRecord]):
     def save_payload(self, job_id: int, backend: str, payload: dict) -> None:
         job = self.get_by(id=job_id)
         job.backend = backend
@@ -201,7 +201,7 @@ def _reconcile_jobs() -> None:
 # jobs_worker.py
 def build_job_user(username: str) -> dict | None:
     """نفس شكل auth_payload في وضع threading (انظر القسم 6.6)."""
-    token = UserTokenService().get_user_token_by_username(username)
+    token = UserTokenDbService().get_user_token_by_username(username)
     if token is None:
         return None
     user = TokenManager().get_authenticated_user(token.user_id)  # تحقق من مسار الاستيراد
@@ -209,7 +209,7 @@ def build_job_user(username: str) -> dict | None:
 
 
 def run_job_by_id(job_id: int) -> int:
-    svc = JobsService()
+    svc = JobsDbService()
     job = svc.get_by(id=job_id)
     if job is None:
         logger.error("Job %s not found", job_id)
@@ -279,9 +279,9 @@ class DbCancelEvent:
         now = time.monotonic()
         if now - self._last >= self.interval:
             self._last = now
-            from ..database.services import JobsService
+            from ..database.services import JobsDbService
 
-            self._set = JobsService().is_job_cancelled(self.job_id, self.job_type)
+            self._set = JobsDbService().is_job_cancelled(self.job_id, self.job_type)
         return self._set
 
     def wait(self, timeout: float | None = None) -> bool:
@@ -293,7 +293,7 @@ class DbCancelEvent:
         return self._set
 ```
 
-`JobsService.is_job_cancelled` يعمل `session.refresh` فيرى تغييرات العمليات الأخرى، ويستجيب الحدث لـ SIGTERM الذي يرسله `delete_job`. في `objects.py` بدّل نوع `cancel_event` في `JobsRunner` من `threading.Event | None` إلى Protocol بالدوال `is_set` و`set` و`wait` حتى يقبل `DbCancelEvent`. **تبسيط محتمل:** إن ثبت أن الفئة الأساسية للمهام تفحص `cancel_event.is_set()` وملف `.cancelled` وقاعدة البيانات دوريًا (كما ورد في التقرير الآخر، ولم أتحقق منه)، فيكفي `threading.Event()` عادي يُضبط عند SIGTERM، ويمكن تخطي هذا القسم وإبقاء نوع `JobsRunner.cancel_event` كما هو.
+`JobsDbService.is_job_cancelled` يعمل `session.refresh` فيرى تغييرات العمليات الأخرى، ويستجيب الحدث لـ SIGTERM الذي يرسله `delete_job`. في `objects.py` بدّل نوع `cancel_event` في `JobsRunner` من `threading.Event | None` إلى Protocol بالدوال `is_set` و`set` و`wait` حتى يقبل `DbCancelEvent`. **تبسيط محتمل:** إن ثبت أن الفئة الأساسية للمهام تفحص `cancel_event.is_set()` وملف `.cancelled` وقاعدة البيانات دوريًا (كما ورد في التقرير الآخر، ولم أتحقق منه)، فيكفي `threading.Event()` عادي يُضبط عند SIGTERM، ويمكن تخطي هذا القسم وإبقاء نوع `JobsRunner.cancel_event` كما هو.
 
 ### 6.4 ToolforgeBackend
 
@@ -343,9 +343,9 @@ class ToolforgeBackend:
 ```python
 # داخل _start_job_impl: نفس التحقق الحالي (بما فيه صلاحيات المستخدم) وبناء resolved_args،
 # ثم بدل إنشاء الخيط:
-job = JobsService().create_job(job_type, username)  # يضع is_running = 1
+job = JobsDbService().create_job(job_type, username)  # يضع is_running = 1
 backend_name = get_backend_name(job_type)  # من الإعدادات، اختيار صريح
-JobsService().save_payload(
+JobsDbService().save_payload(
     job.id,
     backend_name,
     {
@@ -356,7 +356,7 @@ JobsService().save_payload(
 try:
     get_backend(backend_name).start(job, job_data)
 except Exception as exc:
-    JobsService().mark_failed(job, f"start failed: {exc}")  # يحرر القفل
+    JobsDbService().mark_failed(job, f"start failed: {exc}")  # يحرر القفل
     raise
 return job.id
 ```
@@ -367,7 +367,7 @@ return job.id
 
 في وضع threading قيمة `JobsRunner.user` هي `CurrentUser.to_auth_payload()`: الحقول `id` و`username` و`access_token` و`access_secret`، والتوكنان بالبايتات المشفرة كما في `UserTokenRecord` (تُفك عند الاستخدام عبر `CryptoService`). في الحاوية لا يوجد طلب HTTP فلا يعمل hook `set_logged_in_user`، و`g._current_user` فارغ، وهذا حاله في الخيوط اليوم لأن `_runner` يفتح `app_context` جديدًا.
 
-- تُبنى الهوية من `JobRecord.username` عبر `UserTokenService.get_user_token_by_username` ثم `TokenManager.get_authenticated_user` (الدالة `build_job_user` في 6.2)، فتحصل الفئات على نفس الشكل الذي تعرفه.
+- تُبنى الهوية من `JobRecord.username` عبر `UserTokenDbService.get_user_token_by_username` ثم `TokenManager.get_authenticated_user` (الدالة `build_job_user` في 6.2)، فتحصل الفئات على نفس الشكل الذي تعرفه.
 - متغيرات البيئة (ومنها مفتاح التشفير) متاحة في مهام Toolforge، فلا إجراء إضافي.
 - ضبط `g._current_user` اختياري: نفّذ `grep -rn 'get_current_user\|_current_user' src/main_app/jobs_workers src/main_app/services`، فإن لم يستخدمه كود المهام فلا حاجة له، وإلا فاضبطه في `run_job_by_id` للتكافؤ.
 - لا تسجّل `runner_data` ولا `user` في أي لوج.
@@ -438,7 +438,7 @@ def get_live_status(job) -> dict | None:
 def running_jobs():
     """الصفوف النشطة في DB مقرونة بحالتها الحية (طلب API واحد)."""
     live = {j["name"]: j for j in tf.list_jobs()["jobs"]}
-    rows = JobsService().list_active(backend="toolforge")
+    rows = JobsDbService().list_active(backend="toolforge")
     return [(row, live.get(tf_job_name(row.job_type, row.id))) for row in rows]
 ```
 
@@ -453,7 +453,7 @@ GRACE = timedelta(seconds=90)  # مهلة قبل اعتبار المهمة ضا�
 
 
 def sync_job(job) -> None:
-    svc = JobsService()
+    svc = JobsDbService()
     live = get_live_status(job)
     if live is None:
         created = job.created_at.replace(tzinfo=UTC)  # تحقق من المنطقة الزمنية للعمود
@@ -475,7 +475,7 @@ def sync_job(job) -> None:
 
 ```python
 def reconcile() -> None:
-    svc = JobsService()
+    svc = JobsDbService()
     for job in svc.list_active(backend="toolforge"):
         sync_job(job)
 
@@ -532,7 +532,7 @@ job_id = start_job(auth_payload, "my_job_type", args={"wiki": "ar"})
 أضف الفرع الجديد إلى `cancel_job_worker` بعد خطواته الحالية (الحدث المحلي وملف `.cancelled` وقاعدة البيانات):
 
 ```python
-job = job or JobsService().get_by(id=job_id)
+job = job or JobsDbService().get_by(id=job_id)
 if job and job.backend == "toolforge":
     try:
         ToolforgeJobsService().delete_job(tf_job_name(job.job_type, job.id))
@@ -551,7 +551,7 @@ if job and job.backend == "toolforge":
 def restart(old_job) -> int:
     if old_job.status in ("pending", "running"):
         raise ValueError("Cancel the running job first")
-    payload = JobsService.load_payload(old_job)
+    payload = JobsDbService.load_payload(old_job)
     return start_job({"username": old_job.username}, old_job.job_type, args=payload.get("args"))
 ```
 
@@ -595,4 +595,4 @@ def restart(old_job) -> int:
 - الفئة الأساسية للمهام (`BaseObjectsJobWorker`) وفئة مهمة واحدة: من يضبط الحالة النهائية، وهل تفحص `cancel_event` والملف وقاعدة البيانات، وهل تستخدم `runner.user` أو `g`.
 - `jobs_files_service.py` (ملف `.cancelled`) و`http_client.py` (المهلة وإعادة المحاولة).
 - ناتج `toolforge jobs list` الحالي، وتأكيد أن `~/shs/` هو مكان السكربتات وأن `~` تُحَل في `cmd`.
-- مسار استيراد `TokenManager` و`UserTokenService` داخل `jobs_workers` (قد يسبب استيرادًا دائريًا).
+- مسار استيراد `TokenManager` و`UserTokenDbService` داخل `jobs_workers` (قد يسبب استيرادًا دائريًا).

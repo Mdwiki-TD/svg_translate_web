@@ -25,7 +25,7 @@ from ...config import get_settings
 from ...core.auth.current_user_resolver import CurrentUserResolver
 from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
-from ...database.services import JobsService, SettingsService
+from ...database.services import JobsDbService, SettingsDbService
 from ...decorators import admin_required, oauth_required
 from ...jobs.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
@@ -45,13 +45,13 @@ class SharedJobRoutes:
         bp_name: str,
         jobs_dir: Path,
         details_layout: str = "",
-        jobs_service: JobsService | None = None,
-        settings_service: SettingsService | None = None,
+        jobs_service: JobsDbService | None = None,
+        settings_service: SettingsDbService | None = None,
     ) -> None:
         self.bp_name = bp_name
         self.details_layout = details_layout
-        self.job_service = jobs_service or JobsService()
-        self.settings_service = settings_service or SettingsService()
+        self.job_service = jobs_service or JobsDbService()
+        self.settings_service = settings_service or SettingsDbService()
         self.jobs_files_service = JobFilesService(jobs_dir=jobs_dir)
         self.jobs_canceller = JobCanceller(
             jobs_files_service=self.jobs_files_service,

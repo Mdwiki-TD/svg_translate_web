@@ -4,22 +4,21 @@ import logging
 from typing import Any
 
 from sqlalchemy import String, cast, func, select
-from sqlalchemy.orm import Session
 
-from ..db_base import db
+from ..db_base import db_session
 from ..exceptions import DuplicateRecordError
 from ..models.templates import TemplateRecord
 from ..templates_utils import TemplateDataHelper
-from .crud_service import CRUDService
+from .crud_service import SESSION_VAR, CRUDService
 
 logger = logging.getLogger(__name__)
 
 
-class TemplateService(CRUDService[TemplateRecord]):
+class TemplateDbService(CRUDService[TemplateRecord]):
     model = TemplateRecord
 
-    def __init__(self, session: Session | None = None) -> None:
-        super().__init__(session=session or db.session)
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        super().__init__(session=session or db_session)
 
     def all_templates(self, limit: int | None = None) -> list[TemplateRecord]:
         return self.list_items(
@@ -80,5 +79,5 @@ class TemplateService(CRUDService[TemplateRecord]):
 
 
 __all__ = [
-    "TemplateService",
+    "TemplateDbService",
 ]

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from .admin_service import AdminService
-from .user_token_service import UserTokenService
-from .users_service import UsersService
+from .admin_service import AdminDbService
+from .user_token_service import UserTokenDbService
+from .users_service import UsersDbService
 
 __all__ = [
-    "AdminService",
-    "UsersService",
-    "UserTokenService",
+    "AdminDbService",
+    "UsersDbService",
+    "UserTokenDbService",
 ]

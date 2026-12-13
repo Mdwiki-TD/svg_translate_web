@@ -13,8 +13,8 @@ from ....app_services.copysvg_wrapper import (
     SvgTranslationExtractor,
 )
 from ....clients.api_services.files_service import FilesService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .files_worker import OneFileProcessor
 from .objects import (
     CopySvgLangsWorkerObject,
@@ -36,10 +36,11 @@ class CopySvgLangsWorker(BaseObjectsJobWorker[CopySvgLangsWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         *,
         files_service: FilesService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.title = self.args["title"].strip() if self.args.get("title") else ""
         self.manual_main_title = self.args["manual_main_title"].strip() if self.args.get("manual_main_title") else None
 

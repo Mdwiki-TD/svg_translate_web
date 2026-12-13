@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 from src.main_app.database.exceptions import DuplicateRecordError
-from src.main_app.database.services.template_service import TemplateService
+from src.main_app.database.services.template_service import TemplateDbService
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self, monkeypatch):
-        self.service = TemplateService()
+        self.service = TemplateDbService()
 
 
 class TestListTemplates(TestSetup):

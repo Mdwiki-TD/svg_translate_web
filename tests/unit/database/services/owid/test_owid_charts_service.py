@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import pytest
-from src.main_app.database.services import OwidChartsService, TemplateService
+from src.main_app.database.services import OwidChartsDbService, TemplateDbService
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.service = OwidChartsService()
-        self.templates_service = TemplateService()
+        self.service = OwidChartsDbService()
+        self.templates_service = TemplateDbService()
 
 
 class TestCountCharts(TestSetup):

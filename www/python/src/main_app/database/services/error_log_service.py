@@ -19,9 +19,9 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session
 
-from ..db_base import db
+from ..db_base import db, db_session
 from ..models.error_log_models import ErrorLogDaily, ErrorLogRecord
-from .crud_service import CRUDService
+from .crud_service import SESSION_VAR, CRUDService
 
 logger = logging.getLogger(__name__)
 
@@ -120,11 +120,11 @@ def _since_day(days: int) -> date:
     return _utcnow().date() - timedelta(days=days)
 
 
-class ErrorLogService(CRUDService[ErrorLogRecord]):
+class ErrorLogDbService(CRUDService[ErrorLogRecord]):
     model = ErrorLogRecord
 
-    def __init__(self, session: Session | None = None) -> None:
-        super().__init__(session=session or db.session)
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        super().__init__(session=session or db_session)
 
     # ------------------------------------------------------------------ write
 
@@ -388,5 +388,5 @@ class ErrorLogService(CRUDService[ErrorLogRecord]):
 __all__ = [
     "DETAIL_RETENTION_DAYS",
     "BackfillAlreadyDoneError",
-    "ErrorLogService",
+    "ErrorLogDbService",
 ]

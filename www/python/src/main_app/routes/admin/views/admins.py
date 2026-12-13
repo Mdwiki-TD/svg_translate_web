@@ -19,7 +19,7 @@ from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 
 from ....database.exceptions import DuplicateRecordError, UserNotFoundError
-from ....database.services import AdminService
+from ....database.services import AdminDbService
 from ....decorators import admin_required
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 class BaseView(MethodView):
     def __init__(self) -> None:
-        self.service = AdminService()
+        self.service = AdminDbService()
 
 
 class AdminDashboardView(BaseView):

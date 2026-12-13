@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import pytest
 from src.main_app.database.exceptions import DuplicateRecordError, UserNotFoundError
-from src.main_app.database.services.users.admin_service import AdminService
-from src.main_app.database.services.users.users_service import UsersService
+from src.main_app.database.services.users.admin_service import AdminDbService
+from src.main_app.database.services.users.users_service import UsersDbService
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.user_service = UsersService()
-        self.service = AdminService()
+        self.user_service = UsersDbService()
+        self.service = AdminDbService()
 
         self.user_record = self.user_service.create(username="test_user")
         self.admin_record = self.service.create(username=self.user_record.username, is_active=True)
@@ -41,7 +41,7 @@ class TestListAdmins(TestSetup):
 
 class TestListAdmins2:
     def test_empty_list(self) -> None:
-        service = AdminService()
+        service = AdminDbService()
         result = service.list_admins()
         assert result == []
 

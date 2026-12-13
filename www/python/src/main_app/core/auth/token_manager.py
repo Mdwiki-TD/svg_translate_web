@@ -7,8 +7,8 @@ from __future__ import annotations
 import logging
 
 from ...database.services import (
-    UsersService,
-    UserTokenService,
+    UsersDbService,
+    UserTokenDbService,
 )
 from ..crypto import CryptoService
 from .current_user import CurrentUser, UserTokenRecord
@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 
 class TokenManager:
     def __init__(self) -> None:
-        self.users_service = UsersService()
-        self.user_token_service = UserTokenService()
+        self.users_service = UsersDbService()
+        self.user_token_service = UserTokenDbService()
         self._crypto = CryptoService()
 
     def save_token(

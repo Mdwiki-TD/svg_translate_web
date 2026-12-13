@@ -11,7 +11,7 @@ from flask import Blueprint, Flask
 from flask.testing import FlaskClient
 from src.main_app.database.exceptions import DuplicateRecordError
 from src.main_app.database.models import JobRecord
-from src.main_app.database.services import JobsService
+from src.main_app.database.services import JobsDbService
 from src.main_app.routes.public.shared_jobs_registrar import SharedJobRoutesRegistrar
 from src.main_app.routes.public.shared_jobs_routes import SharedJobRoutes
 
@@ -154,17 +154,17 @@ def mock_p_client(mock_p_app: Flask):
 
 
 @pytest.fixture
-def jobs_service() -> JobsService:
-    return JobsService()
+def jobs_service() -> JobsDbService:
+    return JobsDbService()
 
 
 @pytest.fixture
-def seeded_job(jobs_service: JobsService) -> JobRecord:
+def seeded_job(jobs_service: JobsDbService) -> JobRecord:
     return jobs_service.create_job("test_job", "testuser")
 
 
 @pytest.fixture
-def seeded_job_with_result(seeded_job: JobRecord, jobs_service: JobsService) -> JobRecord:
+def seeded_job_with_result(seeded_job: JobRecord, jobs_service: JobsDbService) -> JobRecord:
     return jobs_service.update_job_status(seeded_job.id, "completed", result_file="result.json", job_type="test_job")
 
 
@@ -384,17 +384,19 @@ class TestJobsPublicRoutesRoutes(TestSetup):
         monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.redirect", _real_redirect)
         monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.url_for", _real_url_for)
 
-        monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.JobsService.get_job", mock_deps.get_job)
-        monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.JobsService.list_jobs", mock_deps.list_jobs)
+        monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.JobsDbService.get_job", mock_deps.get_job)
         monkeypatch.setattr(
-            "src.main_app.routes.public.shared_jobs_routes.JobsService.delete_job_by_id_and_type",
+            "src.main_app.routes.public.shared_jobs_routes.JobsDbService.list_jobs", mock_deps.list_jobs
+        )
+        monkeypatch.setattr(
+            "src.main_app.routes.public.shared_jobs_routes.JobsDbService.delete_job_by_id_and_type",
             mock_deps.delete_job_by_id_and_type,
         )
         monkeypatch.setattr(
-            "src.main_app.routes.public.shared_jobs_routes.JobsService.delete_by_id", mock_deps.delete_job
+            "src.main_app.routes.public.shared_jobs_routes.JobsDbService.delete_by_id", mock_deps.delete_job
         )
         monkeypatch.setattr(
-            "src.main_app.routes.public.shared_jobs_routes.SettingsService.get_all_settings_ready",
+            "src.main_app.routes.public.shared_jobs_routes.SettingsDbService.get_all_settings_ready",
             mock_deps.get_all_settings_ready,
         )
 

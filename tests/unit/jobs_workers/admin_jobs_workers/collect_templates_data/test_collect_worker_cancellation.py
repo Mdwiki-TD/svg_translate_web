@@ -45,7 +45,7 @@ def mock_collect_services(monkeypatch: pytest.MonkeyPatch):
         MagicMock(return_value=WIKI_TEXT),
     )
 
-    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsService", MagicMock(return_value=MagicMock()))
+    monkeypatch.setattr("src.main_app.jobs.base_worker.JobsDbService", MagicMock(return_value=MagicMock()))
     monkeypatch.setattr("src.main_app.jobs.base_worker.WikiSiteClient.get_user_site", MagicMock())
     monkeypatch.setattr("src.main_app.jobs.base_worker.JobFilesService.save_result", MagicMock())
 

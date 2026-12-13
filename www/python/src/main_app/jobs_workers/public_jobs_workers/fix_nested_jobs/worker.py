@@ -11,8 +11,8 @@ from pathlib import Path
 from ....app_services.copysvg_wrapper import NestedStructureService
 from ....clients.api_services import FilesService
 from ....clients.api_services.files_service import UploadService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import FileResult, FixNestedJobsWorkerObject, StageDetail
 
 logger = logging.getLogger(__name__)
@@ -28,11 +28,12 @@ class FixNestedJobsProcessor(BaseObjectsJobWorker[FixNestedJobsWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         files_service: FilesService | None = None,
         upload_service: UploadService | None = None,
         fix_nested_processer: NestedStructureService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.upload_limit = self.args.get("upload_limit") or 0
 
         self.filename = self.args.get("filename") or ""

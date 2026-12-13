@@ -20,7 +20,7 @@ import threading
 from typing import Any
 
 from ..database.models import JobRecord
-from ..database.services import JobsService
+from ..database.services import JobsDbService
 from .job_user import build_job_user
 from .objects import JobData, JobsRunner
 from .registry import load_job_data
@@ -36,8 +36,8 @@ EXIT_AUTH_ERROR = 3
 class JobExecutor:
     """Runs an existing job record by id."""
 
-    def __init__(self, jobs_service: JobsService | None = None) -> None:
-        self.svc = jobs_service or JobsService()
+    def __init__(self, jobs_service: JobsDbService | None = None) -> None:
+        self.svc = jobs_service or JobsDbService()
 
     def run(
         self,
@@ -83,17 +83,24 @@ class JobExecutor:
 
         if cancel_event is None:
             cancel_event = threading.Event()
+
         if install_signal_handlers:
             signal.signal(signal.SIGTERM, lambda *_: cancel_event.set())
 
-        runner = self._build_runner(job, job_data, user, cancel_event)
-        return self._execute(job_id, job_data, runner)
+        runner_data = runner_data = JobsRunner.from_job_data(
+            job,
+            job_data,
+            user,
+            cancel_event,
+        )
+        return self._execute(job_id, job_data, runner_data)
 
-    def _execute(self, job_id: int, job_data: JobData, runner: JobsRunner) -> int:
+    def _execute(self, job_id: int, job_data: JobData, runner_data: JobsRunner) -> int:
         # The worker's own run() records status via before_run/after_run, but its constructor
         # runs outside that try block, so construction errors are handled here.
         try:
-            job_data.job_class(runner).run()
+            worker = job_data.job_class(runner_data)
+            worker.run()
         except Exception:
             logger.exception("Job %s crashed", job_id)
             job = self.svc.get_by(id=job_id)
@@ -106,26 +113,6 @@ class JobExecutor:
         if job and job.status in ("pending", "running"):
             self.svc.mark_as_completed(job)
         return EXIT_OK
-
-    @staticmethod
-    def _build_runner(
-        job: JobRecord,
-        job_data: JobData,
-        user: dict[str, Any],
-        cancel_event: threading.Event,
-    ) -> JobsRunner:
-        """Single construction point for ``JobsRunner`` (previously duplicated per backend)."""
-        payload: dict[str, Any] = json.loads(job.payload) if job.payload else {}
-        return JobsRunner(
-            job_id=job.id,
-            user=user,
-            cancel_event=cancel_event,
-            args=payload.get("args") or {},
-            form_data=payload.get("form_data"),
-            job_type=job.job_type,
-            job_for_admin=job_data.job_for_admin,
-        )
-
 
 __all__ = [
     "EXIT_AUTH_ERROR",

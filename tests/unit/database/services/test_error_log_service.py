@@ -2,16 +2,16 @@
 """
 Unit tests for src/main_app/database/services/error_log_service.py module.
 
-Classes to test: ErrorLogService
+Classes to test: ErrorLogDbService
 """
 
 from datetime import date, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
-from src.main_app.database import db
+from src.main_app.database import db, db_session
 from src.main_app.database.models.error_log_models import ErrorLogDaily, ErrorLogRecord
-from src.main_app.database.services.error_log_service import ErrorLogService, _cut, _path_hash, _utcnow
+from src.main_app.database.services.error_log_service import ErrorLogDbService, _cut, _path_hash, _utcnow
 
 
 # ---------------------------------------------------------------
@@ -20,7 +20,7 @@ from src.main_app.database.services.error_log_service import ErrorLogService, _c
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self):
-        self.service = ErrorLogService()
+        self.service = ErrorLogDbService()
 
     def _make_log(
         self,
@@ -40,8 +40,8 @@ class TestSetup:
         )
         if created_at is not None:
             record.created_at = created_at
-        db.session.add(record)
-        db.session.commit()
+        db_session.add(record)
+        db_session.commit()
         return record
 
     def _make_daily(
@@ -64,8 +64,8 @@ class TestSetup:
             bot_hits=bot_hits,
             last_seen=last_seen or now,
         )
-        db.session.add(record)
-        db.session.commit()
+        db_session.add(record)
+        db_session.commit()
         return record
 
 

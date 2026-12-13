@@ -195,7 +195,7 @@ All tool configurations (black, ruff, mypy, pyright) target Python 3.13, potenti
 
 ---
 
-### Finding 8: Duplicated job stats queries in `JobsService` [HIGH confidence]
+### Finding 8: Duplicated job stats queries in `JobsDbService` [HIGH confidence]
 
 **Evidence**: `src/main_app/database/services/jobs_service.py`
 
@@ -312,7 +312,7 @@ Six implementation plans have been written to `plans/`:
 | 002 | Protect API endpoints and unpublished chart data | P1 | M | security |
 | 003 | Fix Python version mismatch in pyproject.toml | P2 | S | dx |
 | 004 | Add global response-hardening headers | P1 | S | security |
-| 005 | Deduplicate job stats query methods in JobsService | P2 | S | tech-debt |
+| 005 | Deduplicate job stats query methods in JobsDbService | P2 | S | tech-debt |
 | 006 | Replace custom in-memory rate limiter with flask-limiter | P2 | M | security |
 
 Each plan is self-contained with:
@@ -347,5 +347,5 @@ Plans 001, 003, 004 are independent S-effort changes with LOW risk. Plans 002 an
 - No CI pipeline for automated testing/linting (only `opencode` bot workflow)
 - No database migration files (tables created via `create_all` at startup)
 - Threading-based job workers could benefit from a task queue (Celery/RQ) for production scale
-- Multiple DB session patterns (`CRUDService` vs `JobsService` vs direct `db.session`)
+- Multiple DB session patterns (`CRUDService` vs `JobsDbService` vs direct `db.session`)
 - `AGENTS.md` and `CLAUDE.md` have some stale information (Python version, file paths)

@@ -29,7 +29,7 @@ def mock_settings_service_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock_instance = MagicMock()
     _mock_instance.get_all_settings_ready.return_value = {}
     _mock_class.return_value = _mock_instance
-    monkeypatch.setattr(f"{MODULE}.SettingsService", _mock_class)
+    monkeypatch.setattr(f"{MODULE}.SettingsDbService", _mock_class)
     return _mock_class
 
 

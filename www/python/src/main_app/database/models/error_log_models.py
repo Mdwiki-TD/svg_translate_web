@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 class ErrorLogRecord(Model):
     """
     Detailed log: one row per failed request. Old rows are purged periodically
-    (see ErrorLogService.purge_older_than); totals live in error_log_daily.
+    (see ErrorLogDbService.purge_older_than); totals live in error_log_daily.
 
     CREATE TABLE IF NOT EXISTS error_logs (
         id bigint unsigned NOT NULL AUTO_INCREMENT,

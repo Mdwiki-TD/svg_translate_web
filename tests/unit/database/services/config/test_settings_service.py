@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import pytest
-from src.main_app.database.services.config.settings_service import SettingsService
+from src.main_app.database.services.config.settings_service import SettingsDbService
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self) -> None:
-        self.service = SettingsService()
+        self.service = SettingsDbService()
 
 
 class TestListSettingsReady(TestSetup):
@@ -182,24 +182,24 @@ class TestCreateSetting(TestSetup):
 
 
 class TestSerializeValue:
-    """Test SettingsService.serialize_value function."""
+    """Test SettingsDbService.serialize_value function."""
 
     def test_serialize_value_none(self) -> None:
-        """Test SettingsService.serialize_value handles None."""
-        result = SettingsService.serialize_value(None, "string")
+        """Test SettingsDbService.serialize_value handles None."""
+        result = SettingsDbService.serialize_value(None, "string")
         assert result is None
 
     def test_serialize_value_boolean(self) -> None:
-        """Test SettingsService.serialize_value handles booleans."""
-        assert SettingsService.serialize_value(True, "boolean") == "true"
-        assert SettingsService.serialize_value(False, "boolean") == "false"
+        """Test SettingsDbService.serialize_value handles booleans."""
+        assert SettingsDbService.serialize_value(True, "boolean") == "true"
+        assert SettingsDbService.serialize_value(False, "boolean") == "false"
 
     def test_serialize_value_integer(self) -> None:
-        """Test SettingsService.serialize_value handles integers."""
-        assert SettingsService.serialize_value(42, "integer") == "42"
-        assert SettingsService.serialize_value(-10, "integer") == "-10"
+        """Test SettingsDbService.serialize_value handles integers."""
+        assert SettingsDbService.serialize_value(42, "integer") == "42"
+        assert SettingsDbService.serialize_value(-10, "integer") == "-10"
 
     def test_serialize_value_string(self) -> None:
-        """Test SettingsService.serialize_value handles strings."""
-        assert SettingsService.serialize_value("hello", "string") == "hello"
-        assert SettingsService.serialize_value(123, "string") == "123"
+        """Test SettingsDbService.serialize_value handles strings."""
+        assert SettingsDbService.serialize_value("hello", "string") == "hello"
+        assert SettingsDbService.serialize_value(123, "string") == "123"

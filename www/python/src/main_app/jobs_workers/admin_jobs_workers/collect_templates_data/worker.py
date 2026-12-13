@@ -8,15 +8,15 @@ from __future__ import annotations
 import logging
 
 from ....clients import CategoryMembersService
+from ....database import SESSION_VAR
 from ....database.exceptions import DuplicateRecordError
 from ....database.models import TemplateRecord
 from ....database.services import (
-    OwidChartsService,
-    TemplateService,
-    ViewsService,
+    OwidChartsDbService,
+    TemplateDbService,
+    ViewsDbService,
 )
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .files_processor import OneFileProcessor
 from .objects import (
     CollectTemplatesDataMapping,
@@ -35,15 +35,16 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
     def __init__(
         self,
         data: JobsRunner,
-        template_service: TemplateService | None = None,
-        views_service: ViewsService | None = None,
+        session: SESSION_VAR | None = None,
+        template_service: TemplateDbService | None = None,
+        views_service: ViewsDbService | None = None,
         category_client: CategoryMembersService | None = None,
-        owid_charts_service: OwidChartsService | None = None,
+        owid_charts_service: OwidChartsDbService | None = None,
     ) -> None:
-        super().__init__(data)
-        self.template_service = template_service or TemplateService()
-        self.views_service = views_service or ViewsService()
-        self.owid_charts_service = owid_charts_service or OwidChartsService()
+        super().__init__(data, session=session)
+        self.template_service = template_service or TemplateDbService(session=self.session)
+        self.views_service = views_service or ViewsDbService(session=self.session)
+        self.owid_charts_service = owid_charts_service or OwidChartsDbService(session=self.session)
 
         self.update_all = str(self.args.get("update_all", "")).lower() == "true"
         self.files_processor = OneFileProcessor(

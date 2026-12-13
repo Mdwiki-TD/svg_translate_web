@@ -38,13 +38,11 @@ class WikiSiteClient:
     ) -> None:
         self.app_settings = app_settings or get_settings()
 
-    @staticmethod
-    def _get_user_site(wiki_domain: str, user: dict[str, Any] | None) -> Site | None:
+    def _get_user_site(self, wiki_domain: str, user: dict[str, Any] | None) -> Site | None:
         if user is None:
             return None
-        app_settings = get_settings()
 
-        if not app_settings.oauth:
+        if not self.app_settings.oauth:
             logger.warning("MediaWiki OAuth consumer not configured")
             return None
 
@@ -62,9 +60,9 @@ class WikiSiteClient:
             site = Site(
                 wiki_domain,
                 scheme="https",
-                clients_useragent=app_settings.other.user_agent,
-                consumer_token=app_settings.oauth.consumer_key,
-                consumer_secret=app_settings.oauth.consumer_secret,
+                clients_useragent=self.app_settings.other.user_agent,
+                consumer_token=self.app_settings.oauth.consumer_key,
+                consumer_secret=self.app_settings.oauth.consumer_secret,
                 access_token=_access_key,
                 access_secret=_access_secret,
             )
@@ -79,18 +77,16 @@ class WikiSiteClient:
             return None
         return site
 
-    @staticmethod
-    def get_cronjob_site(domain: str | None = None) -> Site | None:
-        app_settings = get_settings()
+    def get_cronjob_site(self, domain: str | None = None) -> Site | None:
 
         if domain is None:
-            domain = app_settings.other.wiki_domain
+            domain = self.app_settings.other.wiki_domain
 
         try:
             site = Site(
                 domain,
                 scheme="https",
-                clients_useragent=app_settings.other.user_agent,
+                clients_useragent=self.app_settings.other.user_agent,
                 force_login=False,
             )
         except requests.exceptions.ReadTimeout as exc:  # pragma: no cover - network interaction
@@ -104,13 +100,12 @@ class WikiSiteClient:
             return None
         return site
 
-    @classmethod
-    def get_user_site(cls, wiki_domain: str, user: dict[str, Any] | None) -> Site | None:
+    def get_user_site(self, wiki_domain: str, user: dict[str, Any] | None) -> Site | None:
         is_cron_job = os.getenv("CRON_JOB", "false").lower() == "true"
         if is_cron_job or (user and user.get("username") == "Background job"):
-            return cls.get_cronjob_site(wiki_domain)
+            return self.get_cronjob_site(wiki_domain)
 
-        return cls._get_user_site(wiki_domain, user)
+        return self._get_user_site(wiki_domain, user)
 
 
 __all__ = [

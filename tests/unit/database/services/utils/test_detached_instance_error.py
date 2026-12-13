@@ -1,6 +1,6 @@
 """
 Tests that reproduce the side effect flagged in review: calling
-db.session.remove() inside retry_on_db_disconnect's retry loop discards
+db_session.remove() inside retry_on_db_disconnect's retry loop discards
 the scoped session, which detaches *any* other ORM object the caller
 was holding in that same thread/request -- not just the one the
 decorated function itself was working on.
@@ -34,8 +34,8 @@ class TestRetryOnDbDisconnectRemove:
         """Replace the module-level `db` with a mock so we can assert on
         rollback()/remove() calls without touching a real database."""
         mock_db = MagicMock()
-        monkeypatch.setattr(decorators_module, "db", mock_db)
-        self.fake_db = mock_db
+        monkeypatch.setattr(decorators_module, "db_session", mock_db)
+        self.db_session = mock_db
 
     def test_raises_after_exhausting_retries(self):
         err = make_operational_error(connection_invalidated=True)
@@ -48,11 +48,11 @@ class TestRetryOnDbDisconnectRemove:
 
         # initial attempt + 2 retries = 3 calls total
         assert func.call_count == 3
-        assert self.fake_db.session.rollback.call_count == 2
-        assert self.fake_db.session.remove.call_count == 2
+        assert self.db_session.rollback.call_count == 2
+        assert self.db_session.remove.call_count == 2
 
     def test_rollback_exception_is_swallowed_and_retry_continues(self):
-        self.fake_db.session.rollback.side_effect = Exception("connection completely dead")
+        self.db_session.rollback.side_effect = Exception("connection completely dead")
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=[err, "ok"])
         func.__name__ = "fake_job_function"
@@ -61,8 +61,8 @@ class TestRetryOnDbDisconnectRemove:
         result = wrapped()
 
         assert result == "ok"
-        self.fake_db.session.rollback.assert_called_once()
-        self.fake_db.session.remove.assert_called_once()
+        self.db_session.rollback.assert_called_once()
+        self.db_session.remove.assert_called_once()
 
     def test_retries_on_connection_invalidated_then_succeeds(self):
         err = make_operational_error(connection_invalidated=True)
@@ -74,22 +74,22 @@ class TestRetryOnDbDisconnectRemove:
 
         assert result == "ok"
         assert func.call_count == 2
-        self.fake_db.session.rollback.assert_called_once()
-        self.fake_db.session.remove.assert_called_once()
+        self.db_session.rollback.assert_called_once()
+        self.db_session.remove.assert_called_once()
 
 
 class TestRetryOnDbDisconnectDetachedInstance:
     """Tests demonstrating that retry_on_db_disconnect causes session removal
     which discards all ORM objects the caller was holding in that same thread/request.
-    This is because db.session.remove() clears the scoped session, detaching all objects."""
+    This is because db_session.remove() clears the scoped session, detaching all objects."""
 
-    def test_session_removed_after_retries_exhausted(self, sqlite_db):
-        """After retries exhaust, db.session.remove() discards the session and detaches objects."""
+    def test_session_removed_after_retries_exhausted(self, sqlite_db_session):
+        """After retries exhaust, db_session.remove() discards the session and detaches objects."""
         record = SettingRecord(key="k", title="T", value="v", value_type="string")
-        sqlite_db.session.add(record)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(record)
+        sqlite_db_session.commit()
 
-        loaded = SettingRecord.query.first()
+        loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
         assert loaded.value == "v"
 
@@ -104,18 +104,18 @@ class TestRetryOnDbDisconnectDetachedInstance:
 
         # After session.remove(), the identity map is cleared — the old object
         # is no longer tracked by the current session.
-        session = sqlite_db.session()
+        session = sqlite_db_session()
         assert loaded not in session.identity_map.values()
 
-    def test_session_removed_after_retry_succeeds(self, sqlite_db):
+    def test_session_removed_after_retry_succeeds(self, sqlite_db_session):
         """Even when the retry succeeds, previously loaded objects get detached.
         This is the most insidious case — the decorated function appears to work,
         but the caller's objects are silently broken."""
         record = SettingRecord(key="k", title="T", value="v", value_type="string")
-        sqlite_db.session.add(record)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(record)
+        sqlite_db_session.commit()
 
-        loaded = SettingRecord.query.first()
+        loaded = SettingRecord.query.first()  # pyright: ignore[reportAttributeAccessIssue]
         assert loaded is not None
         assert loaded.value == "v"
 
@@ -136,5 +136,5 @@ class TestRetryOnDbDisconnectDetachedInstance:
 
         # After session.remove(), the identity map is cleared — the old object
         # is no longer tracked by the current session.
-        session = sqlite_db.session()
+        session = sqlite_db_session()
         assert loaded not in session.identity_map.values()

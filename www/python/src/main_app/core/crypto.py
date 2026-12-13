@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
+
 from cryptography.fernet import Fernet, InvalidToken
 
 from ..config import Settings, get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class CryptoService:
@@ -24,7 +28,12 @@ class CryptoService:
 
         enc_key = app_settings.oauth.encryption_key
         key_bytes = enc_key.encode() if isinstance(enc_key, str) else enc_key
-        self._fernet = Fernet(key_bytes)
+
+        try:
+            self._fernet = Fernet(key_bytes)
+        except ValueError as exc:
+            logger.error("Invalid Fernet key: %s", exc)
+            raise
 
     def generate_key(self) -> str:
         """Utility: generate a new Fernet key."""

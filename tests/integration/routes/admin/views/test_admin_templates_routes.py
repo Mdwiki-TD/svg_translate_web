@@ -7,12 +7,12 @@ from html import unescape
 
 import pytest
 from src.main_app.database.models import TemplateRecord
-from src.main_app.database.services import TemplateService
+from src.main_app.database.services import TemplateDbService
 
 
 @pytest.fixture
 def jobs_db(admin_jobs_client):
-    store = TemplateService()
+    store = TemplateDbService()
     store.add_template_data({"title": "Existing Template", "main_file": "existing.svg"})
     return store
 

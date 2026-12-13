@@ -12,10 +12,10 @@ from ....clients.api_services.files_service import FilesService
 from ....database.models import TemplateRecord
 from ....database.services import (
     ChartAndTemplate,
-    ChartsAndTemplatesService,
-    OwidChartsService,
-    TemplateService,
-    ViewsService,
+    ChartsAndTemplatesDbService,
+    OwidChartsDbService,
+    TemplateDbService,
+    ViewsDbService,
 )
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ class TemplatesListView(MethodView):
     """View to list templates with an aggregate summary as JSON."""
 
     def __init__(self) -> None:
-        self.templates_service = TemplateService()
+        self.templates_service = TemplateDbService()
 
     def get(self, filter: str = ""):
         """Return templates and summary counts as JSON."""
@@ -76,7 +76,7 @@ class TemplatesMismatchedYearsView(MethodView):
     """View to list templates whose years mismatch their charts."""
 
     def __init__(self) -> None:
-        self.templates_service = TemplateService()
+        self.templates_service = TemplateDbService()
 
     def get(self):
         """Return mismatched-year templates as JSON."""
@@ -94,7 +94,7 @@ class TemplatesNeedUpdateListView(MethodView):
     """View to list templates that need a year update."""
 
     def __init__(self) -> None:
-        self.views_service = ViewsService()
+        self.views_service = ViewsDbService()
 
     def get(self):
         """Return templates needing an update as JSON."""
@@ -123,8 +123,8 @@ class OwidChartsListView(MethodView):
     """View to list OWID charts, optionally filtered by template."""
 
     def __init__(self) -> None:
-        self.owid_charts_service = OwidChartsService()
-        self.charts_and_tmps_service = ChartsAndTemplatesService()
+        self.owid_charts_service = OwidChartsDbService()
+        self.charts_and_tmps_service = ChartsAndTemplatesDbService()
 
     def get(self, template_filter: str = ""):
         """Return charts and summary counts as JSON."""

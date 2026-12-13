@@ -122,11 +122,11 @@ def test_job_record_table_args() -> None:
     )
 
 
-def test_job_record_creation(sqlite_db) -> None:
+def test_job_record_creation(sqlite_db_session) -> None:
     job = JobRecord(job_type="test_job", username="test_user")
-    sqlite_db.session.add(job)
-    sqlite_db.session.commit()
-    sqlite_db.session.refresh(job)
+    sqlite_db_session.add(job)
+    sqlite_db_session.commit()
+    sqlite_db_session.refresh(job)
 
     assert job.id is not None
     assert job.job_type == "test_job"

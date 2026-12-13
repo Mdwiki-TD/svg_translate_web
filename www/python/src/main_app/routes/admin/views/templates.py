@@ -22,7 +22,7 @@ from werkzeug.datastructures import ImmutableMultiDict
 from ....database.exceptions import DuplicateRecordError
 from ....database.models import TemplateRecord
 from ....database.services import (
-    TemplateService,
+    TemplateDbService,
 )
 from ....decorators import admin_required
 
@@ -33,7 +33,7 @@ class TemplatesRoutesFuncs:
     """Shared helpers used by the admin templates MethodViews."""
 
     def __init__(self) -> None:
-        self.service = TemplateService()
+        self.service = TemplateDbService()
 
     def _add_template(self, request_form: dict[str, Any] | ImmutableMultiDict) -> ResponseReturnValue:
         """Create a new template from the submitted title."""

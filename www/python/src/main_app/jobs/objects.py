@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import json
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
+from ..database.models import JobRecord
 
 
 @dataclass
@@ -16,6 +18,26 @@ class JobsRunner:
     # Job type of the running job; used to advance its queue when it finishes.
     job_type: str = ""
     job_for_admin: bool = False
+
+    @classmethod
+    def from_job_data(
+        cls,
+        job: JobRecord,
+        job_data: JobData,
+        user: dict[str, Any],
+        cancel_event: threading.Event,
+    ) -> JobsRunner:
+        """Single construction point for ``JobsRunner`` (previously duplicated per backend)."""
+        payload: dict[str, Any] = json.loads(job.payload) if job.payload else {}
+        return cls(
+            job_id=job.id,
+            user=user,
+            cancel_event=cancel_event,
+            args=payload.get("args") or {},
+            form_data=payload.get("form_data"),
+            job_type=job.job_type,
+            job_for_admin=job_data.job_for_admin,
+        )
 
 
 @dataclass

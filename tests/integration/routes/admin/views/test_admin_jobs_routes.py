@@ -7,7 +7,7 @@ from html import unescape
 from unittest.mock import Mock
 
 import pytest
-from src.main_app.database.services import JobsService
+from src.main_app.database.services import JobsDbService
 
 pytestmark = [
     pytest.mark.integration,
@@ -46,7 +46,7 @@ def mock_cancel_job_worker(monkeypatch: pytest.MonkeyPatch) -> Mock:
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self):
-        self.service = JobsService()
+        self.service = JobsDbService()
 
 
 class TestJobsRoutes(TestSetup):
@@ -717,7 +717,7 @@ class TestJobsRoutes(TestSetup):
             raise Exception("Database error")
 
         monkeypatch.setattr(
-            "src.main_app.routes.public.shared_jobs_routes.JobsService.delete_job_by_id_and_type", mock_delete_job
+            "src.main_app.routes.public.shared_jobs_routes.JobsDbService.delete_job_by_id_and_type", mock_delete_job
         )
 
         response = admin_jobs_client.post(
