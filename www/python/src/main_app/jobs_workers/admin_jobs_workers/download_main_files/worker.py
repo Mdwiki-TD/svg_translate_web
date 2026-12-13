@@ -10,10 +10,10 @@ from pathlib import Path
 
 from ....clients.api_services import FilesService
 from ....clients.api_services.files_service import DownloadAndSaveData
+from ....database import SESSION_VAR
 from ....database.models import TemplateRecord
 from ....database.services import TemplateService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import DownloadMainFilesWorkerObject, FileInfo
 
 logger = logging.getLogger(__name__)
@@ -27,11 +27,12 @@ class DownloadMainFilesWorker(BaseObjectsJobWorker[DownloadMainFilesWorkerObject
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         output_dir: Path | None = None,
         template_service: TemplateService | None = None,
         files_service: FilesService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.output_dir = output_dir or Path(self.app_settings.paths.flask_data_dir) / "main_files"
         self.main_files_zip_name = self.args.get("main_files_zip_name", "main_files.zip")
         self.limit_items = self.args.get("limit_items") or 0

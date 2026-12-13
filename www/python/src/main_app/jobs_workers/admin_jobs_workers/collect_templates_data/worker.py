@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 from ....clients import CategoryMembersService
+from ....database import SESSION_VAR
 from ....database.exceptions import DuplicateRecordError
 from ....database.models import TemplateRecord
 from ....database.services import (
@@ -15,8 +16,7 @@ from ....database.services import (
     TemplateService,
     ViewsService,
 )
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .files_processor import OneFileProcessor
 from .objects import (
     CollectTemplatesDataMapping,
@@ -35,12 +35,13 @@ class CollectMainFilesWorker(BaseObjectsJobWorker[CollectTemplatesDataMapping]):
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         template_service: TemplateService | None = None,
         views_service: ViewsService | None = None,
         category_client: CategoryMembersService | None = None,
         owid_charts_service: OwidChartsService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.template_service = template_service or TemplateService()
         self.views_service = views_service or ViewsService()
         self.owid_charts_service = owid_charts_service or OwidChartsService()

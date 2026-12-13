@@ -16,8 +16,8 @@ from collections.abc import Iterable
 from ....app_services.new_wikitext import CategoryMerger
 from ....clients.api_services import MwClientPage
 from ....clients.api_services.files_service import FilesService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import AddLangCategoriesWorkerObject, OneStep, PageInfo
 from .utils import (
     build_category_names,
@@ -48,9 +48,10 @@ class AddLangCategoriesWorker(BaseObjectsJobWorker[AddLangCategoriesWorkerObject
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         files_service: FilesService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
         self.files_service = files_service or FilesService()
 

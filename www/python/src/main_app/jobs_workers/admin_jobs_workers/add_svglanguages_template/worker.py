@@ -7,10 +7,10 @@ from __future__ import annotations
 import logging
 
 from ....clients.api_services import MwClientPage
+from ....database import SESSION_VAR
 from ....database.models import TemplateRecord
 from ....database.services import TemplateService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import AddSvgLanguagesWorkerObject, OneStep, TemplateInfo
 from .utils import RE_SVG_LANG, add_template_to_text, extract_svg_file_name
 
@@ -33,9 +33,10 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         template_service: TemplateService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
 
         self.template_service = template_service or TemplateService()

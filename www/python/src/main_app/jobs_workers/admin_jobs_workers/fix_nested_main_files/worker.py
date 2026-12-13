@@ -11,9 +11,9 @@ from typing import Any
 
 from ....app_services.copysvg_wrapper import NestedStructureService
 from ....clients.api_services import FilesService, UploadService
+from ....database import SESSION_VAR
 from ....database.services import TemplateService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import FixNestedMainFilesWorkerObject, TitleInfo
 
 logger = logging.getLogger(__name__)
@@ -27,12 +27,13 @@ class FixNestedMainFilesWorker(BaseObjectsJobWorker[FixNestedMainFilesWorkerObje
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         template_service: TemplateService | None = None,
         files_service: FilesService | None = None,
         upload_service: UploadService | None = None,
         fix_nested_processer: NestedStructureService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.files_service = files_service or FilesService()
         self.upload_service = upload_service or UploadService(self._site)  # pyright: ignore[reportArgumentType]
         self.fix_nested_processer = fix_nested_processer or NestedStructureService(

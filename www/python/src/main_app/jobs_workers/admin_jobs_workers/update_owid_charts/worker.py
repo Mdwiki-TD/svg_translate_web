@@ -24,10 +24,10 @@ from typing import Any
 from sqlalchemy.exc import OperationalError
 
 from ....clients.api_services import OwidClient
+from ....database import SESSION_VAR
 from ....database.models import OwidChartRecord
 from ....database.services import OwidChartsService
-from ....jobs.base_worker import BaseObjectsJobWorker
-from ....jobs.objects import JobsRunner
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from ..slugs_helpers import check_slugs_url
 from .objects import ChartNewInfo, UpdateOwidChartsWorkerObject
 
@@ -90,9 +90,10 @@ class UpdateOwidChartsWorker(BaseObjectsJobWorker[UpdateOwidChartsWorkerObject])
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         owid_charts_service: OwidChartsService | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.limit_items = self.args.get("limit_items") or 0
         self.owid_charts_service = owid_charts_service or OwidChartsService()
 
