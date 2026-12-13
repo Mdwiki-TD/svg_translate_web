@@ -13,13 +13,11 @@ otherwise the circular import between the backends and the starter comes back.
 
 from __future__ import annotations
 
-import json
 import logging
 import signal
 import threading
 from typing import Any
 
-from ..database.models import JobRecord
 from ..database.services import JobsDbService
 from .job_user import build_job_user
 from .objects import JobData, JobsRunner
@@ -113,6 +111,7 @@ class JobExecutor:
         if job and job.status in ("pending", "running"):
             self.svc.mark_as_completed(job)
         return EXIT_OK
+
 
 __all__ = [
     "EXIT_AUTH_ERROR",
