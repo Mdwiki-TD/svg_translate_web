@@ -626,6 +626,7 @@ class TestCopySvgLangsWorkerProcessAdvanced:
             "name": "translations",
             "status": "failed",
             "message": "Translation extraction failed",
+            "msg": "",
             "data": None,
         }
 
