@@ -139,6 +139,9 @@ class ErrorPathHistoryView(ErrorLogsBase):
 class CheckErrorLogsView:
     """Registrar class to bind the error logs MethodViews to a Blueprint."""
 
+    NAME = "error_logs"
+    URL_PREFIX = "/error-logs"
+
     @staticmethod
     def register(bp: Blueprint) -> None:
         """Register error logs URL rules on the provided blueprint."""
