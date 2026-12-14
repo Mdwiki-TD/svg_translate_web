@@ -44,7 +44,7 @@ class TestCreateJsonFile(TestSetup):
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
-    def test_success(self, sqlite_db_session, client):
+    def test_success(self, client):
         """Download JSON should return a file with chart data."""
         self._seed_chart(slug="chart1", title="Chart 1")
 
@@ -53,13 +53,13 @@ class TestCreateJsonFile(TestSetup):
         assert resp.status_code == 200
         assert "owid_charts.json" in resp.headers.get("Content-Disposition", "")
 
-    def test_no_charts(self, sqlite_db_session, client):
+    def test_no_charts(self, client):
         """Download JSON with no charts should redirect with warning."""
         resp = client.get("/admin_panel/owidcharts/download-json")
 
         assert resp.status_code == 302
 
-    def test_includes_template_info(self, sqlite_db_session, client):
+    def test_includes_template_info(self, client):
         """Download JSON should include template info when available."""
         self._seed_chart(slug="chart-t", title="Chart T")
 
@@ -71,7 +71,7 @@ class TestCreateJsonFile(TestSetup):
 class TestAddChart(TestSetup):
     """Tests for _add_chart via HTTP route."""
 
-    def test_missing_slug(self, sqlite_db_session, client):
+    def test_missing_slug(self, client):
         """POST /add with empty slug should redirect."""
         resp = client.post(
             "/admin_panel/owidcharts/add",
@@ -80,7 +80,7 @@ class TestAddChart(TestSetup):
 
         assert resp.status_code == 302
 
-    def test_success(self, sqlite_db_session, client):
+    def test_success(self, client):
         """POST /add with valid data should create the chart."""
         resp = client.post(
             "/admin_panel/owidcharts/add",
@@ -90,7 +90,7 @@ class TestAddChart(TestSetup):
         assert resp.status_code == 302
         assert OwidChartsDbService(session=self.sqlite_db_session).get_chart_by_slug("new-chart") is not None
 
-    def test_value_error(self, sqlite_db_session, client):
+    def test_value_error(self, client):
         """POST /add with duplicate slug should redirect."""
         service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug="dup-chart", title="Dup")
@@ -102,7 +102,7 @@ class TestAddChart(TestSetup):
 
         assert resp.status_code == 302
 
-    def test_from_popup_error(self, sqlite_db_session, client):
+    def test_from_popup_error(self, client):
         """POST /add from popup with error should redirect back to popup."""
         service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug="popup-dup", title="Popup Dup")
@@ -124,7 +124,7 @@ class TestUpdateChart(TestSetup):
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
-    def test_missing_slug(self, sqlite_db_session, client):
+    def test_missing_slug(self, client):
         """POST /update with empty slug should redirect."""
         resp = client.post(
             "/admin_panel/owidcharts/update",
@@ -133,7 +133,7 @@ class TestUpdateChart(TestSetup):
 
         assert resp.status_code == 302
 
-    def test_success(self, sqlite_db_session, client):
+    def test_success(self, client):
         """POST /update with valid data should update the chart."""
         chart = self._seed_chart(slug="upd-chart", title="Old Title")
 
@@ -146,7 +146,7 @@ class TestUpdateChart(TestSetup):
         updated = OwidChartsDbService(session=self.sqlite_db_session).get_chart_by_id(chart.chart_id)
         assert updated.title == "New Title"
 
-    def test_record_none(self, sqlite_db_session, client):
+    def test_record_none(self, client):
         """POST /update with nonexistent chart_id should redirect."""
         resp = client.post(
             "/admin_panel/owidcharts/update",
@@ -155,7 +155,7 @@ class TestUpdateChart(TestSetup):
 
         assert resp.status_code == 302
 
-    def test_from_popup_error(self, sqlite_db_session, client):
+    def test_from_popup_error(self, client):
         """POST /update from popup with error should redirect back to popup."""
         resp = client.post(
             "/admin_panel/owidcharts/update",
@@ -174,7 +174,7 @@ class TestDeleteChart(TestSetup):
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
-    def test_success(self, sqlite_db_session, client):
+    def test_success(self, client):
         """POST /<chart_id>/delete should remove the chart."""
         chart = self._seed_chart(slug="del-ok", title="Delete OK")
 
@@ -183,13 +183,13 @@ class TestDeleteChart(TestSetup):
         assert resp.status_code == 302
         assert OwidChartsDbService(session=self.sqlite_db_session).get_chart_by_id(chart.chart_id) is None
 
-    def test_not_found(self, sqlite_db_session, client):
+    def test_not_found(self, client):
         """POST /<chart_id>/delete with nonexistent id should redirect."""
         resp = client.post("/admin_panel/owidcharts/99999/delete")
 
         assert resp.status_code == 302
 
-    def test_from_popup(self, sqlite_db_session, client):
+    def test_from_popup(self, client):
         """POST /<chart_id>/delete from popup should render popup."""
         chart = self._seed_chart(slug="del-popup", title="Delete Popup")
 
@@ -212,7 +212,7 @@ class TestEditChart(TestSetup):
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
-    def test_found(self, sqlite_db_session, client):
+    def test_found(self, client):
         """GET /<chart_id>/edit should render the edit form."""
         chart = self._seed_chart(slug="edit-ok", title="Edit OK")
 
@@ -222,7 +222,7 @@ class TestEditChart(TestSetup):
         html = resp.data.decode()
         assert "edit-ok" in html
 
-    def test_not_found(self, sqlite_db_session, client):
+    def test_not_found(self, client):
         """GET /<chart_id>/edit with nonexistent id should show error."""
         resp = client.get("/admin_panel/owidcharts/99999/edit")
 
