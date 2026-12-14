@@ -29,12 +29,14 @@ def client(mock_app):
     return mock_app.test_client()
 
 
-class TestCreateJsonFile:
-    """Tests for create_json_file via HTTP route."""
-
+class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self, sqlite_db_session) -> None:
         self.sqlite_db_session = sqlite_db_session
+
+
+class TestCreateJsonFile(TestSetup):
+    """Tests for create_json_file via HTTP route."""
 
     def _seed_chart(self, slug: str = "test-chart", title: str = "Test Chart"):
         """Seed an OWID chart record via the real service."""
@@ -66,7 +68,7 @@ class TestCreateJsonFile:
         assert resp.status_code == 200
 
 
-class TestAddChart:
+class TestAddChart(TestSetup):
     """Tests for _add_chart via HTTP route."""
 
     def test_missing_slug(self, sqlite_db_session, client):
@@ -113,12 +115,8 @@ class TestAddChart:
         assert resp.status_code in (200, 302)
 
 
-class TestUpdateChart:
+class TestUpdateChart(TestSetup):
     """Tests for _update_chart via HTTP route."""
-
-    @pytest.fixture(autouse=True)
-    def setup(self, sqlite_db_session) -> None:
-        self.sqlite_db_session = sqlite_db_session
 
     def _seed_chart(self, slug: str = "update-chart", title: str = "Update Chart"):
         """Seed an OWID chart record via the real service."""
@@ -167,12 +165,8 @@ class TestUpdateChart:
         assert resp.status_code in (200, 302)
 
 
-class TestDeleteChart:
+class TestDeleteChart(TestSetup):
     """Tests for _delete_chart via HTTP route."""
-
-    @pytest.fixture(autouse=True)
-    def setup(self, sqlite_db_session) -> None:
-        self.sqlite_db_session = sqlite_db_session
 
     def _seed_chart(self, slug: str = "del-chart", title: str = "Delete Chart"):
         """Seed an OWID chart record via the real service."""
@@ -209,12 +203,8 @@ class TestDeleteChart:
         assert "Action Completed" in html
 
 
-class TestEditChart:
+class TestEditChart(TestSetup):
     """Tests for _edit_chart via HTTP route."""
-
-    @pytest.fixture(autouse=True)
-    def setup(self, sqlite_db_session) -> None:
-        self.sqlite_db_session = sqlite_db_session
 
     def _seed_chart(self, slug: str = "edit-chart", title: str = "Edit Chart"):
         """Seed an OWID chart record via the real service."""
