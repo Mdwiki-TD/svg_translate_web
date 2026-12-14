@@ -9,7 +9,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock, call
 
 import pytest
-import src.main_app.database.services.utils.retry_on_disconnect as decorators_module
 from sqlalchemy.exc import OperationalError
 from src.main_app.database.models import SettingRecord
 from src.main_app.database.services.utils.retry_on_disconnect import retry_on_db_disconnect
@@ -37,7 +36,6 @@ def fake_db(monkeypatch):
     """Replace the module-level `db` with a mock so we can assert on
     rollback()/remove() calls without touching a real database."""
     mock_db = MagicMock()
-    # monkeypatch.setattr(decorators_module, "db_session", mock_db)
     return mock_db
 
 
