@@ -18,7 +18,7 @@ from ..database.services import SESSION_VAR, JobsDbService
 from .jobs_files_service import JobFilesService
 from .jobs_lifetime.jobs_canceller import JobCanceller
 from .objects import JobsRunner
-from .shared_objects import OneItem, SharedworkerObject, UpdaterOutcome
+from .shared_objects import SharedworkerObject
 from .utils import generate_cancelled_file_name, generate_result_file_name
 
 logger = logging.getLogger(__name__)

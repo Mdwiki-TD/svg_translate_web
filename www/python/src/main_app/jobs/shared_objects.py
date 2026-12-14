@@ -155,6 +155,14 @@ class StepResult:
         if details:
             self.details = details
 
+    def failed(self) -> None:
+        self.result = False
+        self.msg = "failed"
+
+    def success(self) -> None:
+        self.result = True
+        self.msg = "success"
+
 
 # ===============================
 # Items / Files / Titles
