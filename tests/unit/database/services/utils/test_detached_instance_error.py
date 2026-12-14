@@ -14,7 +14,6 @@ because DetachedInstanceError is a genuine SQLAlchemy object-state error
 from unittest.mock import MagicMock
 
 import pytest
-import src.main_app.database.services.utils.retry_on_disconnect as decorators_module
 from sqlalchemy.exc import OperationalError
 from src.main_app.database.models import SettingRecord
 from src.main_app.database.services.utils.retry_on_disconnect import retry_on_db_disconnect
@@ -30,18 +29,17 @@ def make_operational_error(message="some error", connection_invalidated=False):
 
 class TestRetryOnDbDisconnectRemove:
     @pytest.fixture(autouse=True)
-    def setup(self, monkeypatch):
+    def setup(self):
         """Replace the module-level `db` with a mock so we can assert on
         rollback()/remove() calls without touching a real database."""
         mock_db = MagicMock()
-        monkeypatch.setattr(decorators_module, "db_session", mock_db)
         self.db_session = mock_db
 
     def test_raises_after_exhausting_retries(self):
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=err)
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(max_retries=2, remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=self.db_session, max_retries=2, remove_session=True)(func)
 
         with pytest.raises(OperationalError):
             wrapped()
@@ -56,7 +54,7 @@ class TestRetryOnDbDisconnectRemove:
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=[err, "ok"])
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=self.db_session, remove_session=True)(func)
 
         result = wrapped()
 
@@ -68,7 +66,7 @@ class TestRetryOnDbDisconnectRemove:
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=[err, "ok"])
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=self.db_session, remove_session=True)(func)
 
         result = wrapped()
 
@@ -93,7 +91,7 @@ class TestRetryOnDbDisconnectDetachedInstance:
         assert loaded is not None
         assert loaded.value == "v"
 
-        @retry_on_db_disconnect(max_retries=1, remove_session=True)
+        @retry_on_db_disconnect(session=sqlite_db_session, max_retries=1, remove_session=True)
         def fail():
             exc = OperationalError("stmt", "params", Exception("MySQL server has gone away"))
             exc.connection_invalidated = True
@@ -121,7 +119,7 @@ class TestRetryOnDbDisconnectDetachedInstance:
 
         call_count = 0
 
-        @retry_on_db_disconnect(max_retries=1, remove_session=True)
+        @retry_on_db_disconnect(session=sqlite_db_session, max_retries=1, remove_session=True)
         def may_fail():
             nonlocal call_count
             call_count += 1

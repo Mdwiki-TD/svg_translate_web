@@ -4,7 +4,6 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from ...db_base import db_session
 from ...models import OwidChartRecord, TemplateRecord
 from ...templates_utils import TemplateDataHelper
 from ..crud_service import SESSION_VAR
@@ -85,8 +84,8 @@ class ChartAndTemplate:
 
 
 class ChartsAndTemplatesDbService:
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        self.session = session or db_session
+    def __init__(self, session: SESSION_VAR) -> None:
+        self.session = session
 
     def list_all_charts(self) -> list[ChartAndTemplate]:
         """

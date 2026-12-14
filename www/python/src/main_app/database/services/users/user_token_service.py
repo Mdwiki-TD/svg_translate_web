@@ -10,7 +10,6 @@ from datetime import datetime
 from sqlalchemy import exists
 from sqlalchemy.orm import contains_eager, joinedload
 
-from ...db_base import db_session
 from ...models import AdminUserRecord, UserRecord, UserTokenRecord
 from ..crud_service import SESSION_VAR, CRUDService
 from ..utils import retry_on_db_disconnect
@@ -23,41 +22,8 @@ class UserTokenDbService(CRUDService[UserTokenRecord]):
 
     model = UserTokenRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
-
-    @retry_on_db_disconnect()
-    def get_authenticated_user_context(self, user_id: int) -> tuple[UserTokenRecord | None, bool]:
-        """Load the token, its user, and the admin flags in one query.
-
-        Returns:
-            (token, is_active_admin), or None if the
-            token or its user does not exist.
-        """
-        # Correlated EXISTS subqueries: evaluated per row, stop at first match,
-        # and never multiply the result rows (unlike LEFT JOINs).
-        is_admin = (
-            exists()
-            .where(
-                AdminUserRecord.username == UserRecord.username,
-                AdminUserRecord.is_active.is_(True),
-            )
-            .label("is_active_admin")
-        )
-
-        row = (
-            self.session.query(UserTokenRecord, is_admin)
-            .join(UserTokenRecord.user)  # INNER JOIN: skips tokens without a user
-            .options(contains_eager(UserTokenRecord.user))  # reuse the join, no extra SELECT
-            .filter(UserTokenRecord.user_id == user_id)
-            .first()
-        )
-
-        if row is None:
-            return None, False
-
-        token, active_admin = row
-        return token, bool(active_admin)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     def get_authenticated_user_token(self, user_id: int) -> None | UserTokenRecord:
         """Fetch the CurrentUser composite for session restoration."""
@@ -107,6 +73,46 @@ class UserTokenDbService(CRUDService[UserTokenRecord]):
     def delete_token_by_user_id(self, user_id: int) -> bool:
         token = self.get_record_by_id(user_id)
         return self.delete_record(token) if token else False
+
+    def _get_authenticated_user_context(self, user_id: int) -> tuple[UserTokenRecord | None, bool]:
+        """Load the token, its user, and the admin flags in one query.
+
+        Returns:
+            (token, is_active_admin), or None if the
+            token or its user does not exist.
+        """
+        # Correlated EXISTS subqueries: evaluated per row, stop at first match,
+        # and never multiply the result rows (unlike LEFT JOINs).
+        is_admin = (
+            exists()
+            .where(
+                AdminUserRecord.username == UserRecord.username,
+                AdminUserRecord.is_active.is_(True),
+            )
+            .label("is_active_admin")
+        )
+
+        row = (
+            self.session.query(UserTokenRecord, is_admin)
+            .join(UserTokenRecord.user)  # INNER JOIN: skips tokens without a user
+            .options(contains_eager(UserTokenRecord.user))  # reuse the join, no extra SELECT
+            .filter(UserTokenRecord.user_id == user_id)
+            .first()
+        )
+
+        if row is None:
+            return None, False
+
+        token, active_admin = row
+        return token, bool(active_admin)
+
+    def get_authenticated_user_context(self, user_id: int) -> tuple[UserTokenRecord | None, bool]:
+
+        @retry_on_db_disconnect(session=self.session)
+        def with_retry():
+            return self._get_authenticated_user_context(user_id)
+
+        return with_retry()
 
 
 __all__ = [

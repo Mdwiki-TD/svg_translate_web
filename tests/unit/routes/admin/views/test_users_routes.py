@@ -40,13 +40,13 @@ def mock_deps(monkeypatch: pytest.MonkeyPatch) -> MockUsersDeps:
 
 
 @pytest.fixture
-def users_service() -> UsersDbService:
-    return UsersDbService()
+def users_service(sqlite_db_session) -> UsersDbService:
+    return UsersDbService(session=sqlite_db_session)
 
 
 @pytest.fixture
-def seeded_users() -> list[int]:
-    users_service = UsersDbService()
+def seeded_users(sqlite_db_session) -> list[int]:
+    users_service = UsersDbService(session=sqlite_db_session)
     alice = users_service.create_user("alice")
     bob = users_service.create_user("bob")
 

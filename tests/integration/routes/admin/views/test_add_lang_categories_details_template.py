@@ -13,12 +13,17 @@ from html import unescape
 from src.main_app.database.services import JobsDbService
 
 
-def _create_job_with_result(result_data: dict, tmp_path, job_type: str = "add_lang_categories_to_owid_pages"):
+def _create_job_with_result(
+    result_data: dict,
+    tmp_path,
+    sqlite_db_session,
+    job_type: str = "add_lang_categories_to_owid_pages",
+):
     """Helper to persist a job and a JSON result file, returning the job."""
-    job = JobsDbService().create_job(job_type, "admin")
+    job = JobsDbService(session=sqlite_db_session).create_job(job_type, "admin")
     result_file = tmp_path / "result.json"
     result_file.write_text(json.dumps(result_data))
-    JobsDbService().update_job_status(job.id, "completed", str(result_file), job_type=job_type)
+    JobsDbService(session=sqlite_db_session).update_job_status(job.id, "completed", str(result_file), job_type=job_type)
     return job
 
 
@@ -40,7 +45,7 @@ def _minimal_result_data(pages_success=None, pages_skipped=None, pages_failed=No
 
 
 class TestAddLangCategoriesDetailsTemplate:
-    def test_step_columns_rendered(self, admin_jobs_client, tmp_path):
+    def test_step_columns_rendered(self, admin_jobs_client, tmp_path, sqlite_db_session):
         """All step columns (Load Text, Extract SVG, Get Langs, Build Cats, Check Exist, Save Page) are rendered."""
         result_data = _minimal_result_data(
             pages_success=[
@@ -61,7 +66,7 @@ class TestAddLangCategoriesDetailsTemplate:
                 }
             ]
         )
-        job = _create_job_with_result(result_data, tmp_path)
+        job = _create_job_with_result(result_data, tmp_path, sqlite_db_session)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/add_lang_categories_to_owid_pages/{job.id}")
         assert response.status_code == 200

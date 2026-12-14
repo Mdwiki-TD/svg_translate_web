@@ -10,9 +10,9 @@ from src.main_app.database.services.users.users_service import UsersDbService
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.user_service = UsersDbService()
-        self.service = AdminDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.user_service = UsersDbService(session=sqlite_db_session)
+        self.service = AdminDbService(session=sqlite_db_session)
 
         self.user_record = self.user_service.create(username="test_user")
         self.admin_record = self.service.create(username=self.user_record.username, is_active=True)
@@ -40,8 +40,8 @@ class TestListAdmins(TestSetup):
 
 
 class TestListAdmins2:
-    def test_empty_list(self) -> None:
-        service = AdminDbService()
+    def test_empty_list(self, sqlite_db_session) -> None:
+        service = AdminDbService(session=sqlite_db_session)
         result = service.list_admins()
         assert result == []
 

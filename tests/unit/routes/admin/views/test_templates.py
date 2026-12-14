@@ -32,9 +32,13 @@ def client(mock_app):
 class TestTemplatesUnit:
     """Tests for TemplatesRoutesFuncs methods via HTTP routes with real DB/services."""
 
+    @pytest.fixture(autouse=True)
+    def setup(self, sqlite_db_session) -> None:
+        self.sqlite_db_session = sqlite_db_session
+
     def _seed_template(self, title: str = "T1", main_file: str = "f.svg", source: str = ""):
         """Seed a template record via the real service."""
-        service = TemplateDbService()
+        service = TemplateDbService(session=self.sqlite_db_session)
         data = {"title": title, "main_file": main_file, "last_world_file": "", "source": source}
         service.add_template_data(data)
         return service.get_template_by_title(title)
@@ -76,7 +80,7 @@ class TestTemplatesUnit:
         )
 
         assert resp.status_code == 302
-        assert TemplateDbService().get_template_by_title("NewT") is not None
+        assert TemplateDbService(session=self.sqlite_db_session).get_template_by_title("NewT") is not None
 
     def test_add_template_value_error(self, client):
         """POST /add with duplicate title should redirect."""
@@ -108,7 +112,7 @@ class TestTemplatesUnit:
         )
 
         assert resp.status_code == 302
-        updated = TemplateDbService().get_template(template.id)
+        updated = TemplateDbService(session=self.sqlite_db_session).get_template(template.id)
         assert updated.main_file == "new.svg"
 
     def test_update_template_not_found(self, client):
@@ -140,7 +144,7 @@ class TestTemplatesUnit:
         resp = client.post(f"/admin_panel/templates/{template.id}/delete")
 
         assert resp.status_code == 302
-        assert TemplateDbService().get_template(template.id) is None
+        assert TemplateDbService(session=self.sqlite_db_session).get_template(template.id) is None
 
     def test_delete_template_not_found(self, client):
         """POST /<id>/delete with nonexistent id should redirect."""

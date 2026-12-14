@@ -5,7 +5,6 @@ from typing import Any
 
 from sqlalchemy import func
 
-from ...db_base import db_session
 from ...models import OwidChartRecord
 from ..crud_service import SESSION_VAR, CRUDService
 from ..utils import retry_on_db_disconnect
@@ -16,8 +15,8 @@ logger = logging.getLogger(__name__)
 class OwidChartsDbService(CRUDService[OwidChartRecord]):
     model = OwidChartRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     def list_charts(self, limit: int | None = None) -> list[OwidChartRecord]:
         return self.list_items(
@@ -100,7 +99,7 @@ class OwidChartsDbService(CRUDService[OwidChartRecord]):
         remove_session: bool = True,
     ) -> OwidChartRecord | None:
 
-        @retry_on_db_disconnect(remove_session=remove_session)
+        @retry_on_db_disconnect(session=self.session, remove_session=remove_session)
         def with_retry() -> OwidChartRecord | None:
             return self._update_chart_data(chart_id, chart_data)
 

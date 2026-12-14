@@ -57,11 +57,13 @@ def _result_data(updated=None, failed=None, skipped=None) -> dict[str, Any]:
     }
 
 
-def _create_job_with_result(result_data: dict, tmp_path):
-    job = JobsDbService().create_job(_JOB_TYPE, "admin")
+def _create_job_with_result(sqlite_db_session, result_data: dict, tmp_path):
+    job = JobsDbService(session=sqlite_db_session).create_job(_JOB_TYPE, "admin")
     result_file = tmp_path / "result.json"
     result_file.write_text(json.dumps(result_data))
-    JobsDbService().update_job_status(job.id, "completed", str(result_file), job_type=_JOB_TYPE)
+    JobsDbService(session=sqlite_db_session).update_job_status(
+        job.id, "completed", str(result_file), job_type=_JOB_TYPE
+    )
     return job
 
 
@@ -71,10 +73,10 @@ def _create_job_with_result(result_data: dict, tmp_path):
 
 
 class TestUpdatedChartsSection:
-    def test_small_list_renders_full_table(self, admin_jobs_client, tmp_path):
+    def test_small_list_renders_full_table(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """With <= 100 updated charts, the full table is rendered (not a collapsed header)."""
         charts = [_make_chart(f"chart-{i}") for i in range(5)]
-        job = _create_job_with_result(_result_data(updated=charts), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(updated=charts), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -82,10 +84,10 @@ class TestUpdatedChartsSection:
         assert "Updated Charts" in page
         # assert "chart-0" in page  # full table includes row data
 
-    def test_exactly_100_updated_charts_renders_full_table(self, admin_jobs_client, tmp_path):
+    def test_exactly_100_updated_charts_renders_full_table(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """Boundary: exactly 100 updated charts still renders the full table."""
         charts = [_make_chart(f"chart-{i}") for i in range(100)]
-        job = _create_job_with_result(_result_data(updated=charts), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(updated=charts), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -93,9 +95,9 @@ class TestUpdatedChartsSection:
         assert "Updated Charts" in page
         # assert "chart-0" in page
 
-    def test_no_updated_charts_section_absent(self, admin_jobs_client, tmp_path):
+    def test_no_updated_charts_section_absent(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """When there are no updated charts, the Updated Charts section is not rendered."""
-        job = _create_job_with_result(_result_data(updated=[]), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(updated=[]), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -109,10 +111,10 @@ class TestUpdatedChartsSection:
 
 
 class TestFailedChartsSection:
-    def test_small_list_renders_full_table(self, admin_jobs_client, tmp_path):
+    def test_small_list_renders_full_table(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """With <= 100 failed charts, the full table is rendered."""
         charts = [_make_failed_chart(f"chart-{i}") for i in range(3)]
-        job = _create_job_with_result(_result_data(failed=charts), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(failed=charts), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -120,10 +122,10 @@ class TestFailedChartsSection:
         assert "Failed Charts" in page
         # assert "chart-0" in page
 
-    def test_exactly_100_failed_charts_renders_full_table(self, admin_jobs_client, tmp_path):
+    def test_exactly_100_failed_charts_renders_full_table(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """Boundary: exactly 100 failed charts renders the full table."""
         charts = [_make_failed_chart(f"chart-{i}") for i in range(100)]
-        job = _create_job_with_result(_result_data(failed=charts), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(failed=charts), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -131,9 +133,9 @@ class TestFailedChartsSection:
         assert "Failed Charts" in page
         # assert "chart-0" in page
 
-    def test_no_failed_charts_section_absent(self, admin_jobs_client, tmp_path):
+    def test_no_failed_charts_section_absent(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """When there are no failed charts, the Failed Charts section is not rendered."""
-        job = _create_job_with_result(_result_data(failed=[]), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(failed=[]), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -147,10 +149,10 @@ class TestFailedChartsSection:
 
 
 class TestSkippedChartsSection:
-    def test_small_list_renders_full_table(self, admin_jobs_client, tmp_path):
+    def test_small_list_renders_full_table(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """With <= 100 skipped charts, the full table is rendered."""
         charts = [_make_skipped_chart(f"chart-{i}") for i in range(4)]
-        job = _create_job_with_result(_result_data(skipped=charts), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(skipped=charts), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -158,10 +160,10 @@ class TestSkippedChartsSection:
         assert "Skipped Charts" in page
         # assert "chart-0" in page
 
-    def test_exactly_100_skipped_charts_renders_full_table(self, admin_jobs_client, tmp_path):
+    def test_exactly_100_skipped_charts_renders_full_table(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """Boundary: exactly 100 skipped charts renders the full table."""
         charts = [_make_skipped_chart(f"chart-{i}") for i in range(100)]
-        job = _create_job_with_result(_result_data(skipped=charts), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(skipped=charts), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200
@@ -169,9 +171,9 @@ class TestSkippedChartsSection:
         assert "Skipped Charts" in page
         # assert "chart-0" in page
 
-    def test_no_skipped_charts_section_absent(self, admin_jobs_client, tmp_path):
+    def test_no_skipped_charts_section_absent(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """When there are no skipped charts, the Skipped Charts section is not rendered."""
-        job = _create_job_with_result(_result_data(skipped=[]), tmp_path)
+        job = _create_job_with_result(sqlite_db_session, _result_data(skipped=[]), tmp_path)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
         assert response.status_code == 200

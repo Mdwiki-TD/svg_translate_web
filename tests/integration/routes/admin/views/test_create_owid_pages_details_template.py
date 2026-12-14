@@ -18,12 +18,17 @@ from html import unescape
 from src.main_app.database.services import JobsDbService
 
 
-def _create_job_with_result(result_data: dict, tmp_path, job_type: str = "create_owid_pages"):
+def _create_job_with_result(
+    result_data: dict,
+    tmp_path,
+    sqlite_db_session,
+    job_type: str = "create_owid_pages",
+):
     """Helper to persist a job and a JSON result file, returning the job."""
-    job = JobsDbService().create_job(job_type, "admin")
+    job = JobsDbService(session=sqlite_db_session).create_job(job_type, "admin")
     result_file = tmp_path / "result.json"
     result_file.write_text(json.dumps(result_data))
-    JobsDbService().update_job_status(job.id, "completed", str(result_file), job_type=job_type)
+    JobsDbService(session=sqlite_db_session).update_job_status(job.id, "completed", str(result_file), job_type=job_type)
     return job
 
 
@@ -51,7 +56,7 @@ def _minimal_result_data(pages_created=None, pages_updated=None):
 
 
 class TestUpdatePageColumnHeader:
-    def test_update_page_column_header_is_present(self, admin_jobs_client, tmp_path):
+    def test_update_page_column_header_is_present(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """The 'Update Page' column header added in this PR is rendered in the table."""
         result_data = _minimal_result_data(
             pages_created=[
@@ -68,14 +73,14 @@ class TestUpdatePageColumnHeader:
                 }
             ]
         )
-        job = _create_job_with_result(result_data, tmp_path)
+        job = _create_job_with_result(result_data, tmp_path, sqlite_db_session)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/create_owid_pages/{job.id}")
         assert response.status_code == 200
         page = unescape(response.get_data(as_text=True))
         assert "Update Page" in page
 
-    def test_update_page_column_appears_before_create_page_column(self, admin_jobs_client, tmp_path):
+    def test_update_page_column_appears_before_create_page_column(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """'Update Page' column appears before 'Create Page' in the header row."""
         result_data = _minimal_result_data(
             pages_created=[
@@ -87,7 +92,7 @@ class TestUpdatePageColumnHeader:
                 }
             ]
         )
-        job = _create_job_with_result(result_data, tmp_path)
+        job = _create_job_with_result(result_data, tmp_path, sqlite_db_session)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/create_owid_pages/{job.id}")
         assert response.status_code == 200
@@ -109,7 +114,7 @@ class TestUpdatePageColumnHeader:
 
 
 class TestUpdateTextStep:
-    def test_update_text_step_success_renders_badge(self, admin_jobs_client, tmp_path):
+    def test_update_text_step_success_renders_badge(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """A successful 'update_text' step is rendered with the success badge."""
         result_data = _minimal_result_data(
             pages_created=[
@@ -126,7 +131,7 @@ class TestUpdateTextStep:
                 }
             ]
         )
-        job = _create_job_with_result(result_data, tmp_path)
+        job = _create_job_with_result(result_data, tmp_path, sqlite_db_session)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/create_owid_pages/{job.id}")
         assert response.status_code == 200
@@ -134,7 +139,7 @@ class TestUpdateTextStep:
         # render_step renders a success badge with bg-success class
         assert "bg-success" in page
 
-    def test_update_text_step_failure_renders_danger_badge(self, admin_jobs_client, tmp_path):
+    def test_update_text_step_failure_renders_danger_badge(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """A failed 'update_text' step renders a danger badge."""
         result_data = _minimal_result_data(
             pages_created=[
@@ -151,14 +156,14 @@ class TestUpdateTextStep:
                 }
             ]
         )
-        job = _create_job_with_result(result_data, tmp_path)
+        job = _create_job_with_result(result_data, tmp_path, sqlite_db_session)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/create_owid_pages/{job.id}")
         assert response.status_code == 200
         page = unescape(response.get_data(as_text=True))
         # assert "bg-danger" in page
 
-    def test_missing_update_text_step_renders_dash(self, admin_jobs_client, tmp_path):
+    def test_missing_update_text_step_renders_dash(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """When 'update_text' key is absent from steps, a dash placeholder is rendered."""
         result_data = _minimal_result_data(
             pages_created=[
@@ -175,7 +180,7 @@ class TestUpdateTextStep:
                 }
             ]
         )
-        job = _create_job_with_result(result_data, tmp_path)
+        job = _create_job_with_result(result_data, tmp_path, sqlite_db_session)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/create_owid_pages/{job.id}")
         assert response.status_code == 200
@@ -183,7 +188,7 @@ class TestUpdateTextStep:
         # render_step with None renders text-muted dash
         # assert "text-muted" in page
 
-    def test_four_step_columns_rendered(self, admin_jobs_client, tmp_path):
+    def test_four_step_columns_rendered(self, sqlite_db_session, admin_jobs_client, tmp_path):
         """All four step columns (Load Text, Generate Text, Update Page, Create Page) are rendered."""
         result_data = _minimal_result_data(
             pages_created=[
@@ -200,7 +205,7 @@ class TestUpdateTextStep:
                 }
             ]
         )
-        job = _create_job_with_result(result_data, tmp_path)
+        job = _create_job_with_result(result_data, tmp_path, sqlite_db_session)
 
         response = admin_jobs_client.get(f"/admin_panel/jobs/create_owid_pages/{job.id}")
         assert response.status_code == 200

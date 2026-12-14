@@ -16,9 +16,10 @@ from src.main_app.database.services import AdminDbService, UsersDbService, UserT
 @pytest.mark.usefixtures("mock_app")
 class TestUserService:
     @pytest.fixture(autouse=True)
-    def setup(self, mock_app: Flask):
+    def setup(self, mock_app: Flask, sqlite_db_session):
         self.app = mock_app
         self.service = TokenManager()
+        self.sqlite_db_session = sqlite_db_session
 
     # ── helpers ──
 
@@ -29,7 +30,7 @@ class TestUserService:
         a user_id to TokenManager.save_token.
         """
         with self.app.app_context():
-            user = UsersDbService().create_user(username)
+            user = UsersDbService(session=self.sqlite_db_session).create_user(username)
 
             assert user is not None
             return user.user_id
@@ -37,7 +38,7 @@ class TestUserService:
     def _seed_admin(self, username: str) -> None:
         """Create an active admin record."""
         with self.app.app_context():
-            AdminDbService().add_admin(username)
+            AdminDbService(session=self.sqlite_db_session).add_admin(username)
 
     # ── save_token ──
 
@@ -77,7 +78,7 @@ class TestUserService:
 
         # Verify the token was persisted
         with self.app.app_context():
-            token = UserTokenDbService().get_record_by_id(user_id)
+            token = UserTokenDbService(session=self.sqlite_db_session).get_record_by_id(user_id)
             assert token is not None
 
     def test_save_and_get_user_upsert_fail(self, monkeypatch: pytest.MonkeyPatch):

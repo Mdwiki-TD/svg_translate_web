@@ -30,8 +30,8 @@ def _mock_jobs_data_public(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def seeded_jobs() -> None:
-    svc = JobsDbService()
+def seeded_jobs(sqlite_db_session) -> None:
+    svc = JobsDbService(session=sqlite_db_session)
     svc.create_job("job_type_1", "alice")
     svc.create_job("job_type_2", "alice")
     svc.create_job("job_type_3", "other_user")

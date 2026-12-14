@@ -15,8 +15,8 @@ from src.main_app.database.services.jobs_service import _normalize_limit
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.job_service = JobsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.job_service = JobsDbService(session=sqlite_db_session)
 
 
 class TestGet(TestSetup):
