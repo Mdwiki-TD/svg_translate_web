@@ -208,7 +208,7 @@ class TestHandleResponse:
         assert result.status_code == 429
         assert result.attempts == 1
         assert result.wait_time == 11
-        assert "11s" in result.msg
+        assert "11s" in result.msg  # pyright: ignore[reportOperatorIssue]
 
     @pytest.mark.parametrize("status", [500, 502, 503, 504, 403])
     def test_other_errors_raise_http_error(self, client: HttpClient, status: int) -> None:

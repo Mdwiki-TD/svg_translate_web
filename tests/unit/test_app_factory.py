@@ -90,15 +90,15 @@ class TestInitAppAndDb:
     @patch("src.main_app.app_factory.DatabaseBuilder.init_db")
     def test_init_app_and_db_success(self, mock_init_db, mock_environ):
         mock_db = MagicMock()
-        mock_app = AppFactory.create(TestingConfig)
-        mock_app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-        result = AppFactory.init_app_and_db(mock_app, mock_db)
+        _app = AppFactory.create(TestingConfig)
+        _app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+        result = AppFactory.init_app_and_db(_app, mock_db)
         assert result is True
 
     @patch("src.main_app.app_factory.DatabaseBuilder.init_db", side_effect=Exception("DB error"))
     def test_init_app_and_db_exception(self, mock_init_db, mock_environ):
         mock_db = MagicMock()
-        mock_app = AppFactory.create(TestingConfig)
-        mock_app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-        result = AppFactory.init_app_and_db(mock_app, mock_db)
+        _app = AppFactory.create(TestingConfig)
+        _app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+        result = AppFactory.init_app_and_db(_app, mock_db)
         assert result is False

@@ -387,7 +387,11 @@ def _context_success() -> tuple[Any, Any]:
 
 
 class TestRetryOnDisconnectContext:
-    """Retry scenarios for get_authenticated_user_context (@retry_on_db_disconnect)."""
+    """
+    Shared retry scenarios for any service method decorated with
+    @retry_on_db_disconnect(). Not collected by pytest on its own (the name
+    does not start with "Test"); each subclass sets:
+    """
 
     def call(self, service: UserTokenDbService, *args: Any) -> Any:
         return service.get_authenticated_user_context(*args)
