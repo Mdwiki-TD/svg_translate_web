@@ -45,8 +45,8 @@ def mock_cancel_job_worker(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self):
-        self.service = JobsDbService()
+    def setup(self, sqlite_db_session):
+        self.service = JobsDbService(session=sqlite_db_session)
 
 
 class TestJobsRoutes(TestSetup):

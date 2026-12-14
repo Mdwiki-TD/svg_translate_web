@@ -154,8 +154,8 @@ def mock_p_client(mock_p_app: Flask):
 
 
 @pytest.fixture
-def jobs_service() -> JobsDbService:
-    return JobsDbService()
+def jobs_service(sqlite_db_session) -> JobsDbService:
+    return JobsDbService(session=sqlite_db_session)
 
 
 @pytest.fixture

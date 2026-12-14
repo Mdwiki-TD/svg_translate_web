@@ -132,7 +132,13 @@ class TestLogin:
 
 @pytest.mark.usefixtures("mock_app")
 class TestCallback:
-    def test_callback_success(self, mock_app: Flask, test_client: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_callback_success(
+        self,
+        mock_app: Flask,
+        test_client: FlaskClient,
+        monkeypatch: pytest.MonkeyPatch,
+        sqlite_db_session,
+    ) -> None:
         """Callback should complete OAuth, persist user to DB, set session and cookie."""
 
         # Mock only the external OAuth completion — returns an access token
@@ -176,9 +182,9 @@ class TestCallback:
 
         # Verify user was persisted to the real DB
         with mock_app.app_context():
-            user = UsersDbService().get_user_by_username("Tester")
+            user = UsersDbService(session=sqlite_db_session).get_user_by_username("Tester")
             assert user is not None
-            token = UserTokenDbService().get_record_by_id(user.user_id)
+            token = UserTokenDbService(session=sqlite_db_session).get_record_by_id(user.user_id)
             assert token is not None
 
         with test_client.session_transaction() as sess:
@@ -233,13 +239,13 @@ class TestCallback:
 
 @pytest.mark.usefixtures("mock_app")
 class TestLogout:
-    def test_logout_clears_session(self, mock_app: Flask, test_client: FlaskClient) -> None:
+    def test_logout_clears_session(self, mock_app: Flask, test_client: FlaskClient, sqlite_db_session) -> None:
         """Logout should delete the user token from DB and clear the session."""
         # Seed a real user + token in the DB
         with mock_app.app_context():
-            user = UsersDbService().create_user("LogoutUser")
+            user = UsersDbService(session=sqlite_db_session).create_user("LogoutUser")
             assert user is not None
-            UserTokenDbService().upsert_user_token(
+            UserTokenDbService(session=sqlite_db_session).upsert_user_token(
                 user_id=user.user_id,
                 encrypted_token=b"ak",
                 encrypted_secret=b"as",
@@ -257,7 +263,7 @@ class TestLogout:
 
         # Verify token was deleted from the real DB
         with mock_app.app_context():
-            token = UserTokenDbService().get_record_by_id(user_id)
+            token = UserTokenDbService(session=sqlite_db_session).get_record_by_id(user_id)
             assert token is None
 
         with test_client.session_transaction() as sess:

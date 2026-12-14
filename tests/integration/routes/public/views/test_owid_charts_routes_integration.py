@@ -25,17 +25,17 @@ def owid_charts_client(monkeypatch):
 class TestIndexRoute:
     """Tests for the public charts index route."""
 
-    def test_index_renders_with_published_charts(self, owid_charts_client):
+    def test_index_renders_with_published_charts(self, owid_charts_client, sqlite_db_session):
         """Test index page renders with published charts."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="published-chart", title="Published Chart", is_published=True)
 
         response = owid_charts_client.get("/owidcharts/")
         assert response.status_code == 200
 
-    def test_index_calls_count_charts(self, owid_charts_client):
+    def test_index_calls_count_charts(self, owid_charts_client, sqlite_db_session):
         """Test index page also calls count_charts for total count."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="chart-a", title="Chart A", is_published=True)
         svc.add_chart(slug="chart-b", title="Chart B", is_published=False)
 
@@ -46,17 +46,17 @@ class TestIndexRoute:
 class TestAllChartsRoute:
     """Tests for the all charts route."""
 
-    def test_all_charts_renders(self, owid_charts_client):
+    def test_all_charts_renders(self, owid_charts_client, sqlite_db_session):
         """Test all charts page renders."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="chart-1", title="Chart 1")
 
         response = owid_charts_client.get("/owidcharts/all")
         assert response.status_code == 200
 
-    def test_all_charts_includes_unpublished(self, owid_charts_client):
+    def test_all_charts_includes_unpublished(self, owid_charts_client, sqlite_db_session):
         """Test all charts page includes unpublished charts."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="draft-chart", title="Draft Chart", is_published=False)
 
         response = owid_charts_client.get("/owidcharts/all")

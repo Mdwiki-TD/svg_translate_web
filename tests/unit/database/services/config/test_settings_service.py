@@ -6,8 +6,8 @@ from src.main_app.database.services.config.settings_service import SettingsDbSer
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.service = SettingsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.service = SettingsDbService(session=sqlite_db_session)
 
 
 class TestListSettingsReady(TestSetup):

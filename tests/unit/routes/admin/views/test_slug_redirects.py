@@ -34,9 +34,9 @@ def client(mock_app):
 class TestEditSlugRedirect:
     """Direct tests for the edit_slug_redirect method via HTTP."""
 
-    def test_with_found_record(self, client):
+    def test_with_found_record(self, sqlite_db_session, client):
         """edit should render the record's data when found."""
-        service = OwidSlugRedirectsDbService()
+        service = OwidSlugRedirectsDbService(session=sqlite_db_session)
         record = service.add_new_slug_redirect(slug="test-slug", redirect_to="/target")
         assert record is not None, "failed to seed slug redirect"
         resp = client.get(f"/admin_panel/slugredirects/{record.id}/edit")
@@ -46,7 +46,7 @@ class TestEditSlugRedirect:
         assert "test-slug" in html
         assert "/target" in html
 
-    def test_with_not_found_record(self, client):
+    def test_with_not_found_record(self, sqlite_db_session, client):
         """edit should show error when record is missing."""
         resp = client.get("/admin_panel/slugredirects/99999/edit")
 
@@ -58,23 +58,27 @@ class TestEditSlugRedirect:
 class TestSlugRedirectsRoutes:
     """Route-level tests using mock_app's test client with real DB/services."""
 
+    @pytest.fixture(autouse=True)
+    def setup(self, sqlite_db_session) -> None:
+        self.sqlite_db_session = sqlite_db_session
+
     def _seed_redirect(self, slug: str = "test-slug", redirect_to: str = "/target"):
         """Seed a slug redirect record via the real service."""
-        service = OwidSlugRedirectsDbService()
+        service = OwidSlugRedirectsDbService(session=self.sqlite_db_session)
         record = service.add_new_slug_redirect(slug=slug, redirect_to=redirect_to)
         assert record is not None, f"failed to seed slug redirect {slug}"
         return record
 
     def _seed_redirects(self, count: int = 2):
         """Seed multiple slug redirect records."""
-        service = OwidSlugRedirectsDbService()
+        service = OwidSlugRedirectsDbService(session=self.sqlite_db_session)
         for i in range(count):
             service.add_new_slug_redirect(slug=f"slug-{i}", redirect_to=f"/target-{i}")
         return service.list_slug_redirects()
 
     # ── dashboard (GET /) ────────────────────────────────────────────────
 
-    def test_dashboard_lists_records(self, client):
+    def test_dashboard_lists_records(self, sqlite_db_session, client):
         """Dashboard should list all slug redirect records."""
         self._seed_redirects(2)
 
@@ -87,7 +91,7 @@ class TestSlugRedirectsRoutes:
 
     # ── edit (GET /<id>/edit) ────────────────────────────────────────────
 
-    def test_edit_get_found(self, client):
+    def test_edit_get_found(self, sqlite_db_session, client):
         """GET /<id>/edit should render the edit form with the record."""
         record = self._seed_redirect(slug="edit-test")
 
@@ -97,7 +101,7 @@ class TestSlugRedirectsRoutes:
         html = resp.data.decode()
         assert "edit-test" in html
 
-    def test_edit_get_not_found(self, client):
+    def test_edit_get_not_found(self, sqlite_db_session, client):
         """GET /<id>/edit for a missing record should render with an error."""
         resp = client.get("/admin_panel/slugredirects/99999/edit")
 
@@ -107,7 +111,7 @@ class TestSlugRedirectsRoutes:
 
     # ── update (POST /update) ────────────────────────────────────────────
 
-    def test_update_success(self, client):
+    def test_update_success(self, sqlite_db_session, client):
         """POST /update with valid data should update and redirect."""
         record = self._seed_redirect(slug="update-test")
 
@@ -118,10 +122,10 @@ class TestSlugRedirectsRoutes:
 
         assert resp.status_code == 302
         db_session.expire_all()
-        updated = OwidSlugRedirectsDbService().get_slug_redirect_by_id(record.id)
+        updated = OwidSlugRedirectsDbService(session=sqlite_db_session).get_slug_redirect_by_id(record.id)
         assert updated.should_be_replaced is True
 
-    def test_update_missing_id(self, client):
+    def test_update_missing_id(self, sqlite_db_session, client):
         """POST /update without an id should not call the service and redirect."""
         resp = client.post(
             "/admin_panel/slugredirects/update",
@@ -130,7 +134,7 @@ class TestSlugRedirectsRoutes:
 
         assert resp.status_code == 302
 
-    def test_update_not_found(self, client):
+    def test_update_not_found(self, sqlite_db_session, client):
         """POST /update when record does not exist should redirect."""
         resp = client.post(
             "/admin_panel/slugredirects/update",
@@ -139,7 +143,7 @@ class TestSlugRedirectsRoutes:
 
         assert resp.status_code == 302
 
-    def test_update_with_from_popup(self, client):
+    def test_update_with_from_popup(self, sqlite_db_session, client):
         """POST /update with from_popup=1 should render popup_action.html."""
         record = self._seed_redirect(slug="popup-test")
 
@@ -154,16 +158,16 @@ class TestSlugRedirectsRoutes:
 
     # ── delete (POST /<id>/delete) ───────────────────────────────────────
 
-    def test_delete_success(self, client):
+    def test_delete_success(self, sqlite_db_session, client):
         """POST /<id>/delete should delete and redirect on success."""
         record = self._seed_redirect(slug="delete-test")
 
         resp = client.post(f"/admin_panel/slugredirects/{record.id}/delete")
 
         assert resp.status_code == 302
-        assert OwidSlugRedirectsDbService().get_slug_redirect_by_id(record.id) is None
+        assert OwidSlugRedirectsDbService(session=sqlite_db_session).get_slug_redirect_by_id(record.id) is None
 
-    def test_delete_not_found(self, client):
+    def test_delete_not_found(self, sqlite_db_session, client):
         """POST /<id>/delete should redirect when the record is not found."""
         resp = client.post("/admin_panel/slugredirects/99999/delete")
 
@@ -171,7 +175,7 @@ class TestSlugRedirectsRoutes:
 
     # ── bulk_action (POST /bulk_action) ──────────────────────────────────
 
-    def test_bulk_mark_replace(self, client):
+    def test_bulk_mark_replace(self, sqlite_db_session, client):
         """POST /bulk_action with action=mark_replace should bulk update."""
         records = self._seed_redirects(3)
         ids = [r.id for r in records]
@@ -187,10 +191,10 @@ class TestSlugRedirectsRoutes:
 
         assert resp.status_code == 302
         db_session.expire_all()
-        for r in OwidSlugRedirectsDbService().list_slug_redirects():
+        for r in OwidSlugRedirectsDbService(session=sqlite_db_session).list_slug_redirects():
             assert r.should_be_replaced is True
 
-    def test_bulk_mark_no_replace(self, client):
+    def test_bulk_mark_no_replace(self, sqlite_db_session, client):
         """POST /bulk_action with action=mark_no_replace should set should_be_replaced=False."""
         record = self._seed_redirect(slug="noreplace-test")
 
@@ -201,10 +205,10 @@ class TestSlugRedirectsRoutes:
 
         assert resp.status_code == 302
         db_session.expire_all()
-        updated = OwidSlugRedirectsDbService().get_slug_redirect_by_id(record.id)
+        updated = OwidSlugRedirectsDbService(session=sqlite_db_session).get_slug_redirect_by_id(record.id)
         assert updated.should_be_replaced is False
 
-    def test_bulk_delete_action(self, client):
+    def test_bulk_delete_action(self, sqlite_db_session, client):
         """POST /bulk_action with action=delete should bulk delete."""
         records = self._seed_redirects(2)
         ids = [r.id for r in records]
@@ -219,9 +223,9 @@ class TestSlugRedirectsRoutes:
         )
 
         assert resp.status_code == 302
-        assert len(OwidSlugRedirectsDbService().list_slug_redirects()) == 0
+        assert len(OwidSlugRedirectsDbService(session=sqlite_db_session).list_slug_redirects()) == 0
 
-    def test_bulk_invalid_action(self, client):
+    def test_bulk_invalid_action(self, sqlite_db_session, client):
         """POST /bulk_action with an invalid action should not delete or update records."""
         record = self._seed_redirect(slug="invalid-test")
 
@@ -231,9 +235,9 @@ class TestSlugRedirectsRoutes:
         )
 
         assert resp.status_code == 302
-        assert len(OwidSlugRedirectsDbService().list_slug_redirects()) == 1
+        assert len(OwidSlugRedirectsDbService(session=sqlite_db_session).list_slug_redirects()) == 1
 
-    def test_bulk_no_items_selected(self, client):
+    def test_bulk_no_items_selected(self, sqlite_db_session, client):
         """POST /bulk_action without selected_ids should not call any service."""
         self._seed_redirects(2)
 
@@ -243,9 +247,9 @@ class TestSlugRedirectsRoutes:
         )
 
         assert resp.status_code == 302
-        assert len(OwidSlugRedirectsDbService().list_slug_redirects()) == 2
+        assert len(OwidSlugRedirectsDbService(session=sqlite_db_session).list_slug_redirects()) == 2
 
-    def test_bulk_action_exception(self, client):
+    def test_bulk_action_exception(self, sqlite_db_session, client):
         """POST /bulk_action with valid data should complete without error."""
         record = self._seed_redirect(slug="exception-test")
 

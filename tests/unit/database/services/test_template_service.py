@@ -9,8 +9,8 @@ from src.main_app.database.services.template_service import TemplateDbService
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self, monkeypatch):
-        self.service = TemplateDbService()
+    def setup(self, sqlite_db_session):
+        self.service = TemplateDbService(session=sqlite_db_session)
 
 
 class TestListTemplates(TestSetup):

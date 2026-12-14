@@ -32,9 +32,10 @@ def unique_name(prefix: str = "svc") -> str:
 
 
 class TestSetup:
-    def setup_method(self):
-        self.service = UserTokenDbService()
-        self.user_service = UsersDbService()
+    @pytest.fixture(autouse=True)
+    def setup(self, sqlite_db_session) -> None:
+        self.service = UserTokenDbService(session=sqlite_db_session)
+        self.user_service = UsersDbService(session=sqlite_db_session)
 
     def make_user(self, prefix: str = "svc"):
         user = self.user_service.create_user(unique_name(prefix))
@@ -321,10 +322,10 @@ def make_session(side_effects: list) -> MagicMock:
 
 
 @pytest.fixture
-def retry_service(monkeypatch) -> UserTokenDbService:
+def retry_service(monkeypatch, sqlite_db_session) -> UserTokenDbService:
     monkeypatch.setattr("time.sleep", lambda _s: None)  # no real backoff
     monkeypatch.setattr(db_session, "rollback", MagicMock())  # keep the shared session untouched
-    return UserTokenDbService()
+    return UserTokenDbService(session=sqlite_db_session)
 
 
 class TestGetAuthenticatedUserTokenUnit:

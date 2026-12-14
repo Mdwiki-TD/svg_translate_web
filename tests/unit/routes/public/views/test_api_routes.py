@@ -14,13 +14,13 @@ from src.main_app.database.services import (
 
 
 @pytest.fixture
-def template_svc() -> TemplateDbService:
-    return TemplateDbService()
+def template_svc(sqlite_db_session) -> TemplateDbService:
+    return TemplateDbService(session=sqlite_db_session)
 
 
 @pytest.fixture
-def owid_charts_svc() -> OwidChartsDbService:
-    return OwidChartsDbService()
+def owid_charts_svc(sqlite_db_session) -> OwidChartsDbService:
+    return OwidChartsDbService(session=sqlite_db_session)
 
 
 class TestTemplatesList:

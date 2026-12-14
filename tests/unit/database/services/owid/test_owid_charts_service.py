@@ -8,9 +8,9 @@ from src.main_app.database.services import OwidChartsDbService, TemplateDbServic
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.service = OwidChartsDbService()
-        self.templates_service = TemplateDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.service = OwidChartsDbService(session=sqlite_db_session)
+        self.templates_service = TemplateDbService(session=sqlite_db_session)
 
 
 class TestCountCharts(TestSetup):

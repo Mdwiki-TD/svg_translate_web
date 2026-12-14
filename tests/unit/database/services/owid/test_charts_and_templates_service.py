@@ -14,10 +14,10 @@ from src.main_app.database.services import (
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.service = OwidChartsDbService()
-        self.charts_and_tmps_service = ChartsAndTemplatesDbService()
-        self.templates_service = TemplateDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.service = OwidChartsDbService(session=sqlite_db_session)
+        self.charts_and_tmps_service = ChartsAndTemplatesDbService(session=sqlite_db_session)
+        self.templates_service = TemplateDbService(session=sqlite_db_session)
 
 
 class TestListChartsWithTemplates(TestSetup):

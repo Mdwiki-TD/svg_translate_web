@@ -47,8 +47,8 @@ def mock_load_job_data(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.job_service = JobsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.job_service = JobsDbService(session=sqlite_db_session)
 
 
 @pytest.mark.usefixtures("mock_app")
@@ -90,10 +90,16 @@ class TestCancelJobWorker(TestSetup):
 @pytest.mark.usefixtures("mock_app")
 class TestStartJob(TestSetup):
     @patch("src.main_app.jobs.backends.thread_backend.threading.Thread")
-    def test_start_job(self, mock_thread, mock_app: Flask, mock_load_job_data):
+    def test_start_job(
+        self,
+        mock_thread,
+        mock_app: Flask,
+        mock_load_job_data,
+        sqlite_db_session,
+    ):
         """JobStarter.start should create a DB record, register cancel event, and spawn a thread."""
         with mock_app.app_context():
-            UsersDbService().create_user("test_user")
+            UsersDbService(session=sqlite_db_session).create_user("test_user")
 
         user_payload = {"username": "test_user"}
         job_type = "test_type"
