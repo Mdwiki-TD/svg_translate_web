@@ -467,7 +467,7 @@ class TestProcessOneItem:
 
         info = PageInfo(title="OWID/test")
         result = mock_lang_worker._process_one_item(info)
-        mock_lang_worker.update_status(info)
+        mock_lang_worker.result.update_status(info)
 
         assert result is True
         assert mock_lang_worker.result.summary.processed == 1
@@ -479,7 +479,7 @@ class TestProcessOneItem:
 
         info = PageInfo(title="OWID/test")
         result = mock_lang_worker._process_one_item(info)
-        mock_lang_worker.update_status(info)
+        mock_lang_worker.result.update_status(info)
 
         assert result is False
         mock_lang_worker._step_extract_file_name.assert_not_called()
@@ -496,7 +496,7 @@ class TestProcessOneItem:
 
         info = PageInfo(title="OWID/test")
         result = mock_lang_worker._process_one_item(info)
-        mock_lang_worker.update_status(info)
+        mock_lang_worker.result.update_status(info)
 
         assert result is False
         mock_lang_worker._step_get_languages.assert_not_called()
@@ -527,7 +527,7 @@ class TestProcessOneItem:
 
         info = PageInfo(title="OWID/test")
         result = mock_lang_worker._process_one_item(info)
-        mock_lang_worker.update_status(info)
+        mock_lang_worker.result.update_status(info)
 
         assert result is False
         mock_lang_worker._step_save_page.assert_not_called()

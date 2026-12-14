@@ -224,7 +224,7 @@ class TestProcessTemplate:
         mock_add_svg_worker._step_save_new_text = MagicMock(return_value=True)
 
         mock_add_svg_worker._process_one_item(template)
-        mock_add_svg_worker.update_status(template)
+        mock_add_svg_worker.result.update_status(template)
 
         # Verify all steps were called
         mock_add_svg_worker._step_load_template_text.assert_called_once()
