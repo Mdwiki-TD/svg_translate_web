@@ -18,7 +18,7 @@ import signal
 import threading
 from typing import Any
 
-from ..database import db_session
+from ..database import SESSION_VAR, db_session, safe_session
 from ..database.services import JobsDbService
 from .job_user import build_job_user
 from .objects import JobData, JobsRunner
@@ -35,8 +35,13 @@ EXIT_AUTH_ERROR = 3
 class JobExecutor:
     """Runs an existing job record by id."""
 
-    def __init__(self, jobs_service: JobsDbService | None = None) -> None:
-        self.svc = jobs_service or JobsDbService(session=db_session)
+    def __init__(
+        self,
+        jobs_service: JobsDbService | None = None,
+        session: SESSION_VAR | None = None,  # SESSION_VAR = Session | scoped_session[session.Session]
+    ) -> None:
+        self.session = session or db_session
+        self.svc = jobs_service or JobsDbService(session=self.session)
 
     def run(
         self,
@@ -111,6 +116,33 @@ class JobExecutor:
         job = self.svc.get_by(id=job_id)
         if job and job.status in ("pending", "running"):
             self.svc.mark_as_completed(job)
+
+        return EXIT_OK
+
+    def _execute_new(self, job_id: int, job_data: JobData, runner_data: JobsRunner) -> int:
+        # End the read transaction opened in run() so this session holds no idle connection
+        # during the job, and so the final status is read from a fresh snapshot.
+        self.session.commit()
+
+        try:
+            with safe_session() as job_session:
+                worker = job_data.job_class(runner_data, session=job_session)
+                worker.run()
+        except Exception:
+            logger.exception("Job %s crashed", job_id)
+            self.session.expire_all()
+            job = self.svc.get_by(id=job_id)
+            if job:
+                self.svc.mark_failed(job, "unhandled exception")
+            return EXIT_CRASHED
+
+        # The worker wrote through another session: drop stale identity-map state
+        self.session.expire_all()
+
+        job = self.svc.get_by(id=job_id)
+        if job and job.status in ("pending", "running"):
+            self.svc.mark_as_completed(job)
+
         return EXIT_OK
 
 

@@ -48,7 +48,7 @@ def mock_load_job_data(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self, sqlite_db_session) -> None:
-        self.job_service = JobsDbService(session=sqlite_db_session)
+        self.jobs_service = JobsDbService(session=sqlite_db_session)
 
 
 @pytest.mark.usefixtures("mock_app")
@@ -56,12 +56,12 @@ class TestCancelJobWorker(TestSetup):
     def test_cancel_job_worker(self, mock_app: Flask):
         """JobCanceller.cancel should set the event, update the DB, and create a cancelled file."""
         with mock_app.app_context():
-            job = self.job_service.create_job("test_job", "testuser")
+            job = self.jobs_service.create_job("test_job", "testuser")
             job_id = job.id
             # Set result_file so the cancelled-file branch executes
-            self.job_service.update_job_status(job_id, "running", "test_job_job_1.json", job_type="test_job")
+            self.jobs_service.update_job_status(job_id, "running", "test_job_job_1.json", job_type="test_job")
             # Re-fetch to get the updated result_file
-            job = self.job_service.get_job(job_id, "test_job")
+            job = self.jobs_service.get_job(job_id, "test_job")
 
         event = threading.Event()
         register_cancel_event(job_id, event)
@@ -72,14 +72,17 @@ class TestCancelJobWorker(TestSetup):
         )  # Simulate file creation success
 
         with mock_app.app_context():
-            result = JobCanceller(mock_jobs_files_service).cancel(job_id, "test_job", job)
+            result = JobCanceller(
+                jobs_files_service=mock_jobs_files_service,
+                jobs_service=self.jobs_service,
+            ).cancel(job_id, "test_job", job)
 
         assert result is True
         assert event.is_set()
 
         # Verify DB was updated
         with mock_app.app_context():
-            assert self.job_service.is_job_cancelled(job_id) is True
+            assert self.jobs_service.is_job_cancelled(job_id) is True
 
         mock_jobs_files_service.create_cancel_file.assert_called_once()
 
@@ -119,7 +122,7 @@ class TestStartJob(TestSetup):
 
         # Verify job was persisted to the real DB
         with mock_app.app_context():
-            job = self.job_service.get_job(job_id, job_type)
+            job = self.jobs_service.get_job(job_id, job_type)
             assert job is not None
             assert job.status == "pending"
             assert job.username == "test_user"

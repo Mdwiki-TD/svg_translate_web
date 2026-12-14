@@ -54,10 +54,11 @@ class SharedJobRoutes:
     ) -> None:
         self.bp_name = bp_name
         self.details_layout = details_layout
-        self.job_service = jobs_service or JobsDbService(session=db_session)
+        self.jobs_service = jobs_service or JobsDbService(session=db_session)
         self.settings_service = settings_service or SettingsDbService(session=db_session)
         self.jobs_files_service = JobFilesService(jobs_dir=jobs_dir)
         self.jobs_canceller = JobCanceller(
+            jobs_service=self.jobs_service,
             jobs_files_service=self.jobs_files_service,
         )
 
@@ -127,7 +128,7 @@ class SharedJobRoutes:
             return "job_detail"
 
         try:
-            job = self.job_service.get_job(job_id, job_type)
+            job = self.jobs_service.get_job(job_id, job_type)
         except LookupError:
             flash("Job not found.", "warning")
             return "jobs_list"
@@ -155,7 +156,7 @@ class SharedJobRoutes:
             return "job_detail"
 
         try:
-            job = self.job_service.get_job(job_id, job_type)
+            job = self.jobs_service.get_job(job_id, job_type)
         except LookupError:
             flash("Job not found.", "warning")
             return "jobs_list"
@@ -168,7 +169,7 @@ class SharedJobRoutes:
             if self.jobs_canceller.cancel(job_id, job_type, job):
                 logger.info("Cancelled running job %s before deletion", job_id)
 
-            if self.job_service.delete_job_by_id_and_type(job_id, job_type):
+            if self.jobs_service.delete_job_by_id_and_type(job_id, job_type):
                 flash(f"Job {job_id} deleted successfully.", "success")
             else:
                 flash(f"Failed to delete job {job_id}", "danger")
@@ -186,7 +187,7 @@ class SharedJobRoutes:
             return
 
         try:
-            job = self.job_service.get_job(job_id, job_type)
+            job = self.jobs_service.get_job(job_id, job_type)
         except LookupError:
             flash("Job not found.", "warning")
             return
@@ -196,7 +197,7 @@ class SharedJobRoutes:
             return
 
         try:
-            self.job_service.mark_as_completed(job)
+            self.jobs_service.mark_as_completed(job)
         except Exception:
             flash(f"Can't mark job {job_id} as completed.", "danger")
             return
@@ -210,7 +211,7 @@ class SharedJobRoutes:
     def jobs_list_handler(self, template_data: JobData, form: Any | None = None) -> str:
         """Render the jobs list dashboard for any job type."""
         try:
-            jobs = self.job_service.list_jobs(
+            jobs = self.jobs_service.list_jobs(
                 limit=100,
                 job_type=template_data.job_type,
             )
@@ -237,7 +238,7 @@ class SharedJobRoutes:
         job_type = template_data.job_type
 
         try:
-            job = self.job_service.get_job(job_id, job_type)
+            job = self.jobs_service.get_job(job_id, job_type)
         except LookupError:
             logger.error("Job not found: id=%s, type=%s", job_id, job_type)
             flash(f"Job id {job_id} with {job_type=} was not found", "warning")
@@ -611,7 +612,7 @@ class AllJobsListView(BaseJobView):
 
     def get(self) -> str:
         try:
-            jobs = self.shared_service.job_service.list_jobs(limit=100)
+            jobs = self.shared_service.jobs_service.list_jobs(limit=100)
         except Exception:  # pragma: no cover - defensive guard
             logger.exception("Unable to load jobs list.")
             flash("Unable to load jobs list.", "danger")

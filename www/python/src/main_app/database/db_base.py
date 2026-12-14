@@ -5,10 +5,11 @@ Flask data base initialization.
 from __future__ import annotations
 
 import logging
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,20 @@ db = SQLAlchemy(
 
 db_session = db.session
 
+
+@contextmanager
+def safe_session():
+    """Dedicated session on the app's engine, closed on exit."""
+    session = Session(db.engine, expire_on_commit=False)
+    try:
+        yield session
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
 if TYPE_CHECKING:
     Model = BaseModel
 else:
@@ -60,4 +75,5 @@ __all__ = [
     "BaseModel",
     "db",
     "db_session",
+    "safe_session",
 ]

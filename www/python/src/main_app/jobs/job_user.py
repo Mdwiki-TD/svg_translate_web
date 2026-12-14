@@ -8,7 +8,6 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-
 SYSTEM_USERNAME = "Background job"
 
 
@@ -26,7 +25,7 @@ def build_job_user(username: str) -> dict | None:
     """
     from ..core.auth.token_manager import TokenManager
     from ..database import db_session
-    from ..database.services.users.user_token_service import UserTokenDbService
+    from ..database.services import UserTokenDbService
 
     token = UserTokenDbService(session=db_session).get_user_token_by_username(username)
     if token is None:
