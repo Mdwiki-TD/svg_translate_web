@@ -30,18 +30,17 @@ def make_operational_error(message="some error", connection_invalidated=False):
 
 class TestRetryOnDbDisconnectRemove:
     @pytest.fixture(autouse=True)
-    def setup(self, monkeypatch):
+    def setup(self):
         """Replace the module-level `db` with a mock so we can assert on
         rollback()/remove() calls without touching a real database."""
         mock_db = MagicMock()
-        # monkeypatch.setattr(decorators_module, "db_session", mock_db)
         self.db_session = mock_db
 
-    def test_raises_after_exhausting_retries(self, mock_db):
+    def test_raises_after_exhausting_retries(self):
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=err)
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(session=mock_db, max_retries=2, remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=self.db_session, max_retries=2, remove_session=True)(func)
 
         with pytest.raises(OperationalError):
             wrapped()
@@ -51,12 +50,12 @@ class TestRetryOnDbDisconnectRemove:
         assert self.db_session.rollback.call_count == 2
         assert self.db_session.remove.call_count == 2
 
-    def test_rollback_exception_is_swallowed_and_retry_continues(self, mock_db):
+    def test_rollback_exception_is_swallowed_and_retry_continues(self):
         self.db_session.rollback.side_effect = Exception("connection completely dead")
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=[err, "ok"])
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(session=mock_db, remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=self.db_session, remove_session=True)(func)
 
         result = wrapped()
 
@@ -64,11 +63,11 @@ class TestRetryOnDbDisconnectRemove:
         self.db_session.rollback.assert_called_once()
         self.db_session.remove.assert_called_once()
 
-    def test_retries_on_connection_invalidated_then_succeeds(self, mock_db):
+    def test_retries_on_connection_invalidated_then_succeeds(self):
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=[err, "ok"])
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(session=mock_db, remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=self.db_session, remove_session=True)(func)
 
         result = wrapped()
 
