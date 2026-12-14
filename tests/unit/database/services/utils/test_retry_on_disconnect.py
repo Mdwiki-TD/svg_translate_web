@@ -9,7 +9,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock, call
 
 import pytest
-import src.main_app.database.services.utils.retry_on_disconnect as decorators_module
 from sqlalchemy.exc import OperationalError
 from src.main_app.database.models import SettingRecord
 from src.main_app.database.services.utils.retry_on_disconnect import retry_on_db_disconnect
@@ -37,14 +36,13 @@ def fake_db(monkeypatch):
     """Replace the module-level `db` with a mock so we can assert on
     rollback()/remove() calls without touching a real database."""
     mock_db = MagicMock()
-    monkeypatch.setattr(decorators_module, "db_session", mock_db)
     return mock_db
 
 
 class TestRetryOnDbDisconnect:
     def test_returns_value_on_success_without_retry(self, fake_db):
         func = MagicMock(return_value="ok", __name__="fake_job_function")
-        wrapped = retry_on_db_disconnect()(func)
+        wrapped = retry_on_db_disconnect(session=fake_db)(func)
 
         result = wrapped(1, 2, foo="bar")
 
@@ -56,7 +54,7 @@ class TestRetryOnDbDisconnect:
     def test_retries_on_mysql_gone_away_message(self, fake_db):
         err = make_operational_error(message="MySQL server has gone away")
         func = make_func([err, "ok"])
-        wrapped = retry_on_db_disconnect()(func)
+        wrapped = retry_on_db_disconnect(session=fake_db)(func)
 
         result = wrapped()
 
@@ -66,7 +64,7 @@ class TestRetryOnDbDisconnect:
     def test_non_disconnect_operational_error_raised_immediately(self, fake_db):
         err = make_operational_error(message="some unrelated db error")
         func = make_func(err)
-        wrapped = retry_on_db_disconnect()(func)
+        wrapped = retry_on_db_disconnect(session=fake_db)(func)
 
         with pytest.raises(OperationalError):
             wrapped()
@@ -78,7 +76,7 @@ class TestRetryOnDbDisconnect:
     def test_custom_max_retries_of_zero_means_no_retry(self, fake_db):
         err = make_operational_error(connection_invalidated=True)
         func = make_func(err)
-        wrapped = retry_on_db_disconnect(max_retries=0)(func)
+        wrapped = retry_on_db_disconnect(session=fake_db, max_retries=0)(func)
 
         with pytest.raises(OperationalError):
             wrapped()
@@ -88,7 +86,7 @@ class TestRetryOnDbDisconnect:
         fake_db.remove.assert_not_called()
 
     def test_preserves_wrapped_function_metadata(self, fake_db):
-        @retry_on_db_disconnect()
+        @retry_on_db_disconnect(session=fake_db)
         def my_func(job_id):
             """Docstring."""
             return job_id
@@ -99,7 +97,7 @@ class TestRetryOnDbDisconnect:
     def test_logs_warning_on_each_retry(self, fake_db, caplog):
         err = make_operational_error(connection_invalidated=True)
         func = make_func([err, "ok"])
-        wrapped = retry_on_db_disconnect()(func)
+        wrapped = retry_on_db_disconnect(session=fake_db)(func)
 
         with caplog.at_level("WARNING"):
             wrapped()
@@ -110,7 +108,7 @@ class TestRetryOnDbDisconnect:
     def test_logs_error_after_exhausting_retries(self, fake_db, caplog):
         err = make_operational_error(connection_invalidated=True)
         func = make_func(err)
-        wrapped = retry_on_db_disconnect(max_retries=1)(func)
+        wrapped = retry_on_db_disconnect(session=fake_db, max_retries=1)(func)
 
         with caplog.at_level("ERROR"):
             with pytest.raises(OperationalError):
@@ -121,7 +119,7 @@ class TestRetryOnDbDisconnect:
     def test_args_and_kwargs_forwarded_on_every_attempt(self, fake_db):
         err = make_operational_error(connection_invalidated=True)
         func = make_func([err, "ok"])
-        wrapped = retry_on_db_disconnect()(func)
+        wrapped = retry_on_db_disconnect(session=fake_db)(func)
 
         wrapped(42, status="running", job_type="export")
 
@@ -135,7 +133,7 @@ class TestRetryOnDbDisconnect:
     def test_uses_default_max_retries_when_not_specified(self, fake_db):
         err = make_operational_error(connection_invalidated=True)
         func = make_func(err)
-        wrapped = retry_on_db_disconnect()(func)  # no max_retries passed
+        wrapped = retry_on_db_disconnect(session=fake_db)(func)  # no max_retries passed
 
         with pytest.raises(OperationalError):
             wrapped()
@@ -145,7 +143,7 @@ class TestRetryOnDbDisconnect:
 
     def test_non_operational_errors_propagate_without_handling(self, fake_db):
         func = make_func(ValueError("not a db error"))
-        wrapped = retry_on_db_disconnect()(func)
+        wrapped = retry_on_db_disconnect(session=fake_db)(func)
 
         with pytest.raises(ValueError):
             wrapped()
@@ -169,7 +167,7 @@ class TestRetryOnDbDisconnectDetachedInstanceNoRemove:
         assert loaded is not None
         assert loaded.value == "v"
 
-        @retry_on_db_disconnect()
+        @retry_on_db_disconnect(session=sqlite_db_session)
         def ok():
             return "ok"
 
@@ -187,7 +185,7 @@ class TestRetryOnDbDisconnectDetachedInstanceNoRemove:
         assert loaded is not None
         assert loaded.value == "v"
 
-        @retry_on_db_disconnect()
+        @retry_on_db_disconnect(session=sqlite_db_session)
         def fail():
             raise OperationalError("stmt", "params", Exception("other db error"))
 

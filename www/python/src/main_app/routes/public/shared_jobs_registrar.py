@@ -13,6 +13,7 @@ from .shared_jobs_routes import (
     JobDetailView,
     JobsListView,
     MarkJobCompletedView,
+    ReadJobLogFileView,
     ReadJobResultFileView,
     StartJobView,
 )
@@ -39,6 +40,7 @@ class SharedJobRoutesRegistrar:
             StartJobView,
             DeleteJobView,
             MarkJobCompletedView,
+            ReadJobLogFileView,
             DrawResultFileView,
         ]
 

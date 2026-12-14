@@ -23,9 +23,9 @@ from src.main_app.routes.admin.views.settings import (
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
+    def setup(self, sqlite_db_session) -> None:
         self.func_service = SettingsFuncs()
-        self.service = SettingsDbService()
+        self.service = SettingsDbService(session=sqlite_db_session)
 
 
 # ---------------------------------------------------------------------------

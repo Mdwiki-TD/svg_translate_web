@@ -20,7 +20,8 @@ from dacite import Config, from_dict
 EmailOption = Literal["none", "all", "onfinish", "onfailure"]
 MountOption = Literal["all", "none"]
 
-_CONFIG = Config(check_types=True, strict=False)  # unknown API fields are ignored
+# unknown API fields are ignored
+_CONFIG = Config(check_types=True, strict=False)
 
 HelperType = TypeVar("HelperType", bound="Helper")
 

@@ -18,7 +18,6 @@ from unittest.mock import MagicMock
 import pymysql
 import pytest
 from sqlalchemy.exc import OperationalError
-from src.main_app.database import db_session
 from src.main_app.database.models import AdminUserRecord
 from src.main_app.database.services.users.user_token_service import UserTokenDbService
 from src.main_app.database.services.users.users_service import UsersDbService
@@ -32,9 +31,11 @@ def unique_name(prefix: str = "svc") -> str:
 
 
 class TestSetup:
-    def setup_method(self):
-        self.service = UserTokenDbService()
-        self.user_service = UsersDbService()
+    @pytest.fixture(autouse=True)
+    def setup(self, sqlite_db_session) -> None:
+        self.sqlite_db_session = sqlite_db_session
+        self.service = UserTokenDbService(session=sqlite_db_session)
+        self.user_service = UsersDbService(session=sqlite_db_session)
 
     def make_user(self, prefix: str = "svc"):
         user = self.user_service.create_user(unique_name(prefix))
@@ -46,10 +47,9 @@ class TestSetup:
         self.service.upsert_user_token(user.user_id, token, secret)
         return user
 
-    @staticmethod
-    def add_admin(username: str, is_active: bool = True) -> None:
-        db_session.add(AdminUserRecord(username=username, is_active=is_active))
-        db_session.commit()
+    def add_admin(self, username: str, is_active: bool = True) -> None:
+        self.sqlite_db_session.add(AdminUserRecord(username=username, is_active=is_active))
+        self.sqlite_db_session.commit()
 
 
 # --------------------------------------------------------------------------- #
@@ -283,6 +283,10 @@ class TestDeleteTokenByUserId(TestSetup):
 
 # --------------------------------------------------------------------------- #
 # Part 2: retry_on_db_disconnect on the decorated methods (mocked session)
+#
+# Each test swaps `retry_service.session` for a fake session. The decorator is
+# built inside get_authenticated_user_context with `session=self.session`, so
+# it calls rollback() on that fake: assert on `retry_service.session.rollback`.
 # --------------------------------------------------------------------------- #
 GONE_AWAY = (2006, "MySQL server has gone away (BrokenPipeError(32, 'Broken pipe'))")
 LOST_CONN = (
@@ -321,10 +325,9 @@ def make_session(side_effects: list) -> MagicMock:
 
 
 @pytest.fixture
-def retry_service(monkeypatch) -> UserTokenDbService:
+def retry_service(monkeypatch, sqlite_db_session) -> UserTokenDbService:
     monkeypatch.setattr("time.sleep", lambda _s: None)  # no real backoff
-    monkeypatch.setattr(db_session, "rollback", MagicMock())  # keep the shared session untouched
-    return UserTokenDbService()
+    return UserTokenDbService(session=sqlite_db_session)
 
 
 class TestGetAuthenticatedUserTokenUnit:
@@ -353,7 +356,7 @@ class TestGetAuthenticatedUserTokenUnit:
             retry_service.get_authenticated_user_token(8)
 
         assert retry_service.session.query.call_count == 1
-        db_session.rollback.assert_not_called()
+        retry_service.session.rollback.assert_not_called()
 
 
 class TestRetryEdgeCases:
@@ -384,11 +387,7 @@ def _context_success() -> tuple[Any, Any]:
 
 
 class TestRetryOnDisconnectContext:
-    """
-    Shared retry scenarios for any service method decorated with
-    @retry_on_db_disconnect(). Not collected by pytest on its own (the name
-    does not start with "Test"); each subclass sets:
-    """
+    """Retry scenarios for get_authenticated_user_context (@retry_on_db_disconnect)."""
 
     def call(self, service: UserTokenDbService, *args: Any) -> Any:
         return service.get_authenticated_user_context(*args)
@@ -399,7 +398,7 @@ class TestRetryOnDisconnectContext:
 
         assert self.call(retry_service, 8) == expected
         assert retry_service.session.query.call_count == 1
-        db_session.rollback.assert_not_called()
+        retry_service.session.rollback.assert_not_called()
 
     @pytest.mark.parametrize("error", [GONE_AWAY, LOST_CONN], ids=["2006", "2013"])
     def test_retries_then_succeeds(self, retry_service, error):
@@ -408,7 +407,7 @@ class TestRetryOnDisconnectContext:
 
         assert self.call(retry_service, 8) == expected
         assert retry_service.session.query.call_count == 2
-        db_session.rollback.assert_called_once()
+        retry_service.session.rollback.assert_called_once()
 
     def test_multiple_retries(self, retry_service):
         row, expected = _context_success()
@@ -416,7 +415,7 @@ class TestRetryOnDisconnectContext:
 
         assert self.call(retry_service, 8) == expected
         assert retry_service.session.query.call_count == 3
-        assert db_session.rollback.call_count == 2
+        assert retry_service.session.rollback.call_count == 2
 
     def test_raises_after_max_retries(self, retry_service):
         # 1 initial attempt + MAX_RETRIES retries, all failing
@@ -426,6 +425,7 @@ class TestRetryOnDisconnectContext:
             self.call(retry_service, 8)
 
         assert retry_service.session.query.call_count == MAX_RETRIES + 1
+        assert retry_service.session.rollback.call_count == MAX_RETRIES
 
     def test_non_disconnect_error_not_retried(self, retry_service):
         retry_service.session = make_session([make_error(ACCESS_DENIED)])
@@ -434,7 +434,7 @@ class TestRetryOnDisconnectContext:
             self.call(retry_service, 8)
 
         assert retry_service.session.query.call_count == 1
-        db_session.rollback.assert_not_called()
+        retry_service.session.rollback.assert_not_called()
 
     def test_non_operational_error_not_retried(self, retry_service):
         retry_service.session = make_session([ValueError("boom")])
@@ -443,13 +443,15 @@ class TestRetryOnDisconnectContext:
             self.call(retry_service, 8)
 
         assert retry_service.session.query.call_count == 1
+        retry_service.session.rollback.assert_not_called()
 
-    def test_rollback_failure_does_not_stop_retry(self, retry_service, monkeypatch):
-        monkeypatch.setattr(db_session, "rollback", MagicMock(side_effect=RuntimeError("dead")))
+    def test_rollback_failure_does_not_stop_retry(self, retry_service):
         row, expected = _context_success()
         retry_service.session = make_session([make_error(GONE_AWAY), row])
+        retry_service.session.rollback.side_effect = RuntimeError("dead")
 
         assert self.call(retry_service, 8) == expected
+        retry_service.session.rollback.assert_called_once()
 
     def test_none_result_after_retry(self, retry_service):
         retry_service.session = make_session([make_error(GONE_AWAY), None])

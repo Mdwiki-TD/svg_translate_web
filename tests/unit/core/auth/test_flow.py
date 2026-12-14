@@ -132,7 +132,7 @@ def test_init_with_defaults(mock_settings: SimpleNamespace) -> None:
             user_agent="TestUserAgent/1.0",
         )
         mock_tm_cls.assert_called_once_with()
-        mock_us_cls.assert_called_once_with()
+        mock_us_cls.assert_called_once()
         mock_ts_cls.assert_called_once_with()
         assert svc.app_settings is mock_settings
 

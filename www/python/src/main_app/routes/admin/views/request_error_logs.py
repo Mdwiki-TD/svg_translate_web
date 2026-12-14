@@ -13,6 +13,7 @@ import logging
 from flask import Blueprint, redirect, render_template, request, url_for
 from flask.views import MethodView
 
+from ....database import db_session
 from ....database.services.error_log_service import DETAIL_RETENTION_DAYS, ErrorLogDbService
 from ....decorators import admin_required
 
@@ -28,7 +29,7 @@ HISTORY_DEFAULT_DAYS = 90
 
 class ErrorLogsBase(MethodView):
     def __init__(self):
-        self.service = ErrorLogDbService()
+        self.service = ErrorLogDbService(session=db_session)
 
 
 class ErrorLogsView(ErrorLogsBase):
@@ -138,6 +139,9 @@ class ErrorPathHistoryView(ErrorLogsBase):
 
 class CheckErrorLogsView:
     """Registrar class to bind the error logs MethodViews to a Blueprint."""
+
+    NAME = "error_logs"
+    URL_PREFIX = "/error-logs"
 
     @staticmethod
     def register(bp: Blueprint) -> None:

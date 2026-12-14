@@ -23,9 +23,9 @@ def flash_redirect_mocks(monkeypatch: pytest.MonkeyPatch):
     return mocks
 
 
-def test_update_template_uses_request_form_type_parameter(mock_app, flash_redirect_mocks):
+def test_update_template_uses_request_form_type_parameter(sqlite_db_session, mock_app, flash_redirect_mocks):
     """Test that _update_template parses id as int (type=int parameter)."""
-    svc = TemplateDbService()
+    svc = TemplateDbService(session=sqlite_db_session)
     created = svc.add_template_data({"title": "Test Title", "main_file": "test.svg"})
 
     templates.TemplatesRoutesFuncs()._update_template(
@@ -37,9 +37,9 @@ def test_update_template_uses_request_form_type_parameter(mock_app, flash_redire
     assert updated.main_file == "test.svg"
 
 
-def test_update_template_correct_error_message_for_missing_title(mock_app, flash_redirect_mocks):
+def test_update_template_correct_error_message_for_missing_title(sqlite_db_session, mock_app, flash_redirect_mocks):
     """Test that _update_template shows correct error message for update (not 'add')."""
-    svc = TemplateDbService()
+    svc = TemplateDbService(session=sqlite_db_session)
     created = svc.add_template_data({"title": "Existing", "main_file": "test.svg"})
 
     templates.TemplatesRoutesFuncs()._update_template({"id": created.id, "title": "", "main_file": "test.svg"})

@@ -66,9 +66,9 @@ def mock_base_is_cancelled(
 
 
 @pytest.fixture
-def seeded_job():
+def seeded_job(sqlite_db_session):
     """Create a real JobRecord for the mock_job type."""
-    svc = JobsDbService()
+    svc = JobsDbService(session=sqlite_db_session)
     job = svc.create_job(job_type="mock_job", username="testuser")
     return job
 
@@ -109,21 +109,21 @@ def test_worker_object_to_json():
 
 
 class TestBaseObjectsJobWorker:
-    def test_before_run_success(self, worker, mock_base_worker, seeded_job):
+    def test_before_run_success(self, worker, mock_base_worker, seeded_job, sqlite_db_session):
         assert worker.before_run() is True
         assert worker.result.status == "running"
-        job = JobsDbService().get_job(seeded_job.id, job_type="mock_job")
+        job = JobsDbService(session=sqlite_db_session).get_job(seeded_job.id, job_type="mock_job")
         assert job.status == "running"
 
     def test_before_run_lookup_error(self, worker_no_job, mock_base_worker):
         assert worker_no_job.before_run() is False
 
-    def test_after_run_success(self, worker, mock_base_worker, seeded_job):
+    def test_after_run_success(self, worker, mock_base_worker, seeded_job, sqlite_db_session):
         worker.result.status = "running"
         worker.after_run()
         assert worker.result.status == "completed"
         assert worker.result.completed_at is not None
-        job = JobsDbService().get_job(seeded_job.id, job_type="mock_job")
+        job = JobsDbService(session=sqlite_db_session).get_job(seeded_job.id, job_type="mock_job")
         assert job.status == "completed"
 
     def test_after_run_db_error(self, worker, mock_base_worker, seeded_job):
@@ -140,14 +140,14 @@ class TestBaseObjectsJobWorker:
         assert worker.is_cancelled() is True
         assert worker.result.status == "cancelled"
 
-    def test_is_cancelled_db(self, worker, mock_base_worker, seeded_job):
-        svc = JobsDbService()
+    def test_is_cancelled_db(self, worker, mock_base_worker, seeded_job, sqlite_db_session):
+        svc = JobsDbService(session=sqlite_db_session)
         svc.update_job_status(seeded_job.id, "cancelled", job_type="mock_job")
         assert worker.is_cancelled(check_db=True) is True
         assert worker.result.status == "cancelled"
 
-    def test_check_cancel_db_periodic(self, worker, mock_base_worker, seeded_job):
-        svc = JobsDbService()
+    def test_check_cancel_db_periodic(self, worker, mock_base_worker, seeded_job, sqlite_db_session):
+        svc = JobsDbService(session=sqlite_db_session)
         svc.update_job_status(seeded_job.id, "cancelled", job_type="mock_job")
         for _ in range(9):
             assert worker.check_cancel_db_periodic(interval=10) is False

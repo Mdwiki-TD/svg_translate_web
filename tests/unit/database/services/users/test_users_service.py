@@ -12,8 +12,8 @@ pytestmark = pytest.mark.unit
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.service = UsersDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.service = UsersDbService(session=sqlite_db_session)
 
 
 class TestUsersService(TestSetup):

@@ -19,7 +19,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session
 
-from ..db_base import db, db_session
+from ..db_base import db
 from ..models.error_log_models import ErrorLogDaily, ErrorLogRecord
 from .crud_service import SESSION_VAR, CRUDService
 
@@ -123,8 +123,8 @@ def _since_day(days: int) -> date:
 class ErrorLogDbService(CRUDService[ErrorLogRecord]):
     model = ErrorLogRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     # ------------------------------------------------------------------ write
 

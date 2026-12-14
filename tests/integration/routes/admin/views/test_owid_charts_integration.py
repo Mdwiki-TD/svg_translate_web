@@ -57,14 +57,14 @@ def owid_charts_admin_client(monkeypatch: pytest.MonkeyPatch):
 class TestOwidChartsDashboard:
     """Tests for the OWID charts dashboard route."""
 
-    def test_dashboard_renders_with_no_charts(self, owid_charts_admin_client):
+    def test_dashboard_renders_with_no_charts(self, sqlite_db_session, owid_charts_admin_client):
         """Test dashboard renders when no charts exist."""
         response = owid_charts_admin_client.get("/admin_panel/owidcharts")
         assert response.status_code == 200
 
-    def test_dashboard_renders_with_charts(self, owid_charts_admin_client, sample_chart_record):
+    def test_dashboard_renders_with_charts(self, sqlite_db_session, owid_charts_admin_client, sample_chart_record):
         """Test dashboard renders with charts."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(
             slug=sample_chart_record.slug,
             title=sample_chart_record.title,
@@ -81,18 +81,18 @@ class TestOwidChartsDashboard:
         response = owid_charts_admin_client.get("/admin_panel/owidcharts")
         assert response.status_code == 200
 
-    def test_dashboard_filter_has_template(self, owid_charts_admin_client):
+    def test_dashboard_filter_has_template(self, sqlite_db_session, owid_charts_admin_client):
         """Test dashboard filters charts with templates."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="chart1", title="Chart 1")
         svc.add_chart(slug="chart2", title="Chart 2")
 
         response = owid_charts_admin_client.get("/admin_panel/owidcharts?template=has_template")
         assert response.status_code == 200
 
-    def test_dashboard_filter_no_template(self, owid_charts_admin_client):
+    def test_dashboard_filter_no_template(self, sqlite_db_session, owid_charts_admin_client):
         """Test dashboard filters charts without templates."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="chart2", title="Chart 2")
 
         response = owid_charts_admin_client.get("/admin_panel/owidcharts?template=no_template")
@@ -102,7 +102,7 @@ class TestOwidChartsDashboard:
 class TestAddChartPopup:
     """Tests for the add chart popup route."""
 
-    def test_add_chart_popup_renders(self, owid_charts_admin_client):
+    def test_add_chart_popup_renders(self, sqlite_db_session, owid_charts_admin_client):
         """Test add chart popup renders."""
         response = owid_charts_admin_client.get("/admin_panel/owidcharts/add")
         assert response.status_code == 200
@@ -111,7 +111,7 @@ class TestAddChartPopup:
 class TestAddChart:
     """Tests for the add chart POST route."""
 
-    def test_add_chart_success(self, owid_charts_admin_client):
+    def test_add_chart_success(self, sqlite_db_session, owid_charts_admin_client):
         """Test adding a chart successfully."""
         response = owid_charts_admin_client.post(
             "/admin_panel/owidcharts/add",
@@ -125,10 +125,10 @@ class TestAddChart:
         )
 
         assert response.status_code == 200
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         assert svc.get_chart_by_slug("new-chart") is not None
 
-    def test_add_chart_missing_slug(self, owid_charts_admin_client):
+    def test_add_chart_missing_slug(self, sqlite_db_session, owid_charts_admin_client):
         """Test adding a chart without slug redirects with flash."""
         response = owid_charts_admin_client.post(
             "/admin_panel/owidcharts/add",
@@ -140,7 +140,7 @@ class TestAddChart:
         )
         assert response.status_code == 200
 
-    def test_add_chart_missing_title(self, owid_charts_admin_client):
+    def test_add_chart_missing_title(self, sqlite_db_session, owid_charts_admin_client):
         """Test adding a chart without title redirects with flash."""
         response = owid_charts_admin_client.post(
             "/admin_panel/owidcharts/add",
@@ -152,7 +152,7 @@ class TestAddChart:
         )
         assert response.status_code == 200
 
-    def test_add_chart_with_all_options(self, owid_charts_admin_client):
+    def test_add_chart_with_all_options(self, sqlite_db_session, owid_charts_admin_client):
         """Test adding a chart with all options set."""
         response = owid_charts_admin_client.post(
             "/admin_panel/owidcharts/add",
@@ -172,7 +172,7 @@ class TestAddChart:
         )
 
         assert response.status_code == 200
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         chart = svc.get_chart_by_slug("full-chart")
         assert chart is not None
         assert chart.has_map_tab is True
@@ -188,9 +188,9 @@ class TestAddChart:
 class TestUpdateChart:
     """Tests for the update chart POST route."""
 
-    def test_update_chart_success(self, owid_charts_admin_client):
+    def test_update_chart_success(self, sqlite_db_session, owid_charts_admin_client):
         """Test updating a chart successfully."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         created = svc.add_chart(slug="update-me", title="Update Me")
 
         response = owid_charts_admin_client.post(
@@ -208,7 +208,7 @@ class TestUpdateChart:
         assert updated.slug == "updated-chart"
         assert updated.title == "Updated Chart"
 
-    def test_update_chart_missing_id(self, owid_charts_admin_client):
+    def test_update_chart_missing_id(self, sqlite_db_session, owid_charts_admin_client):
         """Test updating without chart_id redirects."""
         response = owid_charts_admin_client.post(
             "/admin_panel/owidcharts/update",
@@ -220,9 +220,9 @@ class TestUpdateChart:
         )
         assert response.status_code == 200
 
-    def test_update_chart_missing_slug(self, owid_charts_admin_client):
+    def test_update_chart_missing_slug(self, sqlite_db_session, owid_charts_admin_client):
         """Test updating without slug redirects with flash."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         created = svc.add_chart(slug="chart-x", title="Chart X")
 
         response = owid_charts_admin_client.post(
@@ -236,9 +236,9 @@ class TestUpdateChart:
         )
         assert response.status_code == 200
 
-    def test_update_chart_from_popup(self, owid_charts_admin_client):
+    def test_update_chart_from_popup(self, sqlite_db_session, owid_charts_admin_client):
         """Test updating a chart from popup renders popup action."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         created = svc.add_chart(slug="popup-chart", title="Popup Chart")
 
         response = owid_charts_admin_client.post(
@@ -256,9 +256,9 @@ class TestUpdateChart:
 class TestDeleteChart:
     """Tests for the delete chart POST route."""
 
-    def test_delete_chart_success(self, owid_charts_admin_client):
+    def test_delete_chart_success(self, sqlite_db_session, owid_charts_admin_client):
         """Test deleting a chart successfully."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         created = svc.add_chart(slug="delete-me", title="Delete Me")
 
         response = owid_charts_admin_client.post(
@@ -269,14 +269,14 @@ class TestDeleteChart:
         assert response.status_code == 200
         assert svc.get_chart_by_id(created.chart_id) is None
 
-    def test_delete_chart_not_found(self, owid_charts_admin_client):
+    def test_delete_chart_not_found(self, sqlite_db_session, owid_charts_admin_client):
         """Test deleting a non-existent chart shows error."""
         response = owid_charts_admin_client.post("/admin_panel/owidcharts/999/delete", follow_redirects=True)
         assert response.status_code == 200
 
-    def test_delete_chart_from_popup(self, owid_charts_admin_client):
+    def test_delete_chart_from_popup(self, sqlite_db_session, owid_charts_admin_client):
         """Test deleting a chart from popup renders popup action."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         created = svc.add_chart(slug="popup-del", title="Popup Del")
 
         response = owid_charts_admin_client.post(
@@ -289,9 +289,9 @@ class TestDeleteChart:
 class TestEditChart:
     """Tests for the edit chart GET route."""
 
-    def test_edit_chart_success(self, owid_charts_admin_client):
+    def test_edit_chart_success(self, sqlite_db_session, owid_charts_admin_client):
         """Test editing a chart renders edit page."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         created = svc.add_chart(slug="edit-me", title="Edit Me")
 
         response = owid_charts_admin_client.get(f"/admin_panel/owidcharts/{created.chart_id}/edit")
@@ -301,9 +301,9 @@ class TestEditChart:
 class TestDownloadJson:
     """Tests for the download JSON route."""
 
-    def test_download_json_success(self, owid_charts_admin_client):
+    def test_download_json_success(self, sqlite_db_session, owid_charts_admin_client):
         """Test downloading charts as JSON."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="test-chart", title="Test Chart")
 
         response = owid_charts_admin_client.get("/admin_panel/owidcharts/download-json")
@@ -314,14 +314,14 @@ class TestDownloadJson:
         assert len(data) == 1
         assert data[0]["slug"] == "test-chart"
 
-    def test_download_json_no_charts(self, owid_charts_admin_client):
+    def test_download_json_no_charts(self, sqlite_db_session, owid_charts_admin_client):
         """Test downloading JSON when no charts exist redirects."""
         response = owid_charts_admin_client.get("/admin_panel/owidcharts/download-json", follow_redirects=True)
         assert response.status_code == 200
 
-    def test_download_json_multiple_charts(self, owid_charts_admin_client):
+    def test_download_json_multiple_charts(self, sqlite_db_session, owid_charts_admin_client):
         """Test downloading multiple charts as JSON."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         for i in range(1, 4):
             svc.add_chart(slug=f"chart-{i}", title=f"Chart {i}")
 
@@ -332,9 +332,9 @@ class TestDownloadJson:
         assert data[0]["slug"] == "chart-1"
         assert data[2]["slug"] == "chart-3"
 
-    def test_download_json_includes_all_fields(self, owid_charts_admin_client):
+    def test_download_json_includes_all_fields(self, sqlite_db_session, owid_charts_admin_client):
         """Test that JSON export includes all chart fields."""
-        svc = OwidChartsDbService()
+        svc = OwidChartsDbService(session=sqlite_db_session)
         svc.add_chart(slug="test-chart", title="Test Chart")
 
         response = owid_charts_admin_client.get("/admin_panel/owidcharts/download-json")

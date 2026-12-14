@@ -6,7 +6,7 @@ import time
 
 from sqlalchemy.exc import OperationalError
 
-from ...db_base import db_session
+from ..crud_service import SESSION_VAR
 
 logger = logging.getLogger(__name__)
 
@@ -26,12 +26,13 @@ def _is_disconnect(exc: OperationalError) -> bool:
 
 
 def retry_on_db_disconnect(
+    session: SESSION_VAR,
     max_retries: int = DEFAULT_MAX_RETRIES,
     remove_session: bool = False,
     backoff: float = 0.2,
 ):
     """
-    Retry a db_session-using function when the connection was dropped.
+    Retry a session-using function when the connection was dropped.
 
     Rolls back (and optionally removes) the session between attempts.
     Any other OperationalError, or exhausting retries, is logged and re-raised.
@@ -69,13 +70,13 @@ def retry_on_db_disconnect(
                     )
 
                     try:
-                        db_session.rollback()
+                        session.rollback()
                     except Exception:
                         pass  # connection may be completely dead
 
                     # NOTE: this will causes DetachedInstanceError
                     if remove_session:
-                        db_session.remove()
+                        session.remove()
                         logger.warning("%s: session removed.", func_name)
                     time.sleep(backoff * attempt)
                 else:

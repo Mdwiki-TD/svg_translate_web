@@ -47,18 +47,20 @@ def _result_data() -> dict[str, Any]:
     }
 
 
-def _create_job_with_result(result_data: dict, tmp_path):
+def _create_job_with_result(result_data: dict, tmp_path, sqlite_db_session):
     """Create a completed crop job that points to a serialized result file."""
-    job = JobsDbService().create_job(_JOB_TYPE, "admin")
+    job = JobsDbService(session=sqlite_db_session).create_job(_JOB_TYPE, "admin")
     result_file = tmp_path / "crop_main_files_result.json"
     result_file.write_text(json.dumps(result_data))
-    JobsDbService().update_job_status(job.id, "completed", str(result_file), job_type=_JOB_TYPE)
+    JobsDbService(session=sqlite_db_session).update_job_status(
+        job.id, "completed", str(result_file), job_type=_JOB_TYPE
+    )
     return job
 
 
-def test_details_page_renders_cropped_file_update_as_final_step(admin_jobs_client, tmp_path):
+def test_details_page_renders_cropped_file_update_as_final_step(admin_jobs_client, tmp_path, sqlite_db_session):
     """The details table shows the cropped-file update column and saved-page result."""
-    job = _create_job_with_result(_result_data(), tmp_path)
+    job = _create_job_with_result(_result_data(), tmp_path, sqlite_db_session)
 
     response = admin_jobs_client.get(f"/admin_panel/jobs/{_JOB_TYPE}/{job.id}")
 

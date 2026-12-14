@@ -20,6 +20,7 @@ from flask.views import MethodView
 from sqlalchemy.exc import IntegrityError
 from werkzeug.datastructures import ImmutableMultiDict
 
+from ....database import db_session
 from ....database.services import ChartAndTemplate, ChartsAndTemplatesDbService, OwidChartsDbService
 from ....decorators import admin_required
 
@@ -30,8 +31,8 @@ class OwidCharts:
     """Shared helpers used by the admin OWID charts MethodViews."""
 
     def __init__(self) -> None:
-        self.owid_charts_service = OwidChartsDbService()
-        self.charts_and_tmps_service = ChartsAndTemplatesDbService()
+        self.owid_charts_service = OwidChartsDbService(session=db_session)
+        self.charts_and_tmps_service = ChartsAndTemplatesDbService(session=db_session)
 
     def create_json_file(self) -> tuple[Any, int]:
         """Create a JSON file containing all charts data.

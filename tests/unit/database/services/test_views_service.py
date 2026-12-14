@@ -8,14 +8,14 @@ from src.main_app.database.services.views_service import ViewsDbService
 
 
 @pytest.fixture
-def chart_template_records() -> tuple[OwidChartRecord, TemplateRecord]:
-    chart_record = OwidChartsDbService().create(
+def chart_template_records(sqlite_db_session) -> tuple[OwidChartRecord, TemplateRecord]:
+    chart_record = OwidChartsDbService(session=sqlite_db_session).create(
         slug="chart-a",
         title="Chart A",
         max_time=2024,
         owid_variable_id=123,
     )
-    template_record = TemplateDbService().create(
+    template_record = TemplateDbService(session=sqlite_db_session).create(
         title="Template A",
         slug="chart-a",
         last_world_year=2023,
@@ -26,8 +26,8 @@ def chart_template_records() -> tuple[OwidChartRecord, TemplateRecord]:
 
 class TestViewsService:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.service = ViewsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.service = ViewsDbService(session=sqlite_db_session)
 
     def test_list_templates_need_update_returns_records(
         self, chart_template_records: tuple[OwidChartRecord, TemplateRecord]

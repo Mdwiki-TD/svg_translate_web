@@ -29,12 +29,18 @@ def client(mock_app):
     return mock_app.test_client()
 
 
-class TestCreateJsonFile:
+class TestSetup:
+    @pytest.fixture(autouse=True)
+    def setup(self, sqlite_db_session) -> None:
+        self.sqlite_db_session = sqlite_db_session
+
+
+class TestCreateJsonFile(TestSetup):
     """Tests for create_json_file via HTTP route."""
 
     def _seed_chart(self, slug: str = "test-chart", title: str = "Test Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsDbService()
+        service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
@@ -62,7 +68,7 @@ class TestCreateJsonFile:
         assert resp.status_code == 200
 
 
-class TestAddChart:
+class TestAddChart(TestSetup):
     """Tests for _add_chart via HTTP route."""
 
     def test_missing_slug(self, client):
@@ -82,11 +88,11 @@ class TestAddChart:
         )
 
         assert resp.status_code == 302
-        assert OwidChartsDbService().get_chart_by_slug("new-chart") is not None
+        assert OwidChartsDbService(session=self.sqlite_db_session).get_chart_by_slug("new-chart") is not None
 
     def test_value_error(self, client):
         """POST /add with duplicate slug should redirect."""
-        service = OwidChartsDbService()
+        service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug="dup-chart", title="Dup")
 
         resp = client.post(
@@ -98,7 +104,7 @@ class TestAddChart:
 
     def test_from_popup_error(self, client):
         """POST /add from popup with error should redirect back to popup."""
-        service = OwidChartsDbService()
+        service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug="popup-dup", title="Popup Dup")
 
         resp = client.post(
@@ -109,12 +115,12 @@ class TestAddChart:
         assert resp.status_code in (200, 302)
 
 
-class TestUpdateChart:
+class TestUpdateChart(TestSetup):
     """Tests for _update_chart via HTTP route."""
 
     def _seed_chart(self, slug: str = "update-chart", title: str = "Update Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsDbService()
+        service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
@@ -137,7 +143,7 @@ class TestUpdateChart:
         )
 
         assert resp.status_code == 302
-        updated = OwidChartsDbService().get_chart_by_id(chart.chart_id)
+        updated = OwidChartsDbService(session=self.sqlite_db_session).get_chart_by_id(chart.chart_id)
         assert updated.title == "New Title"
 
     def test_record_none(self, client):
@@ -159,12 +165,12 @@ class TestUpdateChart:
         assert resp.status_code in (200, 302)
 
 
-class TestDeleteChart:
+class TestDeleteChart(TestSetup):
     """Tests for _delete_chart via HTTP route."""
 
     def _seed_chart(self, slug: str = "del-chart", title: str = "Delete Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsDbService()
+        service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 
@@ -175,7 +181,7 @@ class TestDeleteChart:
         resp = client.post(f"/admin_panel/owidcharts/{chart.chart_id}/delete")
 
         assert resp.status_code == 302
-        assert OwidChartsDbService().get_chart_by_id(chart.chart_id) is None
+        assert OwidChartsDbService(session=self.sqlite_db_session).get_chart_by_id(chart.chart_id) is None
 
     def test_not_found(self, client):
         """POST /<chart_id>/delete with nonexistent id should redirect."""
@@ -197,12 +203,12 @@ class TestDeleteChart:
         assert "Action Completed" in html
 
 
-class TestEditChart:
+class TestEditChart(TestSetup):
     """Tests for _edit_chart via HTTP route."""
 
     def _seed_chart(self, slug: str = "edit-chart", title: str = "Edit Chart"):
         """Seed an OWID chart record via the real service."""
-        service = OwidChartsDbService()
+        service = OwidChartsDbService(session=self.sqlite_db_session)
         service.add_chart(slug=slug, title=title)
         return service.get_chart_by_slug(slug)
 

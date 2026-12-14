@@ -30,4 +30,17 @@
 
 {% endmacro %}
 
+{% macro result_stats_by_summary(result_data) %}
+{% set summary = result_data.summary %}
+{% set cards = [
+    ('Changed', summary.success, 'success'),
+    ('Skipped', summary.skipped, 'secondary'),
+    ('Missing', summary.missing, 'warning'),
+    ('Errors',  summary.failed,  'danger'),
+] %}
+
+{{ result_stats_raw(summary, cards) }}
+
+{% endmacro %}
+
 {{ result_stats(result_data) }}

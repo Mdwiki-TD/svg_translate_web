@@ -66,7 +66,8 @@ def register_cli_jobs(app: Flask) -> None:
         This is the entry point used by Toolforge one-off pods.
         The job record must already exist in the database (created by the web UI).
         """
-        sys.exit(JobExecutor().run(job_id, install_signal_handlers=True))
+        exit_code = JobExecutor().run(job_id, install_signal_handlers=True)
+        sys.exit(exit_code)
 
     @app.cli.command("reconcile-jobs")
     def _reconcile_jobs() -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from ...database import db_session
 from ...database.models import JobRecord
 from ...database.services import JobsDbService
 from ..backends import BackendRegistry
@@ -37,7 +38,7 @@ class JobCanceller:
             backend_registry: Backend registry. Falls back to default if None.
         """
         self.jobs_files_service = jobs_files_service
-        self.jobs_service = jobs_service or JobsDbService()
+        self.jobs_service = jobs_service or JobsDbService(session=db_session)
         self.backend_registry = backend_registry or BackendRegistry()
 
     def cancel(

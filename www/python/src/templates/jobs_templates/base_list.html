@@ -2,7 +2,11 @@
 {% block title %} {{ template_data.job_name }} · {{ tool_title }}{% endblock %}
 
 {% block admin_contents %}{{ self.details_body() }}{% endblock %}
-{% block content_not_fluid %}{{ self.details_body() }}{% endblock %}
+{% block content_not_fluid %}
+{%- if details_layout != "admins/base1.html" -%}
+{{ self.details_body() }}
+{%- endif -%}
+{% endblock %}
 
 {% block details_body %}
 {% set _list_info %}

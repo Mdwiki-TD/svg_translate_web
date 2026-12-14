@@ -111,6 +111,13 @@
                                         {{ job.started_at | format_short_date("-") }}
                                     </td>
                                 </tr>
+                                <tr>
+                                    <th>Error File:</th>
+                                    <td>
+                                        <a href="{{ url_for(bp_name ~ '.job_logs_file', job_id=job.id, job_type=job.job_type, filelog='stderr') }}"
+                                            target="_blank">stderr</a>
+                                    </td>
+                                </tr>
                             </table>
                         </div>
                         <div class="col-md-6">

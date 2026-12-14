@@ -50,6 +50,9 @@ class CRUDService[ModelT]:
         try:
             return self.session.get(self.model, pk)
         except Exception as exc:
+            # Roll back so a failed read (e.g. "MySQL server has gone away") does not
+            # leave the session in a PendingRollbackError state for the next call.
+            self._rollback_quietly()
             logger.error("Error getting %s id=%s: %s", self.model_name, pk, exc)
             return None
 
@@ -59,6 +62,7 @@ class CRUDService[ModelT]:
             stmt = select(self.model).filter_by(**filters)
             return self.session.execute(stmt).scalars().first()  # pyright: ignore[reportReturnType]
         except Exception as exc:
+            self._rollback_quietly()
             logger.error("Error getting %s by filters: %s", self.model_name, exc)
             return None
 
@@ -179,6 +183,7 @@ class CRUDService[ModelT]:
             self.update(record, **data)
             return record
         except Exception as exc:
+            self.session.rollback()
             logger.error("Error updating %s id=%s: %s", self.model_name, pk, exc)
             raise
 
@@ -283,6 +288,7 @@ class CRUDService[ModelT]:
             self.commit_or_rollback()
             return True
         except Exception as e:
+            self._rollback_quietly()
             logger.error("Error deleting %s %s", self.model_name, e)
             return False
 
@@ -389,6 +395,13 @@ class CRUDService[ModelT]:
             self.session.rollback()
             raise
 
+    def _rollback_quietly(self) -> None:
+        """Roll back the session, swallowing errors so the original exception is not masked."""
+        try:
+            self.session.rollback()
+        except Exception as exc:
+            logger.warning("Rollback failed for %s: %s", self.model_name, exc)
+
     def _base_select(self) -> Select[tuple[ModelT]]:
         return select(self.model)  # pyright: ignore[reportReturnType]
 
@@ -424,7 +437,7 @@ class CRUDService[ModelT]:
             return f"CAST(strftime('%Y', {column}) AS INTEGER)"
         return f"YEAR({column})"
 
-    def _release_db_connection(self) -> None:
+    def release_db_connection(self) -> None:
         """End the read transaction left open by the initial loads.
 
         The loads above leave the session in a transaction that keeps its connection

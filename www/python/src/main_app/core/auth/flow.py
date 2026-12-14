@@ -18,6 +18,7 @@ from mwoauth import AccessToken
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 from ...config import Settings, get_settings
+from ...database import db_session
 from ...database.services import UsersDbService
 from ..cookies import SignedTokenService
 from .auth_exceptions import OAuthCallbackError, OAuthIdentityError
@@ -40,7 +41,7 @@ class AuthFlowService:
         token_signer: SignedTokenService | None = None,
     ) -> None:
         self.token_manager = token_manager or TokenManager()
-        self.user_svc = user_svc or UsersDbService()
+        self.user_svc = user_svc or UsersDbService(session=db_session)
         self.token_signer = token_signer or SignedTokenService()
 
         self.app_settings = app_settings or get_settings()

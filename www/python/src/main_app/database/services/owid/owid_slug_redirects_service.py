@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ...db_base import db_session
 from ...models.owid_slug_redirects import OwidSlugRedirectRecord
 from ..crud_service import SESSION_VAR, CRUDService
 
@@ -13,8 +12,8 @@ logger = logging.getLogger(__name__)
 class OwidSlugRedirectsDbService(CRUDService[OwidSlugRedirectRecord]):
     model = OwidSlugRedirectRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     def list_slug_redirects(self, limit: int | None = None, offset: int | None = None) -> list[OwidSlugRedirectRecord]:
         return self.list_items(

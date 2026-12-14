@@ -38,13 +38,13 @@ def mock_render_template(monkeypatch: pytest.MonkeyPatch) -> Mock:
     return _mock
 
 
-def test_add_template_success(mock_flash, mock_redirect, mock_url_for):
+def test_add_template_success(sqlite_db_session, mock_flash, mock_redirect, mock_url_for):
     resp = TemplatesRoutesFuncs()._add_template({"title": "NewT", "main_file": "f.svg"})
     assert resp == "redirected"
 
     mock_flash.assert_called_with("Template 'NewT' added.", "success")
 
-    svc = TemplateDbService()
+    svc = TemplateDbService(session=sqlite_db_session)
     record = svc.get_template_by_title("NewT")
     assert record is not None
     assert record.main_file == "f.svg"
@@ -56,8 +56,8 @@ def test_add_template_missing_title(mock_flash, mock_redirect, mock_url_for):
     mock_flash.assert_called_with("Title is required to add a template.", "danger")
 
 
-def test_update_template_success(mock_flash, mock_redirect, mock_url_for):
-    svc = TemplateDbService()
+def test_update_template_success(sqlite_db_session, mock_flash, mock_redirect, mock_url_for):
+    svc = TemplateDbService(session=sqlite_db_session)
     created = svc.add_template_data({"title": "UpdT", "main_file": "f.svg"})
     assert created is not None
 
@@ -77,8 +77,8 @@ def test_update_template_missing_id(mock_flash, mock_redirect, mock_url_for):
     mock_flash.assert_called_with("Template ID is required to update a template.", "danger")
 
 
-def test_delete_template_success(mock_flash, mock_redirect, mock_url_for):
-    svc = TemplateDbService()
+def test_delete_template_success(sqlite_db_session, mock_flash, mock_redirect, mock_url_for):
+    svc = TemplateDbService(session=sqlite_db_session)
     created = svc.add_template_data({"title": "DelT", "main_file": "f.svg"})
     assert created is not None
 
@@ -90,11 +90,11 @@ def test_delete_template_success(mock_flash, mock_redirect, mock_url_for):
     assert svc.get_template(created.id) is None
 
 
-def test_create_json_file_success(mock_app):
+def test_create_json_file_success(sqlite_db_session, mock_app):
     """Test create_json_file returns JSON file with templates data."""
     from src.main_app.routes.admin.views.templates import create_json_file
 
-    svc = TemplateDbService()
+    svc = TemplateDbService(session=sqlite_db_session)
     svc.add_template_data(
         {
             "title": "Test Template",
@@ -123,9 +123,9 @@ def test_create_json_file_no_templates(mock_app):
     assert "No templates found" in msg
 
 
-def test_edit_template_found(mock_app, mock_render_template):
+def test_edit_template_found(sqlite_db_session, mock_app, mock_render_template):
     """Test TemplatesRoutesFuncs().edit_template returns template when found."""
-    svc = TemplateDbService()
+    svc = TemplateDbService(session=sqlite_db_session)
     created = svc.add_template_data(
         {
             "title": "Test Template",

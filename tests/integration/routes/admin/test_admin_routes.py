@@ -15,10 +15,11 @@ from src.main_app.database.services import AdminDbService, UsersDbService, UserT
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self, monkeypatch):
-        self.service = AdminDbService()
-        self.users_service = UsersDbService()
-        self.users_token_service = UserTokenDbService()
+    def setup(self, sqlite_db_session):
+        self.sqlite_db_session = sqlite_db_session
+        self.service = AdminDbService(session=sqlite_db_session)
+        self.users_service = UsersDbService(session=sqlite_db_session)
+        self.users_token_service = UserTokenDbService(session=sqlite_db_session)
         self._crypto = CryptoService()
 
     def _upsert_u_token(self, username: str, access_key: str, access_secret: str) -> int:
@@ -28,7 +29,7 @@ class TestSetup:
 
         assert user is not None
 
-        UserTokenDbService().upsert_user_token(
+        UserTokenDbService(session=self.sqlite_db_session).upsert_user_token(
             user_id=user.user_id,
             encrypted_token=encrypted_token,
             encrypted_secret=encrypted_secret,

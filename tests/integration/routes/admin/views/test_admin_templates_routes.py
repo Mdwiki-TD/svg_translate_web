@@ -11,8 +11,8 @@ from src.main_app.database.services import TemplateDbService
 
 
 @pytest.fixture
-def jobs_db(admin_jobs_client):
-    store = TemplateDbService()
+def jobs_db(admin_jobs_client, sqlite_db_session):
+    store = TemplateDbService(session=sqlite_db_session)
     store.add_template_data({"title": "Existing Template", "main_file": "existing.svg"})
     return store
 

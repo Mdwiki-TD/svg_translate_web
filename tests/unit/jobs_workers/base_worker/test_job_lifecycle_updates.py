@@ -16,7 +16,7 @@ class MockWorker(BaseObjectsJobWorker[SharedworkerObject]):
 
     def __init__(self, job_id: int, job_type_name: str = "mock_job") -> None:
         self.args = {}
-        self.site = None
+        self.site = None  # pyright: ignore[reportAttributeAccessIssue]
         self.JOB_TYPE = job_type_name
 
         super().__init__(JobsRunner(job_id=job_id, user={}))
@@ -30,8 +30,8 @@ class MockWorker(BaseObjectsJobWorker[SharedworkerObject]):
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.job_service = JobsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.job_service = JobsDbService(session=sqlite_db_session)
 
 
 class TestJob(TestSetup):

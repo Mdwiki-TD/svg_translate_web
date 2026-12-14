@@ -21,12 +21,15 @@ from flask.views import MethodView
 from flask.wrappers import Response
 from flask_wtf import FlaskForm
 
+from ...app_services.toolforge_views_service.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobLogsPage
 from ...config import get_settings
 from ...core.auth.current_user_resolver import CurrentUserResolver
+from ...database import db_session
 from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
 from ...database.services import JobsDbService, SettingsDbService
 from ...decorators import admin_required, oauth_required
+from ...jobs.backends.toolforge_backend import tf_job_name
 from ...jobs.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter
@@ -34,6 +37,7 @@ from ...jobs.objects import JobData
 from .datatable_ajax_helper import DataTableAjaxHelper
 from .routes_utils import RequestContextHelper
 
+LOG_FILE_STREAMS = ("stdout", "stderr")
 logger = logging.getLogger(__name__)
 
 
@@ -50,8 +54,8 @@ class SharedJobRoutes:
     ) -> None:
         self.bp_name = bp_name
         self.details_layout = details_layout
-        self.job_service = jobs_service or JobsDbService()
-        self.settings_service = settings_service or SettingsDbService()
+        self.job_service = jobs_service or JobsDbService(session=db_session)
+        self.settings_service = settings_service or SettingsDbService(session=db_session)
         self.jobs_files_service = JobFilesService(jobs_dir=jobs_dir)
         self.jobs_canceller = JobCanceller(
             jobs_files_service=self.jobs_files_service,
@@ -321,6 +325,12 @@ class BaseJobView(MethodView):
             request_args=request.args,
         )
 
+    @staticmethod
+    def _flash_all(messages: list[tuple[str, str]]) -> None:
+        """Flash every message returned by the service."""
+        for text, category in messages:
+            flash(text, category)
+
 
 class JobsListView(BaseJobView):
     """View to list background jobs for a given type."""
@@ -465,6 +475,46 @@ class ReadJobResultFileView(BaseJobView):
         return jsonify(result_data)
 
 
+class ReadJobLogFileView(BaseJobView):
+    decorators = [oauth_required]
+    # {{ url_for(bp_name ~ 'job_logs_file', job_id=job.id, job_type=job.job_type, filelog='stderr') }}
+    VIEW_NAME = "job_logs_file"
+    VIEW_PATH = "/job-log-file/<string:job_id>/<string:job_type>/<string:filelog>"
+
+    def get(self, job_id: str, job_type: str, filelog: str):
+        if job_type not in self.jobs_data_infos:
+            abort(404)
+
+        if filelog not in LOG_FILE_STREAMS:
+            abort(404)
+
+        name = tf_job_name(job_type, int(job_id))
+        suffix = "err" if filelog == "stderr" else "out"
+
+        tfj_jobs_path = self.app_settings.paths.log_dir / "tfj_jobs"
+        file_path = tfj_jobs_path / f"{name}.{suffix}"
+
+        text = ""
+
+        try:
+            text = file_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            flash("Log file not found.", "warning")
+        except Exception as e:
+            logger.exception("Error reading log file")
+            flash(f"Error reading log file: {e}", "warning")
+
+        lines = request.args.get("lines", DEFAULT_LOG_LINES, type=int)
+
+        page = JobLogsPage.read(job_id, text, lines)
+
+        self._flash_all(page.messages)
+        return render_template(
+            "jobs_templates/job_logs.html",
+            **page.to_context(),
+        )
+
+
 class DrawResultFileView(BaseJobView):
     """View to fetch paginated/filtered result entries for DataTables."""
 
@@ -579,6 +629,7 @@ __all__ = [
     "BaseJobView",
     "CancelJobView",
     "DeleteJobView",
+    "ReadJobLogFileView",
     "DrawResultFileView",
     "JobDetailView",
     "JobsListView",

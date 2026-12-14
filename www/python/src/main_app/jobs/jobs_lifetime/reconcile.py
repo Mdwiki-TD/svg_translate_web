@@ -9,6 +9,7 @@ from requests import HTTPError
 
 from ...clients.toolforge import ToolforgeJobsService
 from ...config import get_settings
+from ...database import db_session
 from ...database.models import JobRecord
 from ...database.services import JobsDbService
 from ..backends.toolforge_backend import ToolforgeBackend, tf_job_name
@@ -20,7 +21,7 @@ GRACE = timedelta(seconds=90)  # Time before considering a missing job as lost
 
 def sync_job(job: JobRecord, backend: ToolforgeBackend | None = None) -> None:
     """Synchronize a single DB row with its Toolforge state."""
-    svc = JobsDbService()
+    svc = JobsDbService(session=db_session)
     live = (backend or ToolforgeBackend()).status(job)
 
     if live is None:
@@ -43,7 +44,7 @@ def sync_job(job: JobRecord, backend: ToolforgeBackend | None = None) -> None:
 
 def reconcile() -> None:
     """Main reconciliation loop: sync active jobs and clean up finished ones."""
-    svc = JobsDbService()
+    svc = JobsDbService(session=db_session)
     tf = ToolforgeJobsService()
     backend = ToolforgeBackend(svc=tf)
 

@@ -16,6 +16,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 
+from ....database import db_session
 from ....database.exceptions import RecordNotFoundError
 from ....database.services import UsersDbService
 from ....decorators import admin_required
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 class HelperView(MethodView):
     def __init__(self) -> None:
-        self.user_service = UsersDbService()
+        self.user_service = UsersDbService(session=db_session)
 
 
 class UsersDashboardView(HelperView):

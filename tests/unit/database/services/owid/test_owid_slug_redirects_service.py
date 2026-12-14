@@ -6,8 +6,8 @@ from src.main_app.database.services.owid.owid_slug_redirects_service import Owid
 
 class TestOwidSlugRedirectsService:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.service = OwidSlugRedirectsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.service = OwidSlugRedirectsDbService(session=sqlite_db_session)
         self.slug_redirect_record = self.service.create(slug="old-slug", redirect_to="new-slug")
 
     def test_add_new_slug_redirect_new(self) -> None:

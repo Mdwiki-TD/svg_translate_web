@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from ...database import db_session
 from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
 from ...database.services import JobsDbService, SettingsDbService
@@ -24,7 +25,7 @@ def _load_job_args(job_args: list[dict[str, str]]) -> dict[str, Any]:
         return {}
 
     try:
-        settings_ready = SettingsDbService().get_all_settings_ready()
+        settings_ready = SettingsDbService(session=db_session).get_all_settings_ready()
     except Exception as e:
         logger.error("Failed to load settings for job args: %s", str(e))
         settings_ready = {}
@@ -60,7 +61,7 @@ class JobCreator:
 
     def __init__(self, jobs_service: JobsDbService | None = None) -> None:
         """Initialize with optional dependencies."""
-        self.jobs_service = jobs_service or JobsDbService()
+        self.jobs_service = jobs_service or JobsDbService(session=db_session)
 
     def create(
         self,

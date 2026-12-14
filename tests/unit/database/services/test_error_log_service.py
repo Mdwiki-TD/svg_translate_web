@@ -19,8 +19,8 @@ from src.main_app.database.services.error_log_service import ErrorLogDbService, 
 # ---------------------------------------------------------------
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self):
-        self.service = ErrorLogDbService()
+    def setup(self, sqlite_db_session):
+        self.service = ErrorLogDbService(session=sqlite_db_session)
 
     def _make_log(
         self,
