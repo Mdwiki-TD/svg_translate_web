@@ -11,7 +11,8 @@ from typing import Any
 from mwclient.client import Site
 
 from ....app_services.new_wikitext import MainTitleFinder, OwidSourceFinder, SlidersGalleryReader, SvgFilesCollector
-from ....clients.api_services import MwClientPage, OwidClient
+from ....clients.owid_client import OwidClient
+from ....clients.api_services import MwClientPage
 from ....database import db_session
 from ....database.services import (
     OwidChartsDbService,
