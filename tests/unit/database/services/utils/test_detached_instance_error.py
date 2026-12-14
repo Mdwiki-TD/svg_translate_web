@@ -34,14 +34,14 @@ class TestRetryOnDbDisconnectRemove:
         """Replace the module-level `db` with a mock so we can assert on
         rollback()/remove() calls without touching a real database."""
         mock_db = MagicMock()
-        monkeypatch.setattr(decorators_module, "db_session", mock_db)
+        # monkeypatch.setattr(decorators_module, "db_session", mock_db)
         self.db_session = mock_db
 
-    def test_raises_after_exhausting_retries(self):
+    def test_raises_after_exhausting_retries(self, mock_db):
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=err)
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(max_retries=2, remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=mock_db, max_retries=2, remove_session=True)(func)
 
         with pytest.raises(OperationalError):
             wrapped()
@@ -51,12 +51,12 @@ class TestRetryOnDbDisconnectRemove:
         assert self.db_session.rollback.call_count == 2
         assert self.db_session.remove.call_count == 2
 
-    def test_rollback_exception_is_swallowed_and_retry_continues(self):
+    def test_rollback_exception_is_swallowed_and_retry_continues(self, mock_db):
         self.db_session.rollback.side_effect = Exception("connection completely dead")
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=[err, "ok"])
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=mock_db, remove_session=True)(func)
 
         result = wrapped()
 
@@ -64,11 +64,11 @@ class TestRetryOnDbDisconnectRemove:
         self.db_session.rollback.assert_called_once()
         self.db_session.remove.assert_called_once()
 
-    def test_retries_on_connection_invalidated_then_succeeds(self):
+    def test_retries_on_connection_invalidated_then_succeeds(self, mock_db):
         err = make_operational_error(connection_invalidated=True)
         func = MagicMock(side_effect=[err, "ok"])
         func.__name__ = "fake_job_function"
-        wrapped = retry_on_db_disconnect(remove_session=True)(func)
+        wrapped = retry_on_db_disconnect(session=mock_db, remove_session=True)(func)
 
         result = wrapped()
 
@@ -93,7 +93,7 @@ class TestRetryOnDbDisconnectDetachedInstance:
         assert loaded is not None
         assert loaded.value == "v"
 
-        @retry_on_db_disconnect(max_retries=1, remove_session=True)
+        @retry_on_db_disconnect(session=sqlite_db_session, max_retries=1, remove_session=True)
         def fail():
             exc = OperationalError("stmt", "params", Exception("MySQL server has gone away"))
             exc.connection_invalidated = True
@@ -121,7 +121,7 @@ class TestRetryOnDbDisconnectDetachedInstance:
 
         call_count = 0
 
-        @retry_on_db_disconnect(max_retries=1, remove_session=True)
+        @retry_on_db_disconnect(session=sqlite_db_session, max_retries=1, remove_session=True)
         def may_fail():
             nonlocal call_count
             call_count += 1
