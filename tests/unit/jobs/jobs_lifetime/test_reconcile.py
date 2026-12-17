@@ -193,14 +193,23 @@ class TestSyncJob:
 
         assert default_backend.calls == [job]
 
+    def test_propagates_backend_error_when_status_raises(self, make_job_record) -> None:
+        class BrokenBackend:
+            def status(self, job: Any) -> Any:
+                raise ValueError("bad status payload")
+
+        reconciler = JobReconciler(db_service=FakeDbService(), backend=BrokenBackend())
+
+        with pytest.raises(ValueError, match="bad status payload"):
+            reconciler.sync_job(make_job_record(id=3))
+
 
 class TestReconcile:
     def test_syncs_every_active_job_with_one_shared_backend(self, make_job_record) -> None:
         first, second = make_job_record(id=1, status="pending"), make_job_record(id=2, status="pending")
         db = FakeDbService(active_jobs=[first, second])
         backend = FakeBackend({"short": "running", "messages": []})
-        tf = FakeToolforgeService()
-        reconciler = JobReconciler(db_service=db, toolforge_service=tf, backend=backend)
+        reconciler = JobReconciler(db_service=db, toolforge_service=FakeToolforgeService(), backend=backend)
 
         reconciler.reconcile()
 
