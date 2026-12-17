@@ -13,16 +13,16 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 
 from ....database import db_session
 from ....database.services import OwidSlugRedirectsDbService
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
 
-class SlugDashboardView(MethodView):
+class SlugDashboardView(BaseMethodView):
     """View to render the slug redirects dashboard."""
 
     decorators = [admin_required]
@@ -52,7 +52,7 @@ class SlugDashboardView(MethodView):
         )
 
 
-class EditSlugRedirectView(MethodView):
+class EditSlugRedirectView(BaseMethodView):
     """View to render the edit slug redirect popup page."""
 
     decorators = [admin_required]
@@ -77,7 +77,7 @@ class EditSlugRedirectView(MethodView):
         )
 
 
-class UpdateSlugRedirectDataView(MethodView):
+class UpdateSlugRedirectDataView(BaseMethodView):
     """View to apply a slug redirect update submitted from the edit form."""
 
     decorators = [admin_required]
@@ -105,7 +105,7 @@ class UpdateSlugRedirectDataView(MethodView):
         return redirect(url_for("admin_panel.slugredirects.dashboard"))
 
 
-class DeleteSlugRedirectDataView(MethodView):
+class DeleteSlugRedirectDataView(BaseMethodView):
     """View to delete a single slug redirect."""
 
     decorators = [admin_required]
@@ -122,7 +122,7 @@ class DeleteSlugRedirectDataView(MethodView):
         return redirect(url_for("admin_panel.slugredirects.dashboard"))
 
 
-class SlugBulkActionView(MethodView):
+class SlugBulkActionView(BaseMethodView):
     """View to apply a bulk action to the selected slug redirects."""
 
     decorators = [admin_required]
@@ -159,6 +159,9 @@ class SlugBulkActionView(MethodView):
 
 class SlugRedirectsRoutes:
     """Registrar class to bind admin slug redirect MethodViews to a Blueprint."""
+
+    NAME = "slugredirects"
+    URL_PREFIX = "/slugredirects"
 
     def register(self, bp: Blueprint) -> None:
         """Register admin slug redirect URL rules on the provided blueprint with admin protection."""

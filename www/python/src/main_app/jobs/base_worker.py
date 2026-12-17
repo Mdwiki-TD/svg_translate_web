@@ -18,7 +18,7 @@ from ..database.services import SESSION_VAR, JobsDbService
 from .jobs_files_service import JobFilesService
 from .jobs_lifetime.jobs_canceller import JobCanceller
 from .objects import JobsRunner
-from .shared_objects import OneItem, SharedworkerObject, UpdaterOutcome
+from .shared_objects import SharedworkerObject
 from .utils import generate_cancelled_file_name, generate_result_file_name
 
 logger = logging.getLogger(__name__)
@@ -342,27 +342,6 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
             self.after_run()
 
         return self.result.to_json()
-
-    def update_status(self, info: UpdaterOutcome | OneItem) -> None:
-        self.result.summary.processed += 1
-
-        if info.status in ["pending", "running"]:
-            info.status = "completed"
-
-        if info.status == "updated":
-            self.result.pages_updated.append(info)
-
-        elif info.status == "missing":
-            self.result.pages_missing.append(info)
-
-        elif info.status == "skipped":
-            self.result.pages_skipped.append(info)
-
-        elif info.status == "failed":
-            self.result.pages_failed.append(info)
-
-        else:
-            self.result.pages_processed.append(info)
 
     def _apply_limits(self, titles: list[Any], limit_items: int | None) -> list[Any]:
         _limit = limit_items if isinstance(limit_items, int) else 0

@@ -10,8 +10,6 @@ from flask import Flask
 from src.main_app.database.exceptions import DuplicateRecordError
 from src.main_app.jobs.cli_jobs import EXIT_DUPLICATE_JOB, register_cli_jobs
 
-MODULE = "src.main_app.jobs.cli_jobs"
-
 
 @pytest.fixture
 def cli_runner(flask_app: Flask) -> CliRunner:
@@ -25,7 +23,7 @@ def mock_job_starter_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock_instance = MagicMock()
     _mock_instance.run_now.return_value = 0
     _mock_class.return_value = _mock_instance
-    monkeypatch.setattr(f"{MODULE}.JobStarter", _mock_class)
+    monkeypatch.setattr("src.main_app.jobs.cli_jobs.JobStarter", _mock_class)
     return _mock_class
 
 
@@ -35,14 +33,14 @@ def mock_job_executor_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock_instance = MagicMock()
     _mock_instance.run.return_value = 0
     _mock_class.return_value = _mock_instance
-    monkeypatch.setattr(f"{MODULE}.JobExecutor", _mock_class)
+    monkeypatch.setattr("src.main_app.jobs.cli_jobs.JobExecutor", _mock_class)
     return _mock_class
 
 
 @pytest.fixture
 def mock_reconcile(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock()
-    monkeypatch.setattr("src.main_app.jobs.jobs_lifetime.reconcile.reconcile", _mock)
+    monkeypatch.setattr("src.main_app.jobs.jobs_lifetime.reconcile.JobReconciler.reconcile", _mock)
     return _mock
 
 

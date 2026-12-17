@@ -16,6 +16,8 @@ from ..utils import retry_on_db_disconnect
 
 logger = logging.getLogger(__name__)
 
+AUTHENTICATED_RESULT = tuple[UserTokenRecord | None, bool]
+
 
 class UserTokenDbService(CRUDService[UserTokenRecord]):
     """Stores and retrieves already-encrypted OAuth tokens."""
@@ -74,7 +76,7 @@ class UserTokenDbService(CRUDService[UserTokenRecord]):
         token = self.get_record_by_id(user_id)
         return self.delete_record(token) if token else False
 
-    def _get_authenticated_user_context(self, user_id: int) -> tuple[UserTokenRecord | None, bool]:
+    def _get_authenticated_user_context(self, user_id: int) -> AUTHENTICATED_RESULT:
         """Load the token, its user, and the admin flags in one query.
 
         Returns:
@@ -106,7 +108,7 @@ class UserTokenDbService(CRUDService[UserTokenRecord]):
         token, active_admin = row
         return token, bool(active_admin)
 
-    def get_authenticated_user_context(self, user_id: int) -> tuple[UserTokenRecord | None, bool]:
+    def get_authenticated_user_context(self, user_id: int) -> AUTHENTICATED_RESULT:
 
         @retry_on_db_disconnect(session=self.session)
         def with_retry():

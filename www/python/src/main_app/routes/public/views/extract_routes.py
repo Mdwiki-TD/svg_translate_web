@@ -14,13 +14,13 @@ from flask import (
     session,
     url_for,
 )
-from flask.views import MethodView
 
 from ....app_services.copysvg_wrapper import (
     ExtractResult,
     SvgTranslationExtractor,
 )
 from ....clients.api_services import FilesService
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 EXTRACT_FILENAME_KEY = "extract_filename"
 
 
-class ExtractDashboardView(MethodView):
+class ExtractDashboardView(BaseMethodView):
     """View to handle the extract form dashboard and form submissions."""
 
     def get(self) -> str:
@@ -48,7 +48,7 @@ class ExtractDashboardView(MethodView):
         return redirect(url_for("extract.extract_get", file_name=filename))
 
 
-class ExtractProcessView(MethodView):
+class ExtractProcessView(BaseMethodView):
     """View to handle processing and extracting translations from an SVG file."""
 
     def __init__(self) -> None:
@@ -139,6 +139,9 @@ class ExtractProcessView(MethodView):
 
 class ExtractView:
     """Registrar class to bind extract MethodViews to a Blueprint."""
+
+    NAME = "extract"
+    URL_PREFIX = "/extract"
 
     @staticmethod
     def register(bp: Blueprint) -> None:

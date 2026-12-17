@@ -1,62 +1,91 @@
-"""Tests for ``jobs_lifetime.reconcile``."""
+# pyright: reportArgumentType=false
+"""Unit tests for ``JobReconciler`` and ``ReconcileScheduleManager``."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from typing import Any
 
 import pytest
 from requests import HTTPError
-from src.main_app.jobs.jobs_lifetime.reconcile import reconcile, setup_reconcile_schedule, sync_job
-
-MODULE = "src.main_app.jobs.jobs_lifetime.reconcile"
+from src.main_app.jobs.jobs_lifetime.reconcile import JobReconciler, ReconcileScheduleManager
 
 
-def _patch_class(monkeypatch: pytest.MonkeyPatch, name: str) -> MagicMock:
-    _mock_class = MagicMock()
-    _mock_class.return_value = MagicMock()
-    monkeypatch.setattr(f"{MODULE}.{name}", _mock_class)
-    return _mock_class
+@dataclass
+class FakeDbService:
+    """In-memory fake for ``JobsDbService``."""
+
+    FINAL_STATUSES = ("completed", "failed", "cancelled")
+    active_jobs: list[Any] = field(default_factory=list)
+    rows: dict[int, Any] = field(default_factory=dict)
+    row_queue: list[Any] = field(default_factory=list)
+    list_active_calls: list[dict[str, Any]] = field(default_factory=list)
+    get_by_calls: list[dict[str, Any]] = field(default_factory=list)
+    failed_calls: list[tuple[Any, str]] = field(default_factory=list)
+    completed_calls: list[Any] = field(default_factory=list)
+    status_updates: list[tuple[Any, str, str | None]] = field(default_factory=list)
+
+    def list_active(self, backend: str) -> list[Any]:
+        self.list_active_calls.append({"backend": backend})
+        return list(self.active_jobs)
+
+    def get_by(self, id: int) -> Any:
+        self.get_by_calls.append({"id": id})
+        if self.row_queue:
+            return self.row_queue.pop(0)
+        return self.rows.get(id)
+
+    def mark_failed(self, job: Any, reason: str) -> None:
+        self.failed_calls.append((job, reason))
+
+    def mark_as_completed(self, job: Any) -> None:
+        self.completed_calls.append(job)
+
+    def update_job_status(self, job_id: int, status: str, job_type: str | None = None) -> None:
+        self.status_updates.append((job_id, status, job_type))
 
 
-@pytest.fixture
-def mock_jobs_service_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    _mock_class = _patch_class(monkeypatch, "JobsDbService")
-    _mock_class.return_value.FINAL_STATUSES = ("completed", "failed", "cancelled")
-    _mock_class.return_value.list_active.return_value = []
-    return _mock_class
+class FakeBackend:
+    """Fake status backend."""
+
+    def __init__(self, next_status: Any = None, statuses_by_id: dict[int, Any] | None = None) -> None:
+        self.next_status = next_status
+        self.statuses_by_id = statuses_by_id or {}
+        self.calls: list[Any] = []
+
+    def status(self, job: Any) -> Any:
+        self.calls.append(job)
+        if job.id in self.statuses_by_id:
+            return self.statuses_by_id[job.id]
+        return self.next_status
 
 
-@pytest.fixture
-def mock_tf_service_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    _mock_class = _patch_class(monkeypatch, "ToolforgeJobsService")
-    _mock_class.return_value.list_jobs.return_value = SimpleNamespace(jobs=[])
-    return _mock_class
+@dataclass
+class FakeToolforgeService:
+    """Fake Toolforge jobs client."""
 
+    tf_jobs: list[Any] = field(default_factory=list)
+    fail_list: bool = False
+    fail_delete_count: int = 0
+    deleted_jobs: list[str] = field(default_factory=list)
+    updated_payloads: list[dict[str, Any]] = field(default_factory=list)
 
-@pytest.fixture
-def mock_backend_class(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    return _patch_class(monkeypatch, "ToolforgeBackend")
+    def list_jobs(self) -> Any:
+        if self.fail_list:
+            raise RuntimeError("api down")
+        return SimpleNamespace(jobs=self.tf_jobs)
 
+    def delete_job(self, name: str) -> None:
+        if self.fail_delete_count > 0:
+            self.fail_delete_count -= 1
+            raise HTTPError("500")
+        self.deleted_jobs.append(name)
 
-@pytest.fixture
-def mock_sync_job(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    _mock = MagicMock()
-    monkeypatch.setattr(f"{MODULE}.sync_job", _mock)
-    return _mock
-
-
-@pytest.fixture
-def mock_get_settings(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    _mock = MagicMock(
-        return_value=SimpleNamespace(
-            jobs=SimpleNamespace(toolforge_job_image="img", toolforge_job_script="run.sh"),
-        )
-    )
-    monkeypatch.setattr(f"{MODULE}.get_settings", _mock)
-    return _mock
+    def update_job(self, payload: dict[str, Any]) -> None:
+        self.updated_payloads.append(payload)
 
 
 @pytest.fixture
@@ -67,293 +96,267 @@ def make_tf_job() -> Callable[..., SimpleNamespace]:
     return _factory
 
 
+@pytest.fixture
+def default_settings() -> SimpleNamespace:
+    return SimpleNamespace(
+        jobs=SimpleNamespace(toolforge_job_image="img", toolforge_job_script="run.sh"),
+    )
+
+
 class TestSyncJob:
-    def test_failed_pod_marks_the_job_failed_with_its_messages(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-        make_job_record,
-    ) -> None:
+    def test_failed_pod_marks_the_job_failed_with_its_messages(self, make_job_record) -> None:
         job = make_job_record(status="running")
-        mock_backend_class.return_value.status.return_value = {"short": "failed", "messages": ["oom", "killed"]}
+        db = FakeDbService()
+        backend = FakeBackend({"short": "failed", "messages": ["oom", "killed"]})
+        reconciler = JobReconciler(db_service=db, backend=backend)
 
-        sync_job(job, mock_backend_class.return_value)
+        reconciler.sync_job(job, backend)
 
-        mock_jobs_service_class.return_value.mark_failed.assert_called_once_with(job, "oom; killed")
+        assert db.failed_calls == [(job, "oom; killed")]
 
     @pytest.mark.parametrize(("job_status", "completes"), [("pending", True), ("running", True), ("cancelled", False)])
     def test_succeeded_pod_only_completes_active_jobs(
         self,
-        mock_jobs_service_class: MagicMock,
-        mock_backend_class: MagicMock,
         make_job_record,
         job_status: str,
         completes: bool,
     ) -> None:
         job = make_job_record(status=job_status)
-        mock_backend_class.return_value.status.return_value = {"short": "succeeded", "messages": []}
+        db = FakeDbService()
+        backend = FakeBackend({"short": "succeeded", "messages": []})
+        reconciler = JobReconciler(db_service=db, backend=backend)
 
-        sync_job(job, mock_backend_class.return_value)
+        reconciler.sync_job(job, backend)
 
-        assert mock_jobs_service_class.return_value.mark_as_completed.called is completes
+        assert bool(db.completed_calls) is completes
 
-    def test_running_pod_promotes_a_pending_job(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-        make_job_record,
-    ) -> None:
+    def test_running_pod_promotes_a_pending_job(self, make_job_record) -> None:
         job = make_job_record(status="pending")
-        mock_backend_class.return_value.status.return_value = {"short": "running", "messages": []}
+        db = FakeDbService()
+        backend = FakeBackend({"short": "running", "messages": []})
+        reconciler = JobReconciler(db_service=db, backend=backend)
 
-        sync_job(job, mock_backend_class.return_value)
+        reconciler.sync_job(job, backend)
 
-        mock_jobs_service_class.return_value.update_job_status.assert_called_once_with(7, "running", job_type="demo")
+        assert db.status_updates == [(7, "running", "demo")]
 
-    def test_running_pod_leaves_a_running_job_alone(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-        make_job_record,
-    ) -> None:
-        mock_backend_class.return_value.status.return_value = {"short": "running", "messages": []}
+    def test_running_pod_leaves_a_running_job_alone(self, make_job_record) -> None:
+        db = FakeDbService()
+        backend = FakeBackend({"short": "running", "messages": []})
+        reconciler = JobReconciler(db_service=db, backend=backend)
 
-        sync_job(make_job_record(status="running"), mock_backend_class.return_value)
+        reconciler.sync_job(make_job_record(status="running"), backend)
 
-        mock_jobs_service_class.return_value.update_job_status.assert_not_called()
+        assert db.status_updates == []
 
-    def test_missing_pod_within_the_grace_period_is_left_alone(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-        make_job_record,
-    ) -> None:
-        job = make_job_record(created_at=datetime.now(UTC))
-        mock_backend_class.return_value.status.return_value = None
+    def test_missing_pod_within_the_grace_period_is_left_alone(self, make_job_record) -> None:
+        now = datetime(2026, 12, 17, 3, 0, tzinfo=UTC)
+        job = make_job_record(created_at=now)
+        db = FakeDbService()
+        reconciler = JobReconciler(
+            db_service=db,
+            backend=FakeBackend(None),
+            clock=lambda: now,
+        )
 
-        sync_job(job, mock_backend_class.return_value)
+        reconciler.sync_job(job)
 
-        mock_jobs_service_class.return_value.mark_failed.assert_not_called()
+        assert db.failed_calls == []
 
     @pytest.mark.parametrize("tzinfo", [UTC, None], ids=["aware", "naive-treated-as-utc"])
     def test_missing_pod_after_the_grace_period_is_failed(
         self,
-        mock_jobs_service_class: MagicMock,
-        mock_backend_class: MagicMock,
         make_job_record,
         tzinfo,
     ) -> None:
-        created = datetime.now(UTC) - timedelta(minutes=10)
+        now = datetime(2026, 12, 17, 3, 0, tzinfo=UTC)
+        created = now - timedelta(minutes=10)
         job = make_job_record(created_at=created if tzinfo else created.replace(tzinfo=None))
-        mock_backend_class.return_value.status.return_value = None
+        db = FakeDbService()
+        reconciler = JobReconciler(
+            db_service=db,
+            backend=FakeBackend(None),
+            clock=lambda: now,
+        )
 
-        sync_job(job, mock_backend_class.return_value)
+        reconciler.sync_job(job)
 
-        mock_jobs_service_class.return_value.mark_failed.assert_called_once_with(job, "job is missing in Toolforge")
+        assert db.failed_calls == [(job, "job is missing in Toolforge")]
 
-    def test_creates_a_backend_when_none_is_given(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-        make_job_record,
-    ) -> None:
-        mock_backend_class.return_value.status.return_value = {"short": "running", "messages": []}
+    def test_uses_default_backend_when_none_is_given(self, make_job_record) -> None:
+        default_backend = FakeBackend({"short": "running", "messages": []})
+        db = FakeDbService()
+        reconciler = JobReconciler(db_service=db, backend=default_backend)
+        job = make_job_record(status="running")
 
-        sync_job(make_job_record(status="running"))
+        reconciler.sync_job(job)
 
-        mock_backend_class.assert_called_once_with()
+        assert default_backend.calls == [job]
+
+    def test_propagates_backend_error_when_status_raises(self, make_job_record) -> None:
+        class BrokenBackend:
+            def status(self, job: Any) -> Any:
+                raise ValueError("bad status payload")
+
+        reconciler = JobReconciler(db_service=FakeDbService(), backend=BrokenBackend())
+
+        with pytest.raises(ValueError, match="bad status payload"):
+            reconciler.sync_job(make_job_record(id=3))
 
 
 class TestReconcile:
-    def test_syncs_every_active_job_with_one_shared_backend(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-        mock_sync_job: MagicMock,
-        make_job_record,
-    ) -> None:
-        first, second = make_job_record(id=1), make_job_record(id=2)
-        mock_jobs_service_class.return_value.list_active.return_value = [first, second]
+    def test_syncs_every_active_job_with_one_shared_backend(self, make_job_record) -> None:
+        first, second = make_job_record(id=1, status="pending"), make_job_record(id=2, status="pending")
+        db = FakeDbService(active_jobs=[first, second])
+        backend = FakeBackend({"short": "running", "messages": []})
+        reconciler = JobReconciler(db_service=db, toolforge_service=FakeToolforgeService(), backend=backend)
 
-        reconcile()
+        reconciler.reconcile()
 
-        mock_jobs_service_class.return_value.list_active.assert_called_once_with(backend="toolforge")
-        mock_backend_class.assert_called_once_with(svc=mock_tf_service_class.return_value)
-        backend = mock_backend_class.return_value
-        assert [c.args for c in mock_sync_job.call_args_list] == [(first, backend), (second, backend)]
+        assert db.list_active_calls == [{"backend": "toolforge"}]
+        assert backend.calls == [first, second]
+        assert len(db.status_updates) == 2
 
-    def test_one_failing_sync_does_not_stop_the_others(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-        mock_sync_job: MagicMock,
-        make_job_record,
-    ) -> None:
-        mock_jobs_service_class.return_value.list_active.return_value = [make_job_record(id=1), make_job_record(id=2)]
-        mock_sync_job.side_effect = [RuntimeError("api"), None]
+    def test_one_failing_sync_does_not_stop_the_others(self, make_job_record) -> None:
+        class FlakyBackend:
+            def __init__(self) -> None:
+                self.calls = 0
 
-        reconcile()
+            def status(self, job: Any) -> Any:
+                self.calls += 1
+                if self.calls == 1:
+                    raise RuntimeError("api")
+                return {"short": "running", "messages": []}
 
-        assert mock_sync_job.call_count == 2
+        db = FakeDbService(
+            active_jobs=[make_job_record(id=1, status="pending"), make_job_record(id=2, status="pending")]
+        )
+        backend = FlakyBackend()
+        reconciler = JobReconciler(
+            db_service=db,
+            toolforge_service=FakeToolforgeService(),
+            backend=backend,
+        )
 
-    def test_listing_failure_skips_the_cleanup(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-    ) -> None:
-        mock_tf_service_class.return_value.list_jobs.side_effect = RuntimeError("api down")
+        reconciler.reconcile()
 
-        reconcile()
+        assert backend.calls == 2
+        assert db.status_updates == [(2, "running", "demo")]
 
-        mock_tf_service_class.return_value.delete_job.assert_not_called()
+    def test_listing_failure_skips_the_cleanup(self) -> None:
+        tf = FakeToolforgeService(fail_list=True)
+        reconciler = JobReconciler(
+            db_service=FakeDbService(),
+            toolforge_service=tf,
+            backend=FakeBackend(None),
+        )
+
+        reconciler.reconcile()
+
+        assert tf.deleted_jobs == []
 
 
 class TestCleanup:
-    @pytest.fixture(autouse=True)
-    def _deps(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        mock_backend_class: MagicMock,
-    ) -> None:
-        """Every cleanup test needs the three class mocks."""
-
     def _run(
         self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        tf_jobs: list,
-        row,
-    ) -> MagicMock:
-        mock_tf_service_class.return_value.list_jobs.return_value = SimpleNamespace(jobs=tf_jobs)
-        mock_jobs_service_class.return_value.get_by.return_value = row
-        reconcile()
-        return mock_tf_service_class.return_value
+        tf_jobs: list[Any],
+        row: Any,
+    ) -> tuple[FakeDbService, FakeToolforgeService]:
+        db = FakeDbService(rows={7: row} if row is not None else {})
+        tf = FakeToolforgeService(tf_jobs=tf_jobs)
+        reconciler = JobReconciler(
+            db_service=db,
+            toolforge_service=tf,
+            backend=FakeBackend(None),
+            job_name_fn=lambda job_type, job_id: f"{job_type}-{job_id}",
+        )
+        reconciler.reconcile()
+        return db, tf
 
-    def test_deletes_a_finished_pod_whose_row_is_final(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        make_tf_job,
-        make_job_record,
-    ) -> None:
-        tf = self._run(
-            mock_jobs_service_class,
-            mock_tf_service_class,
+    def test_deletes_a_finished_pod_whose_row_is_final(self, make_tf_job, make_job_record) -> None:
+        _, tf = self._run(
             [make_tf_job("demo-7")],
             make_job_record(id=7, job_type="demo", status="completed"),
         )
 
-        tf.delete_job.assert_called_once_with("demo-7")
+        assert tf.deleted_jobs == ["demo-7"]
 
-    def test_never_deletes_a_pod_whose_name_does_not_round_trip(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        make_tf_job,
-        make_job_record,
-    ) -> None:
-        tf = self._run(
-            mock_jobs_service_class,
-            mock_tf_service_class,
+    def test_never_deletes_a_pod_whose_name_does_not_round_trip(self, make_tf_job, make_job_record) -> None:
+        _, tf = self._run(
             [make_tf_job("someone-elses-7")],
             make_job_record(id=7, job_type="demo", status="completed"),
         )
 
-        tf.delete_job.assert_not_called()
+        assert tf.deleted_jobs == []
 
     @pytest.mark.parametrize("short", ["running", "pending"])
-    def test_skips_pods_that_are_not_finished(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        make_tf_job,
-        make_job_record,
-        short: str,
-    ) -> None:
-        tf = self._run(
-            mock_jobs_service_class,
-            mock_tf_service_class,
+    def test_skips_pods_that_are_not_finished(self, make_tf_job, make_job_record, short: str) -> None:
+        _, tf = self._run(
             [make_tf_job("demo-7", short)],
             make_job_record(id=7, job_type="demo", status="completed"),
         )
 
-        tf.delete_job.assert_not_called()
+        assert tf.deleted_jobs == []
 
-    def test_skips_pods_whose_row_is_still_active(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        make_tf_job,
-        make_job_record,
-    ) -> None:
-        tf = self._run(
-            mock_jobs_service_class,
-            mock_tf_service_class,
+    def test_skips_pods_whose_row_is_still_active(self, make_tf_job, make_job_record) -> None:
+        _, tf = self._run(
             [make_tf_job("demo-7")],
             make_job_record(id=7, job_type="demo", status="running"),
         )
 
-        tf.delete_job.assert_not_called()
+        assert tf.deleted_jobs == []
 
     @pytest.mark.parametrize("name", ["reconcile-jobs", "nodash", ""])
-    def test_skips_names_without_a_numeric_id(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        make_tf_job,
-        name: str,
-    ) -> None:
-        tf = self._run(mock_jobs_service_class, mock_tf_service_class, [make_tf_job(name)], None)
+    def test_skips_names_without_a_numeric_id(self, make_tf_job, name: str) -> None:
+        db, tf = self._run([make_tf_job(name)], None)
 
-        tf.delete_job.assert_not_called()
-        mock_jobs_service_class.return_value.get_by.assert_not_called()
+        assert tf.deleted_jobs == []
+        assert db.get_by_calls == []
 
-    def test_skips_pods_without_a_db_row(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        make_tf_job,
-    ) -> None:
-        tf = self._run(mock_jobs_service_class, mock_tf_service_class, [make_tf_job("demo-7")], None)
+    def test_skips_pods_without_a_db_row(self, make_tf_job) -> None:
+        _, tf = self._run([make_tf_job("demo-7")], None)
 
-        tf.delete_job.assert_not_called()
+        assert tf.deleted_jobs == []
 
-    def test_delete_error_does_not_stop_the_cleanup(
-        self,
-        mock_jobs_service_class: MagicMock,
-        mock_tf_service_class: MagicMock,
-        make_tf_job,
-        make_job_record,
-    ) -> None:
-        mock_tf_service_class.return_value.delete_job.side_effect = [HTTPError("500"), None]
-        mock_jobs_service_class.return_value.get_by.side_effect = [
-            make_job_record(id=1, job_type="demo", status="completed"),
-            make_job_record(id=2, job_type="demo", status="completed"),
-        ]
-        mock_tf_service_class.return_value.list_jobs.return_value = SimpleNamespace(
-            jobs=[make_tf_job("demo-1"), make_tf_job("demo-2")]
+    def test_delete_error_does_not_stop_the_cleanup(self, make_tf_job, make_job_record) -> None:
+        db = FakeDbService(
+            row_queue=[
+                make_job_record(id=1, job_type="demo", status="completed"),
+                make_job_record(id=2, job_type="demo", status="completed"),
+            ]
+        )
+        tf = FakeToolforgeService(
+            tf_jobs=[make_tf_job("demo-1"), make_tf_job("demo-2")],
+            fail_delete_count=1,
+        )
+        reconciler = JobReconciler(
+            db_service=db,
+            toolforge_service=tf,
+            backend=FakeBackend(None),
+            job_name_fn=lambda job_type, job_id: f"{job_type}-{job_id}",
         )
 
-        reconcile()
+        reconciler.reconcile()
 
-        assert mock_tf_service_class.return_value.delete_job.call_count == 2
+        assert tf.deleted_jobs == ["demo-2"]
 
 
 class TestSetupReconcileSchedule:
-    def test_creates_a_scheduled_job_running_reconcile(
-        self,
-        mock_tf_service_class: MagicMock,
-        mock_get_settings: MagicMock,
-    ) -> None:
-        setup_reconcile_schedule()
+    def test_creates_a_scheduled_job_running_reconcile(self, default_settings: SimpleNamespace) -> None:
+        tf = FakeToolforgeService()
+        manager = ReconcileScheduleManager(toolforge_service=tf, settings=default_settings)
 
-        body = mock_tf_service_class.return_value.update_job.call_args.args[0]
-        assert body["name"] == "reconcile-jobs"
-        assert body["job_type"] == "scheduled"
-        assert body["schedule"] == "*/5 * * * *"
-        assert body["imagename"] == "img"
-        assert body["cmd"] == "bash run.sh reconcile-jobs"
+        manager.setup_schedule()
+
+        assert tf.updated_payloads == [
+            {
+                "name": "reconcile-jobs",
+                "imagename": "img",
+                "job_type": "scheduled",
+                "schedule": "*/5 * * * *",
+                "cmd": "bash run.sh reconcile-jobs",
+                "mount": "all",
+                "memory": "512Mi",
+                "cpu": "0.2",
+            }
+        ]

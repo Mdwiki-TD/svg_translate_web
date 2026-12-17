@@ -10,7 +10,7 @@ from typing import Any, TypeVar
 
 from flask_sqlalchemy import session
 from sqlalchemy import Select, func, inspect, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session, scoped_session
 
 from ..exceptions import RecordNotFoundError
@@ -395,13 +395,6 @@ class CRUDService[ModelT]:
             self.session.rollback()
             raise
 
-    def _rollback_quietly(self) -> None:
-        """Roll back the session, swallowing errors so the original exception is not masked."""
-        try:
-            self.session.rollback()
-        except Exception as exc:
-            logger.warning("Rollback failed for %s: %s", self.model_name, exc)
-
     def _base_select(self) -> Select[tuple[ModelT]]:
         return select(self.model)  # pyright: ignore[reportReturnType]
 
@@ -451,6 +444,24 @@ class CRUDService[ModelT]:
             self.commit_or_rollback()
         except Exception as e:
             logger.warning("Failed to release DB connection: %s", e)
+
+    def _rollback_quietly(self) -> None:
+        """Roll back the session, swallowing errors so the original exception is not masked."""
+        try:
+            self.session.rollback()
+        except Exception as exc:
+            logger.warning("Rollback failed for %s: %s", self.model_name, exc)
+
+    def _run_read(self, fn):
+        """Run a read; on a dropped connection, roll back and retry once."""
+        try:
+            return fn()
+        except DBAPIError as exc:
+            self._rollback_quietly()
+            if not exc.connection_invalidated:
+                raise
+            logger.warning("Connection dropped for %s, retrying once: %s", self.model_name, exc)
+            return fn()
 
 
 __all__ = [

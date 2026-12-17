@@ -59,7 +59,10 @@ class CreatedJob:
 class JobCreator:
     """Creates a job record and persists its payload."""
 
-    def __init__(self, jobs_service: JobsDbService | None = None) -> None:
+    def __init__(
+        self,
+        jobs_service: JobsDbService | None = None,
+    ) -> None:
         """Initialize with optional dependencies."""
         self.jobs_service = jobs_service or JobsDbService(session=db_session)
 

@@ -197,7 +197,7 @@ class AddSvgSVGLanguagesTemplate(BaseObjectsJobWorker[AddSvgLanguagesWorkerObjec
             )
 
             ok = self._process_one_item(file_info)
-            self.update_status(file_info)
+            self.result.update_status(file_info)
 
             if ok and self.check_cancel_db_periodic():
                 logger.info("Job %s: Cancelled due to periodic check", self.job_id)

@@ -76,7 +76,7 @@ def retry_on_db_disconnect(
 
                     # NOTE: this will causes DetachedInstanceError
                     if remove_session:
-                        session.remove()
+                        session.remove()  # pyright: ignore[reportAttributeAccessIssue]
                         logger.warning("%s: session removed.", func_name)
                     time.sleep(backoff * attempt)
                 else:

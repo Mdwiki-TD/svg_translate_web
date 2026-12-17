@@ -8,18 +8,21 @@ from flask import (
     Blueprint,
     render_template,
 )
-from flask.views import MethodView
 
 from ....database import db_session
 from ....database.services import (
     TemplateDbService,
 )
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
 
-class TemplatesView(MethodView):
+class TemplatesView(BaseMethodView):
     """View to render the public templates dashboard page."""
+
+    NAME = "templates"
+    URL_PREFIX = "/templates"
 
     def __init__(self) -> None:
         self.service = TemplateDbService(session=db_session)

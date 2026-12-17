@@ -5,6 +5,7 @@ from .db_base import (
     Model,
     db,
     db_session,
+    safe_session,
 )
 from .db_builder import DatabaseBuilder
 from .exceptions import DatabaseInitError
@@ -18,5 +19,6 @@ __all__ = [
     "Model",
     "db",
     "db_session",
+    "safe_session",
     "BaseModel",
 ]

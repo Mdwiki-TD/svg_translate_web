@@ -15,7 +15,6 @@ from flask import (
     request,
     url_for,
 )
-from flask.views import MethodView
 
 from ....app_services.copysvg_wrapper import (
     ExtractResult,
@@ -24,6 +23,7 @@ from ....app_services.copysvg_wrapper import (
     SvgTranslationExtractor,
 )
 from ....clients.api_services.files_service import FilesService
+from ...base import BaseMethodView
 from .mapping import DiffResult
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ def _extract_from_path(file_path: Path) -> dict[str, Any] | None:
     return file_translations
 
 
-class InjectDashboardView(MethodView):
+class InjectDashboardView(BaseMethodView):
     """View to handle the main inject dashboard and form submission."""
 
     def __init__(self) -> None:
@@ -84,7 +84,7 @@ class InjectDashboardView(MethodView):
         return redirect(url_for("inject.inject", source=_source, target=_target))
 
 
-class InjectProcessView(MethodView):
+class InjectProcessView(BaseMethodView):
     """View to process SVG injection workflow and render the result."""
 
     def __init__(self) -> None:
@@ -253,7 +253,7 @@ class InjectProcessView(MethodView):
         return _extract_from_path(file_path)
 
 
-class InjectDemoView(MethodView):
+class InjectDemoView(BaseMethodView):
     """View to serve static demo page for injection visualization."""
 
     def get(self) -> str:
@@ -279,6 +279,9 @@ class InjectDemoView(MethodView):
 
 class InjectView:
     """Registrar class to bind inject MethodViews to Blueprint."""
+
+    NAME = "inject"
+    URL_PREFIX = "/inject"
 
     @staticmethod
     def register(bp: Blueprint) -> None:

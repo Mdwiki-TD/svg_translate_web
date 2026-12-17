@@ -6,7 +6,6 @@ import logging
 from typing import Any
 
 from flask import Blueprint, jsonify
-from flask.views import MethodView
 
 from ....clients.api_services.files_service import FilesService
 from ....database import db_session
@@ -18,11 +17,12 @@ from ....database.services import (
     TemplateDbService,
     ViewsDbService,
 )
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
 
-class TemplatesListView(MethodView):
+class TemplatesListView(BaseMethodView):
     """View to list templates with an aggregate summary as JSON."""
 
     def __init__(self) -> None:
@@ -73,7 +73,7 @@ class TemplatesListView(MethodView):
         return jsonify({"summary": summary, "data": data})
 
 
-class TemplatesMismatchedYearsView(MethodView):
+class TemplatesMismatchedYearsView(BaseMethodView):
     """View to list templates whose years mismatch their charts."""
 
     def __init__(self) -> None:
@@ -91,7 +91,7 @@ class TemplatesMismatchedYearsView(MethodView):
         return jsonify({"data": data})
 
 
-class TemplatesNeedUpdateListView(MethodView):
+class TemplatesNeedUpdateListView(BaseMethodView):
     """View to list templates that need a year update."""
 
     def __init__(self) -> None:
@@ -106,7 +106,7 @@ class TemplatesNeedUpdateListView(MethodView):
         return jsonify({"data": data})
 
 
-class FileLanguagesView(MethodView):
+class FileLanguagesView(BaseMethodView):
     """View to return the languages available for a single file."""
 
     def get(self, file_name: str):
@@ -120,7 +120,7 @@ class FileLanguagesView(MethodView):
         return jsonify(langs)
 
 
-class OwidChartsListView(MethodView):
+class OwidChartsListView(BaseMethodView):
     """View to list OWID charts, optionally filtered by template."""
 
     def __init__(self) -> None:
@@ -149,6 +149,9 @@ class OwidChartsListView(MethodView):
 
 class ApiRoutes:
     """Registrar class to bind public API MethodViews to a Blueprint."""
+
+    NAME = "api"
+    URL_PREFIX = "/api"
 
     @classmethod
     def register(cls, bp: Blueprint) -> None:

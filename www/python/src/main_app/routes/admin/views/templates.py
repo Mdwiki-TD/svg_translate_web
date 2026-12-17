@@ -16,7 +16,6 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 from werkzeug.datastructures import ImmutableMultiDict
 
 from ....database import db_session
@@ -26,6 +25,7 @@ from ....database.services import (
     TemplateDbService,
 )
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -230,7 +230,7 @@ class TemplatesRoutesFuncs:
             return f"Failed to create JSON file: {exc}", 500
 
 
-class TemplatesDashboardView(TemplatesRoutesFuncs, MethodView):
+class TemplatesDashboardView(TemplatesRoutesFuncs, BaseMethodView):
     """View to render the admin templates dashboard."""
 
     decorators = [admin_required]
@@ -242,7 +242,7 @@ class TemplatesDashboardView(TemplatesRoutesFuncs, MethodView):
         )
 
 
-class TemplatesNeedUpdateView(TemplatesRoutesFuncs, MethodView):
+class TemplatesNeedUpdateView(TemplatesRoutesFuncs, BaseMethodView):
     """View to render the templates that need a year update."""
 
     decorators = [admin_required]
@@ -254,7 +254,7 @@ class TemplatesNeedUpdateView(TemplatesRoutesFuncs, MethodView):
         )
 
 
-class AddTemplateView(TemplatesRoutesFuncs, MethodView):
+class AddTemplateView(TemplatesRoutesFuncs, BaseMethodView):
     """View to add a single template from the dashboard form."""
 
     decorators = [admin_required]
@@ -264,7 +264,7 @@ class AddTemplateView(TemplatesRoutesFuncs, MethodView):
         return self._add_template(request.form)
 
 
-class UpdateTemplateView(TemplatesRoutesFuncs, MethodView):
+class UpdateTemplateView(TemplatesRoutesFuncs, BaseMethodView):
     """View to apply a template update submitted from the edit form."""
 
     decorators = [admin_required]
@@ -274,7 +274,7 @@ class UpdateTemplateView(TemplatesRoutesFuncs, MethodView):
         return self._update_template(request.form)
 
 
-class DeleteTemplateView(TemplatesRoutesFuncs, MethodView):
+class DeleteTemplateView(TemplatesRoutesFuncs, BaseMethodView):
     """View to delete a single template."""
 
     decorators = [admin_required]
@@ -285,7 +285,7 @@ class DeleteTemplateView(TemplatesRoutesFuncs, MethodView):
         return self._delete_template(template_id, from_popup)
 
 
-class EditTemplateView(TemplatesRoutesFuncs, MethodView):
+class EditTemplateView(TemplatesRoutesFuncs, BaseMethodView):
     """View to render the edit template popup page by id."""
 
     decorators = [admin_required]
@@ -295,7 +295,7 @@ class EditTemplateView(TemplatesRoutesFuncs, MethodView):
         return self.edit_template(template_id)
 
 
-class EditTemplateByTitleView(TemplatesRoutesFuncs, MethodView):
+class EditTemplateByTitleView(TemplatesRoutesFuncs, BaseMethodView):
     """View to render the edit template popup page by title."""
 
     decorators = [admin_required]
@@ -305,7 +305,7 @@ class EditTemplateByTitleView(TemplatesRoutesFuncs, MethodView):
         return self.edit_by_title(template_title)
 
 
-class DownloadTemplatesJsonView(TemplatesRoutesFuncs, MethodView):
+class DownloadTemplatesJsonView(TemplatesRoutesFuncs, BaseMethodView):
     """View to download all templates as a JSON file."""
 
     decorators = [admin_required]
@@ -317,6 +317,9 @@ class DownloadTemplatesJsonView(TemplatesRoutesFuncs, MethodView):
 
 class TemplatesRoutes(TemplatesRoutesFuncs):
     """Registrar class to bind admin templates MethodViews to a Blueprint."""
+
+    NAME = "templates"
+    URL_PREFIX = "/templates"
 
     def register(self, bp: Blueprint) -> None:
         """Register admin templates URL rules on the provided blueprint with admin protection."""

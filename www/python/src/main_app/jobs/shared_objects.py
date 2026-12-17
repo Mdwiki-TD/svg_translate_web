@@ -155,6 +155,14 @@ class StepResult:
         if details:
             self.details = details
 
+    def failed(self) -> None:
+        self.result = False
+        self.msg = "failed"
+
+    def success(self) -> None:
+        self.result = True
+        self.msg = "success"
+
 
 # ===============================
 # Items / Files / Titles
@@ -233,6 +241,27 @@ class SharedworkerObject(WorkerMapping):
     pages_failed: list[UpdaterOutcome | Any] = field(default_factory=list)
     pages_success: list[UpdaterOutcome | Any] = field(default_factory=list)
     args: dict[str, Any] = field(default_factory=dict)
+
+    def update_status(self, info: UpdaterOutcome | OneItem) -> None:
+        self.summary.processed += 1
+
+        if info.status in ["pending", "running"]:
+            info.status = "completed"
+
+        if info.status == "updated":
+            self.pages_updated.append(info)
+
+        elif info.status == "missing":
+            self.pages_missing.append(info)
+
+        elif info.status == "skipped":
+            self.pages_skipped.append(info)
+
+        elif info.status == "failed":
+            self.pages_failed.append(info)
+
+        else:
+            self.pages_processed.append(info)
 
 
 __all__ = [

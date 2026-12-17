@@ -15,12 +15,12 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 from werkzeug.datastructures import ImmutableMultiDict
 
 from ....database import db_session
 from ....database.services import SettingsDbService
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ class SettingsFuncs:
         return failed_keys, deleted_keys
 
 
-class SettingsDashboardView(SettingsFuncs, MethodView):
+class SettingsDashboardView(SettingsFuncs, BaseMethodView):
     """View rendering the settings dashboard."""
 
     decorators = [admin_required]
@@ -109,7 +109,7 @@ class SettingsDashboardView(SettingsFuncs, MethodView):
         )
 
 
-class SettingsCreateView(SettingsFuncs, MethodView):
+class SettingsCreateView(SettingsFuncs, BaseMethodView):
     """View creating a single new setting from the submitted form."""
 
     decorators = [admin_required]
@@ -141,7 +141,7 @@ class SettingsCreateView(SettingsFuncs, MethodView):
         return redirect(url_for("admin_panel.settings.dashboard"))
 
 
-class SettingsUpdateView(SettingsFuncs, MethodView):
+class SettingsUpdateView(SettingsFuncs, BaseMethodView):
     """View applying the bulk settings update form."""
 
     decorators = [admin_required]

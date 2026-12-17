@@ -8,10 +8,7 @@ from __future__ import annotations
 
 from .category_members_api import CategoryMembersService
 from .http_client import ApiRequestError, HttpClient
-from .http_client.objects import (
-    GetWithRetryData,
-)
-from .owid_client import OwidClient
+from .http_client.objects import GetWithRetryData
 from .toolforge import ToolforgeApiService, ToolForgeJob, ToolforgeJobsService
 
 __all__ = [
@@ -20,7 +17,6 @@ __all__ = [
     "CategoryMembersService",
     "ApiRequestError",
     "GetWithRetryData",
-    "OwidClient",
     "ToolforgeApiService",
     "ToolforgeJobsService",
 ]
