@@ -21,7 +21,6 @@ from flask.wrappers import Response
 from flask_wtf import FlaskForm
 
 from ...app_services.toolforge_views_service.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobLogsPage
-from ..base import BaseMethodView
 from ...config import get_settings
 from ...core.auth.current_user_resolver import CurrentUserResolver
 from ...database import db_session
@@ -34,6 +33,7 @@ from ...jobs.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from ...jobs.objects import JobData
+from ..base import BaseMethodView
 from .datatable_ajax_helper import DataTableAjaxHelper
 from .routes_utils import RequestContextHelper
 
