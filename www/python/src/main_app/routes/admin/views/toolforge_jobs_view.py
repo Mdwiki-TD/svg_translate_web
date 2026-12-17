@@ -20,7 +20,7 @@ from ....app_services.toolforge_views_service import (
 )
 from ....app_services.toolforge_views_service.job.job_form import JobForm
 from ....decorators import admin_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -223,7 +223,7 @@ class JobDeleteView(BaseJobsView):
         return redirect(url_for(f".{result.redirect_endpoint}"))
 
 
-class ToolforgeJobsView:
+class ToolforgeJobsView(BaseViewsRegistrar):
     """Registrar class to bind the jobs MethodViews to a Blueprint."""
 
     NAME = "tfj"

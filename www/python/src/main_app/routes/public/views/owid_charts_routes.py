@@ -73,8 +73,8 @@ class OwidChartsRoutes:
     NAME = "owid_charts"
     URL_PREFIX = "/owidcharts"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register public OWID charts URL rules on the provided blueprint."""
         bp.add_url_rule("/", view_func=OwidChartsIndexView.as_view("index"))
         bp.add_url_rule("/all", view_func=OwidChartsAllView.as_view("all_charts"))

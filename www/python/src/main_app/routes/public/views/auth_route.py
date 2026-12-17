@@ -28,7 +28,7 @@ from werkzeug.wrappers import Response as WerkzeugResponse
 from ....config import get_settings
 from ....core.auth import AuthFlowService, CurrentUserResolver
 from ....core.rate_limit import callback_limit, login_limit
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -123,23 +123,23 @@ class LogoutView(AuthBase):
         return result.response
 
 
-class AuthView:
+class AuthView(BaseViewsRegistrar):
     """Registrar for the auth views."""
 
     NAME = "auth"
     URL_PREFIX = ""
 
+    view_funcs = [
+        LoginView,
+        OAuthCallbackView,
+        LogoutView,
+    ]
+
     @classmethod
     def register(cls, bp: Blueprint) -> None:
         # Automatically load the user before any route is processed.
         bp.before_app_request(CurrentUserResolver().set_logged_in_user)
-        view_funcs = [
-            LoginView,
-            OAuthCallbackView,
-            LogoutView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+        super().register(bp)
 
 
 __all__ = [

@@ -12,7 +12,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import String, func
 from sqlalchemy.orm import Mapped, mapped_column
 from src.main_app.core.extensions import migrate
-from src.main_app.database import Model, db, db_session
+from src.main_app.database import Model, db
 
 
 class MockModel(Model):
@@ -51,9 +51,9 @@ def test_db_is_sqlalchemy_instance():
     assert isinstance(db, SQLAlchemy)
 
 
-def test_db_session_options():
+def test_db_session_options(sqlite_db_session):
     """Test that session_options includes expire_on_commit=False in the session factory kwargs."""
-    sf_kw = db_session.session_factory.kw
+    sf_kw = sqlite_db_session.session_factory.kw
     assert sf_kw.get("expire_on_commit") is False
 
 

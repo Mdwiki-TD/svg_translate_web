@@ -16,7 +16,7 @@ from markupsafe import Markup, escape
 
 from ....config import get_settings
 from ....decorators import admin_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -215,14 +215,16 @@ class ErrorDashboardView(BaseMethodView):
         )
 
 
-class CheckErrorsView:
+class CheckErrorsView(BaseViewsRegistrar):
     """Registrar class to bind error checking MethodViews to a Blueprint."""
 
     NAME = "errors"
     URL_PREFIX = "/errors"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    view_funcs = []
+
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register error checking URL rules on the provided blueprint."""
         view = ErrorDashboardView.as_view("dashboard")
 

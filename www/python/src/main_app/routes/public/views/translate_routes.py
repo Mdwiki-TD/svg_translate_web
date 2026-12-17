@@ -304,8 +304,8 @@ class TranslateView:
     NAME = "translate"
     URL_PREFIX = "/translate"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """
         Register all translate URL rules on the provided blueprint.
         """

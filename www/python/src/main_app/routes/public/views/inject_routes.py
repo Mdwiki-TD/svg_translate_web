@@ -283,8 +283,8 @@ class InjectView:
     NAME = "inject"
     URL_PREFIX = "/inject"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register all inject endpoints on the provided blueprint."""
         bp.add_url_rule("/", view_func=InjectDashboardView.as_view("dashboard"))
         bp.add_url_rule("/<string:source>/<string:target>", view_func=InjectProcessView.as_view("inject"))

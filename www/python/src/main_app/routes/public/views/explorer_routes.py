@@ -219,8 +219,8 @@ class ExplorerView:
     NAME = "explorer"
     URL_PREFIX = "/explorer"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register all explorer URL rules on the provided blueprint."""
         bp.add_url_rule("/", view_func=ExplorerMainView.as_view("main"))
 
