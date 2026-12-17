@@ -6,7 +6,6 @@ import logging
 from typing import Any
 
 from flask import (
-    Blueprint,
     flash,
     redirect,
     render_template,
