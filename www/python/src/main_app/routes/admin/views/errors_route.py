@@ -12,11 +12,11 @@ from itertools import islice
 from pathlib import Path
 
 from flask import Blueprint, flash, render_template, request
-from flask.views import MethodView
 from markupsafe import Markup, escape
 
 from ....config import get_settings
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,7 @@ def _open_text(path: Path):
     return path.open("r", encoding="utf-8", errors="replace")
 
 
-class ErrorDashboardView(MethodView):
+class ErrorDashboardView(BaseMethodView):
     """View to display log files in pages, with server-side search."""
 
     decorators = [admin_required]

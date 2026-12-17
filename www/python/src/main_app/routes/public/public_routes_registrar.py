@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import Blueprint, Flask
+from flask import Flask
 
 from ...jobs_workers.workers_lists import jobs_data_public
 from ...templates_markups import NavigationBar
 from ...templates_markups.navbar_list import main_nav_list
-from ..objects import RouteModule
+from ..base import RouteModule
 from .shared_jobs_registrar import SharedJobRoutesRegistrar
 from .views import (
     ApiRoutes,
@@ -29,14 +29,14 @@ PUBLIC_ROUTE_MODULES: list[RouteModule] = [
     RouteModule.from_class(MainView),
     RouteModule.from_class(AuthView),
     RouteModule.from_class(ProfileView),
-    RouteModule(route_cls=ExplorerView, name="explorer", url_prefix="/explorer"),
-    RouteModule(route_cls=ExtractView, name="extract", url_prefix="/extract"),
-    RouteModule(route_cls=InjectView, name="inject", url_prefix="/inject"),
-    RouteModule(route_cls=TranslateView, name="translate", url_prefix="/translate"),
-    RouteModule(route_cls=ApiRoutes, name="api", url_prefix="/api"),
-    RouteModule(route_cls=OwidChartsRoutes, name="owid_charts", url_prefix="/owidcharts"),
-    RouteModule(route_cls=UtilsJobsBpRoutes, name="jobs_utils", url_prefix="/jobs_utils"),
-    RouteModule(route_cls=TemplatesView, name="templates", url_prefix="/templates"),
+    RouteModule.from_class(ExplorerView),
+    RouteModule.from_class(ExtractView),
+    RouteModule.from_class(InjectView),
+    RouteModule.from_class(TranslateView),
+    RouteModule.from_class(ApiRoutes),
+    RouteModule.from_class(OwidChartsRoutes),
+    RouteModule.from_class(UtilsJobsBpRoutes),
+    RouteModule.from_class(TemplatesView),
     RouteModule(
         route_cls=SharedJobRoutesRegistrar,
         name="public_jobs",
@@ -65,11 +65,7 @@ class PublicRouteRegister:
         app.context_processor(cls.inject_navbar)
 
         for module in PUBLIC_ROUTE_MODULES:
-            bp = Blueprint(module.name, __name__, url_prefix=module.url_prefix)
-
-            instance = module.route_cls()
-            instance.register(bp, **module.extra_kwargs)
-
+            bp = module.create_bp()
             app.register_blueprint(bp)
 
 

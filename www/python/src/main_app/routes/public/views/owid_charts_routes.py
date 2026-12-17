@@ -8,16 +8,16 @@ from flask import (
     Blueprint,
     render_template,
 )
-from flask.views import MethodView
 
 from ....database import db_session
 from ....database.services import ChartsAndTemplatesDbService  # , OwidChartsDbService
 from ....database.services.owid.charts_and_templates_service import ChartAndTemplate
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
 
-class OwidChartsIndexView(MethodView):
+class OwidChartsIndexView(BaseMethodView):
     """View to display a list of all published OWID charts."""
 
     def __init__(self) -> None:
@@ -43,7 +43,7 @@ class OwidChartsIndexView(MethodView):
         )
 
 
-class OwidChartsAllView(MethodView):
+class OwidChartsAllView(BaseMethodView):
     """View to display ALL charts (including unpublished) for debugging."""
 
     def __init__(self) -> None:
@@ -69,6 +69,9 @@ class OwidChartsAllView(MethodView):
 
 class OwidChartsRoutes:
     """Registrar class to bind public OWID charts MethodViews to a Blueprint."""
+
+    NAME = "owid_charts"
+    URL_PREFIX = "/owidcharts"
 
     @staticmethod
     def register(bp: Blueprint) -> None:

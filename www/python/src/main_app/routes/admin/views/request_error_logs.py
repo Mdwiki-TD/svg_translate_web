@@ -11,11 +11,11 @@ from __future__ import annotations
 import logging
 
 from flask import Blueprint, redirect, render_template, request, url_for
-from flask.views import MethodView
 
 from ....database import db_session
 from ....database.services.error_log_service import DETAIL_RETENTION_DAYS, ErrorLogDbService
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ PERIOD_LIMIT = 25  # rows in the selected-period "top failing paths" table
 HISTORY_DEFAULT_DAYS = 90
 
 
-class ErrorLogsBase(MethodView):
+class ErrorLogsBase(BaseMethodView):
     def __init__(self):
         self.service = ErrorLogDbService(session=db_session)
 

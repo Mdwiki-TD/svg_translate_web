@@ -10,7 +10,6 @@ from __future__ import annotations
 import logging
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask.views import MethodView
 from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
@@ -21,11 +20,12 @@ from ....app_services.toolforge_views_service import (
 )
 from ....app_services.toolforge_views_service.job.job_form import JobForm
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
 
-class BaseJobsView(MethodView):
+class BaseJobsView(BaseMethodView):
     """Base view holding the shared service and HTTP helpers."""
 
     decorators = [admin_required]

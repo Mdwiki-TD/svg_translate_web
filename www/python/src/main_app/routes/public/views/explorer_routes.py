@@ -11,10 +11,10 @@ from flask import (
     render_template,
     send_from_directory,
 )
-from flask.views import MethodView
 from flask.wrappers import Response
 
 from ....config import get_settings
+from ...base import BaseMethodView
 from ..routes_services.compare import analyze_file
 from ..routes_services.explorer_utils import (
     ExplorerDataService,
@@ -36,7 +36,7 @@ def load_svg_data_path() -> Path:
     return Path(app_settings.paths.flask_data_dir / "svg_data")
 
 
-class ExplorerBase(MethodView):
+class ExplorerBase(BaseMethodView):
     def __init__(self) -> None:
         self.explorer_service = ExplorerDataService()
         self.svg_data_path = load_svg_data_path()
@@ -215,6 +215,9 @@ class ExplorerCompareView(ExplorerBase):
 
 class ExplorerView:
     """Registrar class to bind explorer MethodViews to a Blueprint."""
+
+    NAME = "explorer"
+    URL_PREFIX = "/explorer"
 
     @staticmethod
     def register(bp: Blueprint) -> None:

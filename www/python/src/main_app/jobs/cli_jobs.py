@@ -76,9 +76,9 @@ def register_cli_jobs(app: Flask) -> None:
         Usage:
             flask --app "$HOME/www/python/src/app.py" reconcile-jobs
         """
-        from .jobs_lifetime.reconcile import reconcile
+        from .jobs_lifetime.reconcile import JobReconciler
 
-        reconcile()
+        JobReconciler().reconcile()
 
 
 __all__ = [

@@ -16,6 +16,9 @@ logger = logging.getLogger(__name__)
 class ToolforgeTestJobsView:
     """Registrar class to bind the jobs MethodViews to a Blueprint."""
 
+    NAME = "tfj_test"
+    URL_PREFIX = "/tfj/_test"
+
     @staticmethod
     def register(bp: Blueprint) -> None:
         """Register jobs URL rules on the provided blueprint."""

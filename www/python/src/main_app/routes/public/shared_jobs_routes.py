@@ -17,11 +17,11 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 from flask.wrappers import Response
 from flask_wtf import FlaskForm
 
 from ...app_services.toolforge_views_service.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobLogsPage
+from ..base import BaseMethodView
 from ...config import get_settings
 from ...core.auth.current_user_resolver import CurrentUserResolver
 from ...database import db_session
@@ -275,7 +275,7 @@ class SharedJobRoutes:
         )
 
 
-class BaseJobView(MethodView):
+class BaseJobView(BaseMethodView):
     """Base MethodView providing access to job data configuration and helper methods."""
 
     def __init__(

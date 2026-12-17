@@ -14,17 +14,17 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 
 from ....database import db_session
 from ....database.exceptions import RecordNotFoundError
 from ....database.services import UsersDbService
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
 
-class HelperView(MethodView):
+class HelperView(BaseMethodView):
     def __init__(self) -> None:
         self.user_service = UsersDbService(session=db_session)
 

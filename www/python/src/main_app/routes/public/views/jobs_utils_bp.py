@@ -14,12 +14,12 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 from flask.wrappers import Response
 
 from ....config import get_settings
 from ....decorators import admin_required
 from ....jobs_workers.admin_jobs_workers.download_main_files import ZipProvider
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ def get_crop_main_files_path() -> Path:
     return crop_main_files_path
 
 
-class ServeDownloadMainFileView(MethodView):
+class ServeDownloadMainFileView(BaseMethodView):
     """View to serve a downloaded main file from the main_files_path directory."""
 
     decorators = [admin_required]
@@ -53,7 +53,7 @@ class ServeDownloadMainFileView(MethodView):
         return response
 
 
-class DownloadAllMainFilesView(MethodView):
+class DownloadAllMainFilesView(BaseMethodView):
     """View to download all main files as a zip archive."""
 
     decorators = [admin_required]
@@ -72,7 +72,7 @@ class DownloadAllMainFilesView(MethodView):
         return response
 
 
-class ServeCropOriginalFileView(MethodView):
+class ServeCropOriginalFileView(BaseMethodView):
     """View to serve an original file from the flask_data_dir/crop_main_files/original directory."""
 
     decorators = [admin_required]
@@ -88,7 +88,7 @@ class ServeCropOriginalFileView(MethodView):
         return response
 
 
-class ServeCropCroppedFileView(MethodView):
+class ServeCropCroppedFileView(BaseMethodView):
     """View to serve a cropped file from the flask_data_dir/crop_main_files/cropped directory."""
 
     decorators = [admin_required]
@@ -104,7 +104,7 @@ class ServeCropCroppedFileView(MethodView):
         return response
 
 
-class CompareCropFilesView(MethodView):
+class CompareCropFilesView(BaseMethodView):
     """View to compare original and cropped files side by side."""
 
     decorators = [admin_required]
@@ -122,6 +122,9 @@ class CompareCropFilesView(MethodView):
 
 class UtilsJobsBpRoutes:
     """Registrar class to bind jobs utils MethodViews to a Blueprint."""
+
+    NAME = "jobs_utils"
+    URL_PREFIX = "/jobs_utils"
 
     @classmethod
     def register(cls, bp: Blueprint) -> None:

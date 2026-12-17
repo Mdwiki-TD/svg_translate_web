@@ -16,13 +16,13 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 from sqlalchemy.exc import IntegrityError
 from werkzeug.datastructures import ImmutableMultiDict
 
 from ....database import db_session
 from ....database.services import ChartAndTemplate, ChartsAndTemplatesDbService, OwidChartsDbService
 from ....decorators import admin_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -251,7 +251,7 @@ class OwidCharts:
         )
 
 
-class OwidChartsDashboardView(OwidCharts, MethodView):
+class OwidChartsDashboardView(OwidCharts, BaseMethodView):
     """View to render the admin OWID charts list, with or without a template filter."""
 
     decorators = [admin_required]
@@ -261,7 +261,7 @@ class OwidChartsDashboardView(OwidCharts, MethodView):
         return self.dashboard(template_filter)
 
 
-class AddChartPopupView(OwidCharts, MethodView):
+class AddChartPopupView(OwidCharts, BaseMethodView):
     """View to render the add chart popup form."""
 
     decorators = [admin_required]
@@ -271,7 +271,7 @@ class AddChartPopupView(OwidCharts, MethodView):
         return render_template("admins/owid_charts/add.html")
 
 
-class AddChartView(OwidCharts, MethodView):
+class AddChartView(OwidCharts, BaseMethodView):
     """View to create a chart from the add popup form."""
 
     decorators = [admin_required]
@@ -281,7 +281,7 @@ class AddChartView(OwidCharts, MethodView):
         return self._add_chart(request.form)
 
 
-class EditChartView(OwidCharts, MethodView):
+class EditChartView(OwidCharts, BaseMethodView):
     """View to render the edit chart popup page by id."""
 
     decorators = [admin_required]
@@ -291,7 +291,7 @@ class EditChartView(OwidCharts, MethodView):
         return self._edit_chart(chart_id)
 
 
-class UpdateChartView(OwidCharts, MethodView):
+class UpdateChartView(OwidCharts, BaseMethodView):
     """View to apply a chart update submitted from the edit form."""
 
     decorators = [admin_required]
@@ -310,7 +310,7 @@ class UpdateChartView(OwidCharts, MethodView):
         return self._update_chart(request.form)
 
 
-class DeleteChartView(OwidCharts, MethodView):
+class DeleteChartView(OwidCharts, BaseMethodView):
     """View to delete a single chart."""
 
     decorators = [admin_required]
@@ -321,7 +321,7 @@ class DeleteChartView(OwidCharts, MethodView):
         return self._delete_chart(chart_id, from_popup)
 
 
-class DownloadOwidChartsJsonView(OwidCharts, MethodView):
+class DownloadOwidChartsJsonView(OwidCharts, BaseMethodView):
     """View to download all charts as a JSON file."""
 
     decorators = [admin_required]
@@ -339,6 +339,9 @@ class DownloadOwidChartsJsonView(OwidCharts, MethodView):
 
 class OwidChartsRoutes(OwidCharts):
     """Registrar class to bind admin OWID charts MethodViews to a Blueprint."""
+
+    NAME = "owidcharts"
+    URL_PREFIX = "/owidcharts"
 
     def __init__(self) -> None:
         self.name = "owidcharts"

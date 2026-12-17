@@ -9,7 +9,7 @@ from flask_sqlalchemy import SQLAlchemy
 
 from ...decorators.admin_decorators import admin_guard
 from ...jobs_workers.workers_lists import jobs_data_admins
-from ..objects import RouteModule
+from ..base import RouteModule
 from ..public.shared_jobs_registrar import SharedJobRoutesRegistrar
 from .admin_panel import AdminPanel
 from .admin_sidebar import create_admin_sidebar
@@ -28,12 +28,16 @@ from .views import (
 )
 
 ADMIN_ROUTE_MODULES: list[RouteModule] = [
-    RouteModule(route_cls=AdminView, name="admins", url_prefix="/admins"),
-    RouteModule(route_cls=UsersRoutes, name="users", url_prefix="/users"),
-    RouteModule(route_cls=SettingsRoutes, name="settings", url_prefix="/settings"),
-    RouteModule(route_cls=TemplatesRoutes, name="templates", url_prefix="/templates"),
-    RouteModule(route_cls=OwidChartsRoutes, name="owidcharts", url_prefix="/owidcharts"),
-    RouteModule(route_cls=SlugRedirectsRoutes, name="slugredirects", url_prefix="/slugredirects"),
+    RouteModule.from_class(AdminView),
+    RouteModule.from_class(UsersRoutes),
+    RouteModule.from_class(SettingsRoutes),
+    RouteModule.from_class(TemplatesRoutes),
+    RouteModule.from_class(OwidChartsRoutes),
+    RouteModule.from_class(SlugRedirectsRoutes),
+    RouteModule.from_class(CheckErrorsView),
+    RouteModule.from_class(ToolforgeJobsView),
+    RouteModule.from_class(CheckErrorLogsView),
+    RouteModule.from_class(ToolforgeTestJobsView),
     RouteModule(
         route_cls=SharedJobRoutesRegistrar,
         name="jobs",
@@ -43,20 +47,15 @@ ADMIN_ROUTE_MODULES: list[RouteModule] = [
             "bp_name": "admin_panel.jobs",
         },
     ),
-    RouteModule.from_class(CheckErrorsView),
-    RouteModule(route_cls=CheckErrorLogsView, name="error_logs", url_prefix="/error-logs"),
-    RouteModule(route_cls=ToolforgeJobsView, name="tfj", url_prefix="/tfj"),
-    RouteModule(route_cls=ToolforgeTestJobsView, name="tfj_test", url_prefix="/tfj/_test"),
 ]
 
 
 class AdminSubRoutesRegister:
     @staticmethod
     def register(bp_admin: Blueprint) -> None:
+
         for module in ADMIN_ROUTE_MODULES:
-            bp = Blueprint(module.name, __name__, url_prefix=module.url_prefix)
-            instance = module.route_cls()
-            instance.register(bp, **module.extra_kwargs)
+            bp = module.create_bp()
             bp_admin.register_blueprint(bp)
 
 
@@ -79,11 +78,7 @@ class AdminsRouteRegister:
 
     @classmethod
     def register(cls, app: Flask, _db: SQLAlchemy) -> None:
-        bp = Blueprint(
-            "admin_panel",
-            __name__,
-            url_prefix="/admin_panel",
-        )
+        bp = Blueprint(AdminPanel.NAME, import_name=__name__, url_prefix=AdminPanel.URL_PREFIX)
 
         cls.register_guard(bp)
 

@@ -17,13 +17,13 @@ from flask import (
     send_file,
     url_for,
 )
-from flask.views import MethodView
 
 from ....app_services.copysvg_wrapper import InjectResult, SvgInjector, SvgTranslationExtractor
 from ....app_services.copysvg_wrapper.mapping import TranslationMapping
 from ....clients.api_services import FilesService, UploadService, WikiSiteClient
 from ....config import get_settings
 from ....decorators import oauth_required
+from ...base import BaseMethodView
 from ..routes_utils import RequestContextHelper
 
 logger = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ def get_session_dir(session_id: str) -> Path:
     return session_dir
 
 
-class TranslateDashboardView(MethodView):
+class TranslateDashboardView(BaseMethodView):
     """View to handle the main translate selection form and submission."""
 
     decorators = [oauth_required]
@@ -113,7 +113,7 @@ class TranslateDashboardView(MethodView):
         return redirect(url_for("translate.edit", session_id=session_id))
 
 
-class TranslateEditView(MethodView):
+class TranslateEditView(BaseMethodView):
     """View to display English text segments with parallel translation inputs for editing."""
 
     decorators = [oauth_required]
@@ -169,7 +169,7 @@ class TranslateEditView(MethodView):
         )
 
 
-class TranslateSaveView(MethodView):
+class TranslateSaveView(BaseMethodView):
     """View to process translation injection and handle download or upload actions."""
 
     decorators = [oauth_required]
@@ -300,6 +300,9 @@ class TranslateSaveView(MethodView):
 
 class TranslateView:
     """Registrar class to bind translate MethodViews to a Blueprint."""
+
+    NAME = "translate"
+    URL_PREFIX = "/translate"
 
     @staticmethod
     def register(bp: Blueprint) -> None:
