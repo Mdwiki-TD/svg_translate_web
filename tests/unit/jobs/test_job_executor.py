@@ -5,6 +5,7 @@ from __future__ import annotations
 import signal
 import threading
 from collections.abc import Callable
+from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
@@ -36,6 +37,16 @@ def mock_build_job_user(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 
 @pytest.fixture
+def mock_safe_session(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    """Replace ``safe_session`` with a context-manager that yields a MagicMock."""
+    _session = MagicMock()
+    _mock = MagicMock()
+    _mock.return_value = contextmanager(lambda: (yield _session))()
+    monkeypatch.setattr("src.main_app.jobs.job_executor.safe_session", _mock)
+    return _mock
+
+
+@pytest.fixture
 def mock_signal(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock()
     monkeypatch.setattr("src.main_app.jobs.job_executor.signal.signal", _mock)
@@ -61,7 +72,7 @@ def make_jobs_service(make_job_record: Callable[..., SimpleNamespace]) -> Callab
     return _factory
 
 
-pytestmark = pytest.mark.usefixtures("mock_load_job_data", "mock_build_job_user")
+pytestmark = pytest.mark.usefixtures("mock_load_job_data", "mock_build_job_user", "mock_safe_session")
 
 
 class TestEarlyExits:
@@ -221,9 +232,10 @@ class TestSignalHandlers:
         mock_signal: MagicMock,
     ) -> None:
         svc = make_jobs_service()
+        mock_session = MagicMock()
         results: list[int] = []
 
-        thread = threading.Thread(target=lambda: results.append(JobExecutor(svc).run(7)))
+        thread = threading.Thread(target=lambda: results.append(JobExecutor(svc, session=mock_session).run(7)))
         thread.start()
         thread.join(5)
 

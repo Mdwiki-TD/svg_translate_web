@@ -4,9 +4,9 @@ Generic CRUD service/repository for Flask-SQLAlchemy models.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 import logging
 from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
 from typing import Any, TypeVar
 
 from flask_sqlalchemy import session
