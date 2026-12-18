@@ -317,7 +317,7 @@ class JobsDbService(CRUDService[JobRecord]):
             job.status = "cancelled"
 
             if job.completed_at is None:
-                job.completed_at = datetime.now(UTC)
+                job.completed_at = self._utc_now()
 
             job.is_running = None
 
@@ -367,11 +367,11 @@ class JobsDbService(CRUDService[JobRecord]):
         job.status = status_lower
 
         if status_lower == self.RUNNING_STATUS and not job.started_at:
-            job.started_at = datetime.now(UTC)
+            job.started_at = self._utc_now()
             job.is_running = True
 
         if status_lower in self.FINAL_STATUSES:
-            job.completed_at = datetime.now(UTC)
+            job.completed_at = self._utc_now()
             job.is_running = None
 
         if result_file:
@@ -422,7 +422,7 @@ class JobsDbService(CRUDService[JobRecord]):
     def mark_as_completed(self, job: JobRecord) -> None:
         job.is_running = None
         if job.completed_at is None:
-            job.completed_at = datetime.now(UTC)
+            job.completed_at = self._utc_now()
 
         self.update(job, status="completed")
 

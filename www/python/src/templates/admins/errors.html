@@ -55,7 +55,7 @@
                 </select>
             </div>
             <div class="col-auto d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm">{{ 'Search' if query else 'View' }}</button>
+                <button type="submit" class="btn btn-outline-primary btn-sm">{{ 'Search' if query else 'View' }}</button>
                 {% if query %}
                 <a class="btn btn-outline-secondary btn-sm"
                     href="{{ url_for('admin_panel.errors.dashboard', log_file=selected_file, per_page=per_page) }}">Clear</a>

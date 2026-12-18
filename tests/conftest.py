@@ -24,6 +24,7 @@ from flask.app import Flask
 from flask.testing import FlaskClient
 from pytest_socket import disable_socket
 from sqlalchemy import text
+from sqlalchemy.engine import Engine
 
 if sys:
     # tempfile.gettempdir() returns the path to the system's directory for temporary files
@@ -128,16 +129,16 @@ def test_client(mock_app: Flask) -> FlaskClient:
 # ── db fixtures ───────────────────────────────────────────────────────────────────
 
 
-def sqlite_view_functions(db) -> None:
+def sqlite_view_functions(engine: Engine) -> None:
     """Register MySQL-compatible functions used by views for SQLite tests."""
-    raw_connection = db.engine.raw_connection()
+    raw_connection = engine.raw_connection()
     raw_connection.create_function("now", 0, lambda: "2026-01-01")
     raw_connection.create_function("YEAR", 1, lambda value: int(str(value)[:4]))
     raw_connection.close()
 
 
 @pytest.fixture(autouse=True)
-def setup_db(mock_app: Flask):
+def setup_db(mock_app: Flask, sqlite_db_session):
     """
     Initialize an in-memory SQLite database for tests using Flask-SQLAlchemy.
 
@@ -148,14 +149,14 @@ def setup_db(mock_app: Flask):
 
     with mock_app.app_context():
         DatabaseBuilder.register_events(_db.engine)
-        sqlite_view_functions(_db)
+        sqlite_view_functions(_db.engine)
 
         create_tables(_db)
         create_views(_db)
 
         yield
 
-        db_session.remove()
+        sqlite_db_session.remove()
 
         # Drop views first (SQLite requires DROP VIEW, not DROP TABLE)
         with _db.engine.connect() as conn:

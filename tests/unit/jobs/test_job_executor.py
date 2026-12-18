@@ -18,28 +18,27 @@ from src.main_app.jobs.job_executor import (
     JobExecutor,
 )
 
-MODULE = "src.main_app.jobs.job_executor"
 _UNSET = object()
 
 
 @pytest.fixture
 def mock_load_job_data(monkeypatch: pytest.MonkeyPatch, job_data: Any) -> MagicMock:
     _mock = MagicMock(side_effect=lambda job_type: job_data if job_type == job_data.job_type else None)
-    monkeypatch.setattr(f"{MODULE}.load_job_data", _mock)
+    monkeypatch.setattr("src.main_app.jobs.job_executor.load_job_data", _mock)
     return _mock
 
 
 @pytest.fixture
 def mock_build_job_user(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock(side_effect=lambda username: {"username": username, "access_token": "t"})
-    monkeypatch.setattr(f"{MODULE}.build_job_user", _mock)
+    monkeypatch.setattr("src.main_app.jobs.job_executor.build_job_user", _mock)
     return _mock
 
 
 @pytest.fixture
 def mock_signal(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock()
-    monkeypatch.setattr(f"{MODULE}.signal.signal", _mock)
+    monkeypatch.setattr("src.main_app.jobs.job_executor.signal.signal", _mock)
     return _mock
 
 

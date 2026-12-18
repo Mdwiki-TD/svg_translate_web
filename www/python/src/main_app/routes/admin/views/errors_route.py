@@ -84,6 +84,10 @@ class ErrorDashboardView(BaseMethodView):
 
     decorators = [admin_required]
 
+    VIEW_PATHS = [
+        ("dashboard", "/", {"file_name": None}),
+        ("dashboard", "/<string:file_name>"),
+    ]
     # ---- file selection -------------------------------------------------
 
     @staticmethod

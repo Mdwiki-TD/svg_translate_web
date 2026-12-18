@@ -38,7 +38,7 @@ class JobExecutor:
     def __init__(
         self,
         jobs_service: JobsDbService | None = None,
-        session: SESSION_VAR | None = None,  # SESSION_VAR = Session | scoped_session[session.Session]
+        session: SESSION_VAR | None = None,
     ) -> None:
         self.session = session or db_session
         self.svc = jobs_service or JobsDbService(session=self.session)
@@ -97,7 +97,7 @@ class JobExecutor:
             user,
             cancel_event,
         )
-        return self._execute(job_id, job_data, runner_data)
+        return self._execute_new(job_id, job_data, runner_data)
 
     def _execute(self, job_id: int, job_data: JobData, runner_data: JobsRunner) -> int:
         # The worker's own run() records status via before_run/after_run, but its constructor
