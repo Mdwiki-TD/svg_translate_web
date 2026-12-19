@@ -102,9 +102,11 @@ def mock_crop_services(monkeypatch: pytest.MonkeyPatch, tmp_path, mock_base_work
         "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.files_processor.FileReferenceUpdater.update_template_page_file_reference",
         mocks["update_template_page_file_reference"],
     )
+    _mock_settings_class = MagicMock()
+    _mock_settings_class.load.return_value = mocks["settings"]
     monkeypatch.setattr(
-        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.files_processor.Settings.load",
-        MagicMock(return_value=mocks["settings"]),
+        "src.main_app.jobs_workers.admin_jobs_workers.crop_main_files.files_processor.Settings",
+        _mock_settings_class,
     )
 
     return mocks

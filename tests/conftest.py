@@ -300,6 +300,7 @@ def mock_base_worker(monkeypatch: pytest.MonkeyPatch):
         "save_result": MagicMock(),
         "update_job_status": MagicMock(),
         "update_job_status_with_retry": MagicMock(),
+        "is_cancel_file_exist": MagicMock(return_value=False),
     }
     monkeypatch.setattr(
         "src.main_app.jobs.base_worker.WikiSiteClient.get_user_site",
@@ -313,5 +314,9 @@ def mock_base_worker(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         "src.main_app.jobs.base_worker.JobFilesService.save_result",
         mocks["save_result"],
+    )
+    monkeypatch.setattr(
+        "src.main_app.jobs.base_worker.JobFilesService.is_cancel_file_exist",
+        mocks["is_cancel_file_exist"],
     )
     return mocks
