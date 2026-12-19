@@ -62,7 +62,7 @@ if sys:
     # Initialize environment variables and imports before tests run
     from src.bootstrap import EnvironmentInitializer
 
-    EnvironmentInitializer.setup()
+    EnvironmentInitializer.setup(load_env=False)
 
 
 # Import after environment setup

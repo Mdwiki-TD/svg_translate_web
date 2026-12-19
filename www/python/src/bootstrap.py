@@ -14,7 +14,7 @@ class EnvironmentInitializer:
     _initialized: bool = False
 
     @classmethod
-    def setup(cls, env_path: Path | str | None = None) -> None:
+    def setup(cls, env_path: Path | str | None = None, load_env: bool = True) -> None:
         """
         Load environment variables and inject required dynamic module paths.
         Ensures execution happens only once per runtime.
@@ -23,17 +23,20 @@ class EnvironmentInitializer:
             logger.warning("Environment already initialized")
             return
 
-        cls._load_environment(env_path)
-        cls._setup_copy_svg_translation_path()
-        cls._initialized = True
-
-    @staticmethod
-    def _load_environment(env_path: Path | str | None = None) -> None:
-        """Locate and load the .env file into os.environ."""
         if env_path:
             env_path = Path(env_path)
 
         env_path = env_path if env_path and env_path.is_file() else None
+
+        if env_path is not None or load_env is True:
+            cls._load_environment(env_path)
+
+        cls._setup_copy_svg_translation_path()
+        cls._initialized = True
+
+    @staticmethod
+    def _load_environment(env_path: Path | None = None) -> None:
+        """Locate and load the .env file into os.environ."""
 
         try:
             load_dotenv(dotenv_path=env_path)
