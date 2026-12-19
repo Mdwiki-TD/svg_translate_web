@@ -112,11 +112,11 @@ def test_create_app_jinja_env_configured(monkeypatch):
     monkeypatch.setenv("FLASK_SECRET_KEY", "test-secret")
 
     from src.main_app import AppFactory
-    from src.main_app.config import get_settings
+    from src.main_app.config import Settings
 
-    get_settings.cache_clear()
+    Settings.load.cache_clear()
     app = AppFactory.create(TestingConfig)
 
     assert "short_url" in app.jinja_env.filters
 
-    get_settings.cache_clear()
+    Settings.load.cache_clear()

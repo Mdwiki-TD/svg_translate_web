@@ -11,7 +11,9 @@ from werkzeug.wrappers import Response
 @pytest.fixture
 def mock_settings(monkeypatch: pytest.MonkeyPatch):
     _mock = Mock()
-    monkeypatch.setattr("src.main_app.routes.public.views.jobs_utils_bp.get_settings", Mock(return_value=_mock))
+    _mock_settings_class = Mock()
+    _mock_settings_class.load.return_value = _mock
+    monkeypatch.setattr("src.main_app.routes.public.views.jobs_utils_bp.Settings", _mock_settings_class)
     return _mock
 
 

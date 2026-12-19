@@ -6,14 +6,14 @@ import logging
 
 from itsdangerous import BadSignature, BadTimeSignature, URLSafeTimedSerializer
 
-from ...config import get_settings
+from ...config import Settings
 
 logger = logging.getLogger(__name__)
 
 
 def _build_serializer(purpose: str) -> URLSafeTimedSerializer:
     """Create a serializer whose salt is scoped to a single purpose."""
-    settings = get_settings()
+    settings = Settings.load()
     return URLSafeTimedSerializer(
         settings.security.secret_key,
         salt=f"{settings.security.salt}-{purpose}",
@@ -33,7 +33,7 @@ class SignedTokenService:
         self.uid_serializer = uid_serializer or _build_serializer("uid")
         self.state_serializer = state_serializer or _build_serializer("oauth-state")
 
-        self.settings = get_settings()
+        self.settings = Settings.load()
         self.max_age = max_age if max_age is not None else self.settings.cookie.max_age
 
     # ---- user id tokens ----

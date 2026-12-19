@@ -5,6 +5,7 @@ from __future__ import annotations
 import signal
 import threading
 from collections.abc import Callable
+from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
@@ -18,28 +19,37 @@ from src.main_app.jobs.job_executor import (
     JobExecutor,
 )
 
-MODULE = "src.main_app.jobs.job_executor"
 _UNSET = object()
 
 
 @pytest.fixture
 def mock_load_job_data(monkeypatch: pytest.MonkeyPatch, job_data: Any) -> MagicMock:
     _mock = MagicMock(side_effect=lambda job_type: job_data if job_type == job_data.job_type else None)
-    monkeypatch.setattr(f"{MODULE}.load_job_data", _mock)
+    monkeypatch.setattr("src.main_app.jobs.job_executor.load_job_data", _mock)
     return _mock
 
 
 @pytest.fixture
 def mock_build_job_user(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock(side_effect=lambda username: {"username": username, "access_token": "t"})
-    monkeypatch.setattr(f"{MODULE}.build_job_user", _mock)
+    monkeypatch.setattr("src.main_app.jobs.job_executor.build_job_user", _mock)
+    return _mock
+
+
+@pytest.fixture
+def mock_safe_session(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    """Replace ``safe_session`` with a context-manager that yields a MagicMock."""
+    _session = MagicMock()
+    _mock = MagicMock()
+    _mock.return_value = contextmanager(lambda: (yield _session))()
+    monkeypatch.setattr("src.main_app.jobs.job_executor.safe_session", _mock)
     return _mock
 
 
 @pytest.fixture
 def mock_signal(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock()
-    monkeypatch.setattr(f"{MODULE}.signal.signal", _mock)
+    monkeypatch.setattr("src.main_app.jobs.job_executor.signal.signal", _mock)
     return _mock
 
 
@@ -62,7 +72,7 @@ def make_jobs_service(make_job_record: Callable[..., SimpleNamespace]) -> Callab
     return _factory
 
 
-pytestmark = pytest.mark.usefixtures("mock_load_job_data", "mock_build_job_user")
+pytestmark = pytest.mark.usefixtures("mock_load_job_data", "mock_build_job_user", "mock_safe_session")
 
 
 class TestEarlyExits:
@@ -222,9 +232,10 @@ class TestSignalHandlers:
         mock_signal: MagicMock,
     ) -> None:
         svc = make_jobs_service()
+        mock_session = MagicMock()
         results: list[int] = []
 
-        thread = threading.Thread(target=lambda: results.append(JobExecutor(svc).run(7)))
+        thread = threading.Thread(target=lambda: results.append(JobExecutor(svc, session=mock_session).run(7)))
         thread.start()
         thread.join(5)
 

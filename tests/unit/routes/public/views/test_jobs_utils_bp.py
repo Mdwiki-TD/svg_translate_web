@@ -26,7 +26,7 @@ class TestServeDownloadMainFile:
         mock_settings = MagicMock()
         mock_settings.paths.flask_data_dir = str(main_files)
         monkeypatch.setattr(
-            "src.main_app.routes.public.views.jobs_utils_bp.get_settings", Mock(return_value=mock_settings)
+            "src.main_app.routes.public.views.jobs_utils_bp.Settings.load", Mock(return_value=mock_settings)
         )
         admin_user = MagicMock(is_active_admin=True)
         monkeypatch.setattr(
@@ -83,7 +83,7 @@ class TestDownloadAllMainFiles:
         mock_settings2 = MagicMock()
         mock_settings2.paths.flask_data_dir = "/tmp"
         monkeypatch.setattr(
-            "src.main_app.routes.public.views.jobs_utils_bp.get_settings", Mock(return_value=mock_settings2)
+            "src.main_app.routes.public.views.jobs_utils_bp.Settings.load", Mock(return_value=mock_settings2)
         )
 
         resp = test_client.get("/jobs_utils/download_main_files/download-all")

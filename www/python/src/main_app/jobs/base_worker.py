@@ -12,7 +12,7 @@ from mwclient.client import Site
 from sqlalchemy.orm.exc import StaleDataError
 
 from ..clients.api_services import WikiSiteClient
-from ..config import Settings, get_settings
+from ..config import Settings
 from ..database import db_session
 from ..database.services import SESSION_VAR, JobsDbService
 from .jobs_files_service import JobFilesService
@@ -63,7 +63,7 @@ class BaseObjectsJobWorker[TResult: SharedworkerObject](ABC):
         self.session = session or db_session
         self.wikisite_client = wikisite_client or WikiSiteClient()
         self.jobs_service = jobs_service or JobsDbService(session=self.session)
-        self.app_settings = app_settings or get_settings()
+        self.app_settings = app_settings or Settings.load()
 
         if data.job_for_admin:
             jobs_dir = self.app_settings.paths.admin_jobs_path

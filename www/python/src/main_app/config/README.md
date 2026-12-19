@@ -41,7 +41,7 @@ Config (base)
 
 - All config objects are `@dataclass(frozen=True)` — **immutable after creation**
 - `Settings` is the root container with nested config objects
-- `get_settings()` is `@lru_cache(maxsize=1)` — singleton pattern
+- `Settings.load()` is `@lru_cache(maxsize=1)` — singleton pattern
 - Environment variables are read at module import time
 - Validation: `FLASK_SECRET_KEY` and OAuth config are required (raise `RuntimeError`)
 - `TestingConfig` uses SQLite in-memory and disables CSRF

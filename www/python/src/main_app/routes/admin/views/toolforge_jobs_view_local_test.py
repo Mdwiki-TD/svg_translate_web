@@ -19,8 +19,10 @@ class ToolforgeTestJobsView:
     NAME = "tfj_test"
     URL_PREFIX = "/tfj/_test"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    view_funcs = []
+
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register jobs URL rules on the provided blueprint."""
         ToolforgeJobsView.register(
             bp=bp,

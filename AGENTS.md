@@ -66,7 +66,7 @@ from .utils.verify import verify_required_fields
 ### Naming Conventions
 
 -   **Classes**: `PascalCase` (e.g., `TaskStorePyMysql`, `DbConfig`)
--   **Functions/Methods**: `snake_case` (e.g., `get_settings`, `format_task`)
+-   **Functions/Methods**: `snake_case` (e.g., `Settings.load`, `format_task`)
 -   **Variables**: `snake_case` (e.g., `task_id`, `file_name`)
 -   **Constants**: `UPPER_SNAKE_CASE` (e.g., `TASK_STORE`, `MAX_RETRIES`)
 -   **Private**: prefix with `_` (e.g., `_load_db_data`, `_cleanup_connections`)

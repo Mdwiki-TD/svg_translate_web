@@ -17,7 +17,7 @@ from flask import g, make_response, redirect, session, url_for
 from mwoauth import AccessToken
 from werkzeug.wrappers import Response as WerkzeugResponse
 
-from ...config import Settings, get_settings
+from ...config import Settings
 from ...database import db_session
 from ...database.services import UsersDbService
 from ..cookies import SignedTokenService
@@ -44,7 +44,7 @@ class AuthFlowService:
         self.user_svc = user_svc or UsersDbService(session=db_session)
         self.token_signer = token_signer or SignedTokenService()
 
-        self.app_settings = app_settings or get_settings()
+        self.app_settings = app_settings or Settings.load()
         self.oauth_service = oauth_service or OAuthService(
             consumer_key=self.app_settings.oauth.consumer_key,
             consumer_secret=self.app_settings.oauth.consumer_secret,

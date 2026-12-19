@@ -64,6 +64,17 @@ class WtpRef:
     def load(cls, ref: wtp.Tag) -> WtpRef:
         return cls(tag=ref)
 
+    @staticmethod
+    def is_same_content(a: WtpRef, b: WtpRef) -> bool:
+        """Return True if two refs carry the same citation (group and contents)."""
+        return a.group == b.group and a.contents.strip() == b.contents.strip()
+
+    def with_name(self, name: str) -> WtpRef:
+        """Return a copy of this ref carrying a different name."""
+        clone = wtp.Tag(self.tag_str)
+        clone.set_attr("name", name)
+        return WtpRef(tag=clone)
+
 
 @dataclass
 class WtpRefs:
@@ -77,9 +88,7 @@ class WtpRefs:
         text: str = "",
         parsed: wtp.WikiText | None = None,
     ) -> WtpRefs:
-        return cls(
-            parsed=parsed or wtp.parse(text),
-        )
+        return cls(parsed=parsed or wtp.parse(text))
 
     # ---------- helpers ----------
 
@@ -104,6 +113,85 @@ class WtpRefs:
     def list_wtpref_to_dict(data: list[WtpRef]) -> dict[tuple[str, str], WtpRef]:
         # use match_key to match name and group, (self.name, self.group)
         return {x.match_key: x for x in data}
+
+    @staticmethod
+    def remove_duplicate(text: str) -> str:
+        """
+        Remove duplicate references by converting them to self-closing tags
+
+        First occurrence keeps full content, subsequent references become <ref name="..."/>
+
+        Args:
+            text: Text containing citations
+
+        Returns:
+            Text with duplicate references converted to self-closing tags
+        """
+        ref_obj = WtpRefs.load(text)
+
+        seen: set[tuple[str, str]] = set()
+        edits: list[tuple[tuple[int, int], str]] = []
+
+        # Walk refs in document order so the first occurrence is the one kept
+        for r in sorted(ref_obj.all_refs, key=lambda x: x.span[0]):
+            if not r.name or r.is_self_closing():
+                continue
+
+            if r.match_key not in seen:
+                seen.add(r.match_key)
+                continue
+
+            edits.append((r.span, r.to_short()))
+
+        # Apply from the end so earlier spans stay valid
+        for (start, end), short in reversed(edits):
+            text = text[:start] + short + text[end:]
+
+        logger.info("Replaced %d duplicate refs with short refs", len(edits))
+        return text
+
+    @staticmethod
+    def expand_short_refs(text: str) -> str:
+        """Expand short references using full definitions within the same text.
+
+        Args:
+            text: The page text containing short references and their definitions.
+
+        Returns:
+            The text with short references expanded to their full definitions.
+        """
+        loader = WtpRefs.load(text)
+        short_refs = loader.short_refs
+
+        if not short_refs:
+            return text
+
+        full_refs = WtpRefs.list_wtpref_to_dict(loader.full_named_refs)
+
+        logger.debug("short_refs: %d", len(short_refs))
+
+        for cite in short_refs:
+            match_key = cite.match_key
+            short_tag = cite.tag_str
+
+            if not match_key or not short_tag:
+                continue
+
+            expanded_ref = full_refs.get(match_key)
+
+            if not expanded_ref:
+                continue
+
+            logger.debug(
+                "name=(%s), short_tag=(%s), full_ref=(%s)",
+                match_key,
+                short_tag,
+                expanded_ref.tag_str,
+            )
+
+            text = text.replace(short_tag, expanded_ref.tag_str)
+
+        return text
 
 
 __all__ = [

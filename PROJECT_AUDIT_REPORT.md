@@ -43,7 +43,7 @@
 -   **Common technical debt**:
     -   Thread-based job execution (no persistence, no retry after crash, no horizontal scaling)
     -   No database migration files despite Flask-Migrate being configured
-    -   `lru_cache` on `get_settings()` with no invalidation mechanism
+    -   `lru_cache` on `Settings.load()` with no invalidation mechanism
     -   Missing API documentation
 
 -   **Dependency issues**:

@@ -329,6 +329,7 @@ class Settings:
     # cors: CorsConfig
 
     @classmethod
+    @lru_cache(maxsize=1)
     def load(cls) -> Settings:
         """
         Initialize and return a cached Settings object.
@@ -361,23 +362,9 @@ class Settings:
         for dir_name in self.paths.all_paths():
             dir_name.mkdir(parents=True, exist_ok=True)
 
-
-@lru_cache(maxsize=1)
-def get_settings() -> Settings:
-    """
-    Assemble and return the application's Settings populated from environment variables.
-
-    Reads and validates required environment variables, builds cookie, OAuth, path, and database configurations, and returns a consolidated Settings instance.
-
-    Returns:
-        Settings: The populated application settings.
-
-    Raises:
-        RuntimeError: If FLASK_SECRET_KEY is not set.
-        RuntimeError: If OAUTH_ENCRYPTION_KEY is missing.
-        RuntimeError: If the OAuth configuration (OAUTH_MWURI, OAUTH_CONSUMER_KEY, OAUTH_CONSUMER_SECRET) is incomplete.
-    """
-    return Settings.load()
+    @staticmethod
+    def cache_clear() -> None:
+        Settings.load.cache_clear()
 
 
 __all__ = [
@@ -390,5 +377,4 @@ __all__ = [
     "SecurityConfig",
     "SessionConfig",
     "Settings",
-    "get_settings",
 ]

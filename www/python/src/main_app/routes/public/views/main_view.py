@@ -13,7 +13,7 @@ from flask import (
 from flask.wrappers import Response
 
 from ....jobs_workers.public_jobs_workers.copy_svg_langs import CopySvgLangsForm
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -74,23 +74,18 @@ class MainToolinfoView(BaseMethodView):
         )
 
 
-class MainView:
+class MainView(BaseViewsRegistrar):
     """Registrar for the main application views."""
 
     NAME = "main"
     URL_PREFIX = ""
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
-        """Register main URL rules on the provided blueprint."""
-        view_funcs = [
-            IndexView,
-            FaviconView,
-            MainHealthView,
-            MainToolinfoView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+    view_funcs = [
+        IndexView,
+        FaviconView,
+        MainHealthView,
+        MainToolinfoView,
+    ]
 
 
 __all__ = [

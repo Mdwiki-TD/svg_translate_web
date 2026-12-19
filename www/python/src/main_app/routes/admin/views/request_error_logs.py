@@ -15,7 +15,7 @@ from flask import Blueprint, redirect, render_template, request, url_for
 from ....database import db_session
 from ....database.services.error_log_service import DETAIL_RETENTION_DAYS, ErrorLogDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -137,14 +137,16 @@ class ErrorPathHistoryView(ErrorLogsBase):
         )
 
 
-class CheckErrorLogsView:
+class CheckErrorLogsView(BaseViewsRegistrar):
     """Registrar class to bind the error logs MethodViews to a Blueprint."""
 
     NAME = "error_logs"
     URL_PREFIX = "/error-logs"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    view_funcs = []
+
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register error logs URL rules on the provided blueprint."""
         bp.add_url_rule("/", view_func=ErrorLogsView.as_view("error_logs"))
         bp.add_url_rule("/statistics", view_func=ErrorLogsStatisticsView.as_view("error_logs_statistics"))

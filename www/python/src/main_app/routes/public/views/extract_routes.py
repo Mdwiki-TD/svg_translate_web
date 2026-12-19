@@ -143,8 +143,8 @@ class ExtractView:
     NAME = "extract"
     URL_PREFIX = "/extract"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register extract URL rules on the provided blueprint."""
         bp.add_url_rule("/", view_func=ExtractDashboardView.as_view("dashboard"))
         bp.add_url_rule("/<string:file_name>", view_func=ExtractProcessView.as_view("extract_get"))

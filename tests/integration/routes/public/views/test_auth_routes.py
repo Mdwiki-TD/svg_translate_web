@@ -14,7 +14,7 @@ from urllib.parse import quote
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
-from src.main_app.config import get_settings
+from src.main_app.config import Settings
 from src.main_app.core.auth import AuthFlowService
 from src.main_app.core.cookies import SignedTokenService
 from src.main_app.core.rate_limit import (
@@ -79,7 +79,7 @@ class TestLogin:
         assert response.status_code == 302
         assert response.headers["Location"] == "https://auth.example"
 
-        app_settings = get_settings()
+        app_settings = Settings.load()
 
         with test_client.session_transaction() as sess:
             # Real session key from app_settings (oauth_state_nonce)
@@ -164,7 +164,7 @@ class TestCallback:
         state_nonce = "test-nonce"
         signed_state = SignedTokenService().sign_state_token(state_nonce)
 
-        app_settings = get_settings()
+        app_settings = Settings.load()
 
         # Seed session with state nonce + request token (real session keys)
         with test_client.session_transaction() as sess:

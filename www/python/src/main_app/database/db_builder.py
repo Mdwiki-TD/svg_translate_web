@@ -7,6 +7,7 @@ from typing import Any
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from .create_helper import create_tables, create_views
 from .exceptions import DatabaseInitError
@@ -31,7 +32,7 @@ class DatabaseBuilder:
         logger.debug("New connection established")
 
     @classmethod
-    def register_events(cls, engine) -> None:
+    def register_events(cls, engine: Engine) -> None:
         # Enable foreign keys for SQLite (used in tests)
         if engine.dialect.name == "sqlite":
             if not event.contains(engine, "connect", cls.enable_sqlite_foreign_keys):

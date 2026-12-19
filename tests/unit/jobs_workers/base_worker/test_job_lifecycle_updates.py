@@ -3,7 +3,6 @@ from __future__ import annotations
 import pytest
 from flask.app import Flask
 from sqlalchemy import text
-from src.main_app.database import db
 from src.main_app.database.models.jobs import JobRecord
 from src.main_app.database.services.jobs_service import JobsDbService
 from src.main_app.jobs.base_worker import BaseObjectsJobWorker
@@ -46,7 +45,7 @@ class TestJob(TestSetup):
             # This is expected to fail currently based on the issue description
             assert worker.result.status == "running"
 
-    def test_is_job_cancelled_detects_external_change(self, mock_app: Flask) -> None:
+    def test_is_job_cancelled_detects_external_change(self, mock_app: Flask, sqlite_db_session) -> None:
         with mock_app.app_context():
             job = self.jobs_service.create_job("mock_job_cancel_detect", "test_user")
 
@@ -56,9 +55,9 @@ class TestJob(TestSetup):
             assert self.jobs_service.is_job_cancelled(job.id) is False
 
             # Update status externally via a raw connection (bypassing ORM)
-            with db.engine.connect() as conn:
-                conn.execute(text("UPDATE jobs SET status = 'cancelled' WHERE id = :id"), {"id": job.id})
-                conn.commit()
+            # with db.engine.connect() as conn:
+            sqlite_db_session.execute(text("UPDATE jobs SET status = 'cancelled' WHERE id = :id"), {"id": job.id})
+            sqlite_db_session.commit()
 
             # Expire all ORM objects so they re-read from DB on next access
             self.sqlite_db_session.expire_all()
@@ -66,15 +65,15 @@ class TestJob(TestSetup):
             # Now self.jobs_service.is_job_cancelled should return True.
             assert self.jobs_service.is_job_cancelled(job.id) is True
 
-    def test_is_cancelled_sets_cancelled_at(self, mock_app: Flask) -> None:
+    def test_is_cancelled_sets_cancelled_at(self, mock_app: Flask, sqlite_db_session) -> None:
         with mock_app.app_context():
             job = self.jobs_service.create_job("mock_job_cancelled_at", "test_user")
             worker = MockWorker(job.id, "mock_job_cancelled_at")
 
             # Manually cancel in DB via raw connection (bypassing ORM)
-            with db.engine.connect() as conn:
-                conn.execute(text("UPDATE jobs SET status = 'cancelled' WHERE id = :id"), {"id": job.id})
-                conn.commit()
+            # with db.engine.connect() as conn:
+            sqlite_db_session.execute(text("UPDATE jobs SET status = 'cancelled' WHERE id = :id"), {"id": job.id})
+            sqlite_db_session.commit()
 
             # Expire all ORM objects so they re-read from DB on next access
             self.sqlite_db_session.expire_all()

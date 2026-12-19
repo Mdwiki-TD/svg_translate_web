@@ -13,7 +13,7 @@ from flask import (
 )
 from flask.wrappers import Response
 
-from ....config import get_settings
+from ....config import Settings
 from ...base import BaseMethodView
 from ..routes_services.compare import analyze_file
 from ..routes_services.explorer_utils import (
@@ -26,13 +26,13 @@ logger = logging.getLogger(__name__)
 
 def load_thumb_path() -> Path:
     """Return configured path for thumbnail storage."""
-    app_settings = get_settings()
+    app_settings = Settings.load()
     return Path(app_settings.paths.flask_data_dir / "svg_data_thumb")
 
 
 def load_svg_data_path() -> Path:
     """Return configured path for SVG data storage."""
-    app_settings = get_settings()
+    app_settings = Settings.load()
     return Path(app_settings.paths.flask_data_dir / "svg_data")
 
 
@@ -219,8 +219,8 @@ class ExplorerView:
     NAME = "explorer"
     URL_PREFIX = "/explorer"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register all explorer URL rules on the provided blueprint."""
         bp.add_url_rule("/", view_func=ExplorerMainView.as_view("main"))
 

@@ -15,9 +15,9 @@ MODULE = "src.main_app.jobs.backends.backend_registry"
 
 
 @pytest.fixture
-def mock_get_settings(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+def mock_settings_load(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     _mock = MagicMock(return_value=SimpleNamespace(jobs=SimpleNamespace(backend="thread")))
-    monkeypatch.setattr(f"{MODULE}.get_settings", _mock)
+    monkeypatch.setattr(f"{MODULE}.Settings.load", _mock)
     return _mock
 
 
@@ -40,11 +40,11 @@ def make_backend_cls() -> type:
 
 
 class TestGetBackendName:
-    def test_returns_the_configured_backend(self, mock_get_settings: MagicMock) -> None:
+    def test_returns_the_configured_backend(self, mock_settings_load: MagicMock) -> None:
         assert BackendRegistry().get_backend_name() == "thread"
 
-    def test_ignores_the_job_type(self, mock_get_settings: MagicMock) -> None:
-        mock_get_settings.return_value.jobs.backend = "toolforge"
+    def test_ignores_the_job_type(self, mock_settings_load: MagicMock) -> None:
+        mock_settings_load.return_value.jobs.backend = "toolforge"
 
         assert BackendRegistry().get_backend_name("anything") == "toolforge"
 
@@ -57,7 +57,7 @@ class TestGetBackend:
 
         assert isinstance(registry.get_backend("fake"), fake_cls)
 
-    def test_defaults_to_the_configured_backend(self, mock_get_settings: MagicMock, make_backend_cls) -> None:
+    def test_defaults_to_the_configured_backend(self, mock_settings_load: MagicMock, make_backend_cls) -> None:
         registry = BackendRegistry()
         fake_cls = make_backend_cls()
         registry.register("thread", fake_cls)

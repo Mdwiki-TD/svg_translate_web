@@ -50,10 +50,11 @@ def fake_worker_cls() -> type:
         instances: list[FakeWorker] = []
         behaviour = "ok"
 
-        def __init__(self, runner: Any) -> None:
+        def __init__(self, runner: Any, **kwargs: Any) -> None:
             if type(self).behaviour == "ctor_error":
                 raise RuntimeError("boom in constructor")
             self.runner = runner
+            self.session = kwargs.get("session")
             type(self).instances.append(self)
 
         def run(self) -> dict[str, Any]:

@@ -16,7 +16,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 from flask.wrappers import Response
 
-from ....config import get_settings
+from ....config import Settings
 from ....decorators import admin_required
 from ....jobs_workers.admin_jobs_workers.download_main_files import ZipProvider
 from ...base import BaseMethodView
@@ -25,14 +25,14 @@ logger = logging.getLogger(__name__)
 
 
 def get_main_files_path() -> Path:
-    app_settings = get_settings()
+    app_settings = Settings.load()
     main_files_path = Path(app_settings.paths.flask_data_dir) / "main_files"
     main_files_path.mkdir(parents=True, exist_ok=True)
     return main_files_path
 
 
 def get_crop_main_files_path() -> Path:
-    app_settings = get_settings()
+    app_settings = Settings.load()
     crop_main_files_path = app_settings.paths.flask_data_dir / "crop_main_files"
     crop_main_files_path.mkdir(parents=True, exist_ok=True)
     return crop_main_files_path

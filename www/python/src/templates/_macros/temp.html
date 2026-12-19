@@ -91,10 +91,10 @@
 </div>
 {% endmacro %}
 
-{% macro card_tools() %}
+{% macro card_tools(default='open') %}
 <div class="card-tools">
     <button type="button" class="btn-tool" data-card-widget="collapse" aria-label="Toggle card">
-        <i class="fas fa-minus"></i>
+        <i class="fas {% if default == 'open' %}fa-minus{% else %}fa-plus{% endif %}"></i>
     </button>
 </div>
 {% endmacro %}
@@ -115,7 +115,7 @@
             <input type="hidden" value="" name="wpEdittime">
             <input type="hidden" value="" name="wpStarttime">
             <input type="hidden" value="" name="wpScrolltop" id="wpScrolltop">
-            <input type="hidden" value="12" name="parentRevId">
+            <input type="hidden" value="" name="parentRevId">
             <input type="hidden" value="wikitext" name="model">
             <input type="hidden" value="text/x-wiki" name="format">
             <input type="hidden" value="1" name="wpUltimateParam">

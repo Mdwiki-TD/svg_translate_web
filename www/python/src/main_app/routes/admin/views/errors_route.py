@@ -14,9 +14,9 @@ from pathlib import Path
 from flask import Blueprint, flash, render_template, request
 from markupsafe import Markup, escape
 
-from ....config import get_settings
+from ....config import Settings
 from ....decorators import admin_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ class LogPage:
 
 def get_log_dir() -> Path:
     """Return configured log directory path."""
-    return Path(get_settings().paths.log_dir)
+    return Path(Settings.load().paths.log_dir)
 
 
 def _int_arg(name: str, default: int, minimum: int, maximum: int | None = None) -> int:
@@ -84,6 +84,10 @@ class ErrorDashboardView(BaseMethodView):
 
     decorators = [admin_required]
 
+    VIEW_PATHS = [
+        ("dashboard", "/", {"file_name": None}),
+        ("dashboard", "/<string:file_name>"),
+    ]
     # ---- file selection -------------------------------------------------
 
     @staticmethod
@@ -215,14 +219,16 @@ class ErrorDashboardView(BaseMethodView):
         )
 
 
-class CheckErrorsView:
+class CheckErrorsView(BaseViewsRegistrar):
     """Registrar class to bind error checking MethodViews to a Blueprint."""
 
     NAME = "errors"
     URL_PREFIX = "/errors"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    view_funcs = []
+
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register error checking URL rules on the provided blueprint."""
         view = ErrorDashboardView.as_view("dashboard")
 

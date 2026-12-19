@@ -8,7 +8,7 @@ import logging
 
 from flask import g, request, session
 
-from ...config import get_settings
+from ...config import Settings
 from ..cookies.signing import SignedTokenService
 from .current_user import CurrentUser
 from .token_manager import TokenManager
@@ -27,7 +27,7 @@ class CurrentUserResolver:
     ) -> None:
         self.signer = signer or SignedTokenService()
         self.token_manager = token_manager or TokenManager()
-        self.cookie_name = cookie_name or get_settings().cookie.name
+        self.cookie_name = cookie_name or Settings.load().cookie.name
 
     @staticmethod
     def resolve_user_id(uid) -> int | None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from ...config import get_settings
+from ...config import Settings
 from .base import JobBackend
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ class BackendRegistry:
 
     def get_backend_name(self, job_type: str | None = None) -> str:
         """Return the backend name to use for a given job type."""
-        return get_settings().jobs.backend
+        return Settings.load().jobs.backend
 
     def get_backend(self, backend_name: str | None = None) -> JobBackend:
         """Instantiate and return the requested backend."""

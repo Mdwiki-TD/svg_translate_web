@@ -18,7 +18,7 @@ from ....app_services.new_wikitext import (
 )
 from ....clients.api_services import MwClientPage
 from ....clients.api_services.files_service import FilesService
-from ....config import get_settings
+from ....config import Settings
 from ....database import db_session
 from ....database.models import TemplateRecord
 from ....database.services import ChartsAndTemplatesDbService
@@ -44,7 +44,7 @@ class OneFileProcessor:
         self.site = site
         self.exists: dict[str, Any] = {}
         self.args = args
-        app_settings = get_settings()
+        app_settings = Settings.load()
         crop_main_files_path = app_settings.paths.flask_data_dir / "crop_main_files"
         self.original_dir = original_dir or crop_main_files_path / "original"
         self.cropped_dir = cropped_dir or crop_main_files_path / "cropped"

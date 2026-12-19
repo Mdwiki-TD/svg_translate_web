@@ -11,7 +11,7 @@ from flask import Flask, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 
 from .cli import CliFactory
-from .config import Config, ConfigLoader, get_settings
+from .config import Config, ConfigLoader, Settings
 from .core import CookieHeaderClient, csrf_init_app, filters, init_rate_limiter, migrate
 from .database import DatabaseBuilder, db
 from .routes import RequestContextHelper, RoutesFactory
@@ -66,7 +66,7 @@ class AppFactory:
         CliFactory.register(app)
 
         app.jinja_env.filters.update(filters)
-        get_settings().ensure_directories()
+        Settings.load().ensure_directories()
 
     @staticmethod
     def db_error_fallback():
@@ -82,7 +82,7 @@ class AppFactory:
 
     @staticmethod
     def inject_globals() -> dict[str, Any]:  # pragma: no cover - trivial wrapper
-        app_settings = get_settings()
+        app_settings = Settings.load()
 
         return RequestContextHelper.context_data(
             app_settings.other.wiki_domain,

@@ -24,6 +24,7 @@ from flask.app import Flask
 from flask.testing import FlaskClient
 from pytest_socket import disable_socket
 from sqlalchemy import text
+from sqlalchemy.engine import Engine
 
 if sys:
     # tempfile.gettempdir() returns the path to the system's directory for temporary files
@@ -38,7 +39,7 @@ if sys:
     sys.path.insert(0, str(_REPO / "www/python"))
 
     # ── Set ALL env vars before any src.* import ─────────────────────────────────
-    # config.py executes get_settings() at module level and raises RuntimeError
+    # config.py executes Settings.load() at module level and raises RuntimeError
     # if FLASK_SECRET_KEY is missing, so every env var must be set here first,
     # before any import that pulls in src.main_app.
     os.environ.setdefault("FLASK_SECRET_KEY", secrets.token_hex(16))
@@ -61,7 +62,7 @@ if sys:
     # Initialize environment variables and imports before tests run
     from src.bootstrap import EnvironmentInitializer
 
-    EnvironmentInitializer.setup()
+    EnvironmentInitializer.setup(load_env=False)
 
 
 # Import after environment setup
@@ -128,16 +129,16 @@ def test_client(mock_app: Flask) -> FlaskClient:
 # ── db fixtures ───────────────────────────────────────────────────────────────────
 
 
-def sqlite_view_functions(db) -> None:
+def sqlite_view_functions(engine: Engine) -> None:
     """Register MySQL-compatible functions used by views for SQLite tests."""
-    raw_connection = db.engine.raw_connection()
+    raw_connection = engine.raw_connection()
     raw_connection.create_function("now", 0, lambda: "2026-01-01")
     raw_connection.create_function("YEAR", 1, lambda value: int(str(value)[:4]))
     raw_connection.close()
 
 
 @pytest.fixture(autouse=True)
-def setup_db(mock_app: Flask):
+def setup_db(mock_app: Flask, sqlite_db_session):
     """
     Initialize an in-memory SQLite database for tests using Flask-SQLAlchemy.
 
@@ -148,14 +149,14 @@ def setup_db(mock_app: Flask):
 
     with mock_app.app_context():
         DatabaseBuilder.register_events(_db.engine)
-        sqlite_view_functions(_db)
+        sqlite_view_functions(_db.engine)
 
         create_tables(_db)
         create_views(_db)
 
         yield
 
-        db_session.remove()
+        sqlite_db_session.remove()
 
         # Drop views first (SQLite requires DROP VIEW, not DROP TABLE)
         with _db.engine.connect() as conn:
@@ -299,6 +300,7 @@ def mock_base_worker(monkeypatch: pytest.MonkeyPatch):
         "save_result": MagicMock(),
         "update_job_status": MagicMock(),
         "update_job_status_with_retry": MagicMock(),
+        "is_cancel_file_exist": MagicMock(return_value=False),
     }
     monkeypatch.setattr(
         "src.main_app.jobs.base_worker.WikiSiteClient.get_user_site",
@@ -312,5 +314,9 @@ def mock_base_worker(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         "src.main_app.jobs.base_worker.JobFilesService.save_result",
         mocks["save_result"],
+    )
+    monkeypatch.setattr(
+        "src.main_app.jobs.base_worker.JobFilesService.is_cancel_file_exist",
+        mocks["is_cancel_file_exist"],
     )
     return mocks

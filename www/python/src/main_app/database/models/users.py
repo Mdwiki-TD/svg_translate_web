@@ -4,10 +4,10 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, String, func, text
+from sqlalchemy import ForeignKey, LargeBinary, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
-from ..db_base import Model, db
+from ..db_base import Model
 from .base import TimestampMixin
 
 logger = logging.getLogger(__name__)
@@ -86,8 +86,8 @@ class UserTokenRecord(TimestampMixin, Model):
     )
 
     # LargeBinary maps strictly to Python bytes
-    access_token: Mapped[bytes] = mapped_column(db.LargeBinary(1024))
-    access_secret: Mapped[bytes] = mapped_column(db.LargeBinary(1024))
+    access_token: Mapped[bytes] = mapped_column(LargeBinary(1024))
+    access_secret: Mapped[bytes] = mapped_column(LargeBinary(1024))
 
     last_used_at: Mapped[datetime | None] = mapped_column(
         nullable=True,

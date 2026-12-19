@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
 from typing import Any, TypeVar
 
 from flask_sqlalchemy import session
@@ -13,17 +14,17 @@ from sqlalchemy import Select, func, inspect, select, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session, scoped_session
 
+from ..base import BaseModel
 from ..exceptions import RecordNotFoundError
 
 logger = logging.getLogger(__name__)
 
 SESSION_VAR = Session | scoped_session[session.Session]
 
-ModelT = TypeVar("ModelT")  # , bound=db.Model
 PKT = TypeVar("PKT")  # primary key type, e.g. int, str, uuid.UUID
 
 
-class CRUDService[ModelT]:
+class CRUDService[ModelT: BaseModel]:
     """
     Generic CRUD service wrapping a single SQLAlchemy model.
 
@@ -462,6 +463,14 @@ class CRUDService[ModelT]:
                 raise
             logger.warning("Connection dropped for %s, retrying once: %s", self.model_name, exc)
             return fn()
+
+    @staticmethod
+    def _utc_now(replace_tzinfo: bool = True) -> datetime:
+        """Naive UTC now, comparable with the DB's naive timestamps."""
+        now = datetime.now(UTC)
+        if replace_tzinfo:
+            now = now.replace(tzinfo=None)
+        return now
 
 
 __all__ = [

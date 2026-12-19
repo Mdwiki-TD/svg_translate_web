@@ -11,7 +11,6 @@ from .classes import (
     SecurityConfig,
     SessionConfig,
     Settings,
-    get_settings,
 )
 from .flask_config import (
     Config,
@@ -35,5 +34,4 @@ __all__ = [
     "Paths",
     "SecurityConfig",
     "SessionConfig",
-    "get_settings",
 ]
