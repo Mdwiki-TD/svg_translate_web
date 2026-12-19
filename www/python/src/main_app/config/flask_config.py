@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy.pool import NullPool
 
-from .classes import get_settings
+from .classes import Settings
 
 
 def build_engine_options(uri: str, *, cli: bool) -> dict[str, Any]:
@@ -80,7 +80,7 @@ class Config:
     module import time.
     """
 
-    _app_settings = get_settings()
+    _app_settings = Settings.load()
     # Flask core settings
     DEBUG: bool = False
     TESTING: bool = False

@@ -21,7 +21,7 @@ from flask.wrappers import Response
 from flask_wtf import FlaskForm
 
 from ...app_services.toolforge_views_service.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobLogsPage
-from ...config import get_settings
+from ...config import Settings
 from ...core.auth.current_user_resolver import CurrentUserResolver
 from ...database import db_session
 from ...database.exceptions import DuplicateRecordError
@@ -285,7 +285,7 @@ class BaseJobView(BaseMethodView):
     ) -> None:
         self.jobs_data_infos = jobs_data_infos
         self.bp_name = bp_name
-        self.app_settings = get_settings()
+        self.app_settings = Settings.load()
         self.details_layout = "admins/base1.html" if self.bp_name == "admin_panel.jobs" else "base.html"
 
         if self.bp_name == "admin_panel.jobs":

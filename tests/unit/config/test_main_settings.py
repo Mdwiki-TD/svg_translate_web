@@ -3,7 +3,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from src.main_app.config import get_settings
 from src.main_app.config.classes import (
     OAuthConfig,
     Paths,
@@ -87,10 +86,10 @@ def test_load_oauth_config():
     assert result.consumer_secret == "secret"
 
 
-def test_get_settings(tmp_path):
-    """Test get_settings function."""
+def test_settings_load(tmp_path):
+    """Test Settings.load function."""
     # Clear the LRU cache to ensure fresh call
-    get_settings.cache_clear()
+    Settings.load.cache_clear()
 
     with patch.dict(
         os.environ,
@@ -106,7 +105,7 @@ def test_get_settings(tmp_path):
             "MAIN_DIR": str(tmp_path / "test-data"),
         },
     ):
-        _settings = get_settings()
+        _settings = Settings.load()
 
         assert isinstance(_settings, Settings)
         assert _settings.security.secret_key == "test-secret-key"
@@ -116,18 +115,18 @@ def test_get_settings(tmp_path):
         assert _settings.sessions.request_token_key == "test-request"
 
     # Clean up cache
-    get_settings.cache_clear()
+    Settings.load.cache_clear()
 
 
-def test_get_settings_missing_secret_key():
-    """Test get_settings raises error when secret key is missing."""
+def testtest_settings_load_missing_secret_key():
+    """Test Settings.load raises error when secret key is missing."""
     with patch.dict(os.environ, {}, clear=True):
-        get_settings.cache_clear()
+        Settings.load.cache_clear()
         with pytest.raises(RuntimeError, match="FLASK_SECRET_KEY environment variable is required"):
-            get_settings()
+            Settings.load()
 
     # Clean up cache
-    get_settings.cache_clear()
+    Settings.load.cache_clear()
 
 
 def test_env_bool_with_whitespace():
@@ -168,9 +167,9 @@ def test_load_oauth_config_with_defaults():
 
 
 class TestConfig:
-    def test_get_settings_missing_oauth_encryption_key(self, tmp_path):
-        """Test get_settings raises error when OAuth is enabled but encryption key is missing."""
-        get_settings.cache_clear()
+    def testtest_settings_load_missing_oauth_encryption_key(self, tmp_path):
+        """Test Settings.load raises error when OAuth is enabled but encryption key is missing."""
+        Settings.load.cache_clear()
         with patch.dict(
             os.environ,
             {
@@ -183,12 +182,12 @@ class TestConfig:
             clear=True,
         ):
             with pytest.raises(RuntimeError, match="OAUTH_ENCRYPTION_KEY environment variable is required"):
-                get_settings()
-        get_settings.cache_clear()
+                Settings.load()
+        Settings.load.cache_clear()
 
-    def test_get_settings_missing_oauth_config(self, tmp_path):
-        """Test get_settings raises error when OAuth is enabled but OAuth config is incomplete."""
-        get_settings.cache_clear()
+    def testtest_settings_load_missing_oauth_config(self, tmp_path):
+        """Test Settings.load raises error when OAuth is enabled but OAuth config is incomplete."""
+        Settings.load.cache_clear()
         with patch.dict(
             os.environ,
             {
@@ -199,5 +198,5 @@ class TestConfig:
             clear=True,
         ):
             with pytest.raises(RuntimeError, match="MediaWiki OAuth configuration is incomplete"):
-                get_settings()
-        get_settings.cache_clear()
+                Settings.load()
+        Settings.load.cache_clear()

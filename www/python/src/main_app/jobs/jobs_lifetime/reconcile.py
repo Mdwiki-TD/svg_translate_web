@@ -10,7 +10,7 @@ from typing import Any
 from requests import HTTPError
 
 from ...clients.toolforge import ToolforgeJobsService
-from ...config import get_settings
+from ...config import Settings
 from ...database import db_session
 from ...database.models import JobRecord
 from ...database.services import JobsDbService
@@ -112,7 +112,7 @@ class ReconcileScheduleManager:
 
     def setup_schedule(self) -> None:
         """Create or update the scheduled reconcile job on Toolforge."""
-        app_settings = self._settings if self._settings is not None else get_settings()
+        app_settings = self._settings if self._settings is not None else Settings.load()
         jobs_cfg = app_settings.jobs
 
         self.toolforge_service.update_job(

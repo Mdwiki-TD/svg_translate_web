@@ -10,7 +10,7 @@ import requests
 from requests import HTTPError
 
 from ...clients.toolforge import ToolforgeJobsService
-from ...config import Settings, get_settings
+from ...config import Settings
 from ...database.models import JobRecord
 from ..objects import JobData
 from .base import JobBackend
@@ -35,7 +35,7 @@ class ToolforgeBackend(JobBackend):
         svc: ToolforgeJobsService | None = None,
         app_settings: Settings | None = None,
     ) -> None:
-        self.app_settings = app_settings or get_settings()
+        self.app_settings = app_settings or Settings.load()
         self.svc = svc or ToolforgeJobsService()
 
     def start(

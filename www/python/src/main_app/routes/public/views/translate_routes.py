@@ -21,7 +21,7 @@ from flask import (
 from ....app_services.copysvg_wrapper import InjectResult, SvgInjector, SvgTranslationExtractor
 from ....app_services.copysvg_wrapper.mapping import TranslationMapping
 from ....clients.api_services import FilesService, UploadService, WikiSiteClient
-from ....config import get_settings
+from ....config import Settings
 from ....decorators import oauth_required
 from ...base import BaseMethodView
 from ..routes_utils import RequestContextHelper
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 def get_session_dir(session_id: str) -> Path:
     """Get the path to a session's directory and ensure it exists."""
-    app_settings = get_settings()
+    app_settings = Settings.load()
     safe_session_id = "".join(c for c in session_id if c.isalnum())
     session_dir = app_settings.paths.flask_data_dir / "main_files/translate_sessions" / safe_session_id
     session_dir.mkdir(parents=True, exist_ok=True)
@@ -258,7 +258,7 @@ class TranslateSaveView(BaseMethodView):
         # Handle Action: Upload
         user_payload = RequestContextHelper.load_auth_payload(g._current_user)
 
-        app_settings = get_settings()
+        app_settings = Settings.load()
         site = WikiSiteClient().get_user_site(app_settings.other.wiki_domain, user_payload)
 
         if not site:

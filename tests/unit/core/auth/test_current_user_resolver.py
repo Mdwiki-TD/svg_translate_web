@@ -52,7 +52,7 @@ class TestLoadLoggedInUser:
 
         with (
             patch(
-                "src.main_app.core.auth.current_user_resolver.get_settings",
+                "src.main_app.core.auth.current_user_resolver.Settings.load",
                 return_value=mock_settings,
             ),
             mock_app.test_request_context(environ_overrides={"HTTP_COOKIE": "default_auth_cookie=signed-token"}),

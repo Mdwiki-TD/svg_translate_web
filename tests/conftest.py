@@ -39,7 +39,7 @@ if sys:
     sys.path.insert(0, str(_REPO / "www/python"))
 
     # ── Set ALL env vars before any src.* import ─────────────────────────────────
-    # config.py executes get_settings() at module level and raises RuntimeError
+    # config.py executes Settings.load() at module level and raises RuntimeError
     # if FLASK_SECRET_KEY is missing, so every env var must be set here first,
     # before any import that pulls in src.main_app.
     os.environ.setdefault("FLASK_SECRET_KEY", secrets.token_hex(16))

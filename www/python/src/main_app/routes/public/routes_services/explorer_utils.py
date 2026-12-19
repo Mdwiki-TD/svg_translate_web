@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from ....config import get_settings
+from ....config import Settings
 from ....database import db_session
 from ....database.services import TemplateDbService
 
@@ -31,7 +31,7 @@ class ExplorerDataService:
     def load_svg_data_path(self) -> Path:
         # return Path("I:/TOOLFORGE_TOOLS/copy-svg-langs.toolforge.org/data/svg_data")
         # return Path(__name__).parent.parent.parent / "svg_data"
-        app_settings = get_settings()
+        app_settings = Settings.load()
         return Path(app_settings.paths.flask_data_dir / "svg_data")
 
     def _validate_path_under_base(self, title: str, sub_dir: str) -> Path:

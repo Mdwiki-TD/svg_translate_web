@@ -25,7 +25,7 @@ from flask import (
 from flask_limiter.util import get_remote_address
 from werkzeug.wrappers import Response as WerkzeugResponse
 
-from ....config import get_settings
+from ....config import Settings
 from ....core.auth import AuthFlowService, CurrentUserResolver
 from ....core.rate_limit import callback_limit, login_limit
 from ...base import BaseMethodView, BaseViewsRegistrar
@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 class AuthBase(BaseMethodView):
     def __init__(self) -> None:
         self.flow = AuthFlowService()
-        self.cookie_key = get_settings().cookie.name
+        self.cookie_key = Settings.load().cookie.name
 
 
 class LoginView(AuthBase):
