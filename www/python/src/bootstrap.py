@@ -8,6 +8,25 @@ from dotenv import load_dotenv
 logger = logging.getLogger(__name__)
 
 
+class CheckDependencies:
+    @staticmethod
+    def _setup_copy_svg_translation_path() -> None:
+        """Check for CopySVGTranslation availability and dynamically append its path if configured."""
+        try:
+            from CopySVGTranslation import SVGTranslationService  # noqa: F401
+        except ImportError:
+            logger.warning("CopySVGTranslation library not found")
+            msg = """
+            Please run `pip install CopySVGTranslation`
+            """
+            logger.error(msg)
+
+    @classmethod
+    def check(cls) -> None:
+        """ """
+        cls._setup_copy_svg_translation_path()
+
+
 class EnvironmentInitializer:
     """Handles environment variable loading and dynamic path registrations."""
 
@@ -31,7 +50,7 @@ class EnvironmentInitializer:
         if env_path is not None or load_env is True:
             cls._load_environment(env_path)
 
-        cls._setup_copy_svg_translation_path()
+        CheckDependencies.check()
         cls._initialized = True
 
     @staticmethod
@@ -42,18 +61,6 @@ class EnvironmentInitializer:
             load_dotenv(dotenv_path=env_path)
         except Exception as exc:
             logger.warning("Failed to load .env file from %s: %s", env_path, exc)
-
-    @staticmethod
-    def _setup_copy_svg_translation_path() -> None:
-        """Check for CopySVGTranslation availability and dynamically append its path if configured."""
-        try:
-            from CopySVGTranslation import SVGTranslationService  # noqa: F401
-        except ImportError:
-            logger.warning("CopySVGTranslation library not found")
-            msg = """
-            Please run `pip install CopySVGTranslation`
-            """
-            logger.error(msg)
 
 
 __all__ = [
