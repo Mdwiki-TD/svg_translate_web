@@ -91,11 +91,7 @@ class AuthFlowService:
             logger.info("OAuth login started successfully, redirecting to MediaWiki")
         except (RuntimeError, Exception):
             logger.exception("Failed to start OAuth login")
-            return LoginStartResult(
-                success=False,
-                error_message="Failed to initiate OAuth login",
-                flash_category="danger",
-            )
+            return LoginStartResult.failed("Failed to initiate OAuth login")
 
         # ------------------
         # Store request token in session for the callback step
@@ -132,11 +128,7 @@ class AuthFlowService:
 
         if not request_token or not request_secret or not oauth_verifier:
             logger.warning("OAuth callback failed: missing request token or verifier")
-            return CallbackResult(
-                success=False,
-                error_message="Invalid OAuth verifier",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Invalid OAuth verifier")
 
         # 3. Exchange for access token
         query_string = urlencode(request_args)
@@ -148,56 +140,32 @@ class AuthFlowService:
             )
         except OAuthCallbackError as exc:
             logger.exception("OAuth callback failed: %s", exc)
-            return CallbackResult(
-                success=False,
-                error_message=str(exc),
-                flash_category=exc.flash_category,
-            )
+            return CallbackResult.failed(str(exc))
         except Exception as exc:
             logger.exception("OAuth callback failed: %s", exc)
-            return CallbackResult(
-                success=False,
-                error_message="OAuth login failed. Please try again.",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("OAuth login failed. Please try again.")
 
         # 4. Identify user
         try:
             identity = self.oauth_service.identify(token_data)
         except OAuthIdentityError:
             logger.exception("OAuth identity verification failed")
-            return CallbackResult(
-                success=False,
-                error_message="Failed to verify OAuth identity",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Failed to verify OAuth identity")
         except OAuthCallbackError as exc:
             logger.exception("OAuth callback failed: %s", exc)
-            return CallbackResult(
-                success=False,
-                error_message=str(exc),
-                flash_category=exc.flash_category,
-            )
+            return CallbackResult.failed(str(exc))
 
         username = identity.get("username") or identity.get("name") or ""
         if not username:
             logger.error("OAuth callback failed: missing username in identity")
-            return CallbackResult(
-                success=False,
-                error_message="Missing username in OAuth identity",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Missing username in OAuth identity")
 
         # 5. Resolve / create user record
         try:
             user_id = self._resolve_user_id_db(username)
         except Exception as exc:
             logger.exception("Failed to resolve user ID: %s", exc)
-            return CallbackResult(
-                success=False,
-                error_message="Failed to resolve user ID",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Failed to resolve user ID")
 
         # 6. Persist encrypted token
         saved_token = self.token_manager.save_token(
@@ -207,20 +175,12 @@ class AuthFlowService:
         )
         if saved_token is None:
             logger.error("OAuth callback failed while saving user credentials")
-            return CallbackResult(
-                success=False,
-                error_message="Failed to save user credentials",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Failed to save user credentials")
 
         user_record = self.token_manager.get_authenticated_user(user_id)
         if not user_record:
             logger.error("OAuth callback failed while saving user credentials")
-            return CallbackResult(
-                success=False,
-                error_message="Failed to load user credentials",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Failed to load user credentials")
 
         # 7. Session + response cookies
         session["uid"] = user_id
@@ -238,28 +198,16 @@ class AuthFlowService:
         expected_state = session.pop(self.oauth_state_nonce, None)
         if not expected_state:
             logger.warning("OAuth callback failed: missing expected state token in session")
-            return CallbackResult(
-                success=False,
-                error_message="Missing expected OAuth state token",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Missing expected OAuth state token")
 
         if not returned_state:
             logger.warning("OAuth callback failed: missing returned state")
-            return CallbackResult(
-                success=False,
-                error_message="Missing returned OAuth state token",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("Missing returned OAuth state token")
 
         verified_state = self.token_signer.verify_state_token(returned_state)
         if verified_state != expected_state:
             logger.warning("OAuth callback failed: state mismatch")
-            return CallbackResult(
-                success=False,
-                error_message="oauth-state-mismatch",
-                flash_category="danger",
-            )
+            return CallbackResult.failed("oauth-state-mismatch")
         return None
 
     def _resolve_user_id_db(self, username: str) -> int:
@@ -304,28 +252,31 @@ class AuthFlowService:
             user_id = self.token_signer.extract_user_id(cookie_value)
             logger.debug("Extracted user_id from cookie: %s", user_id)
 
-        message = "Session cleared."
-        flash_category = "info"
+        response = make_response(redirect(index_url))
+        response.delete_cookie(self.cookie_settings.name, path="/")
+        g._current_user = None
 
         # delete user token if possible
         if isinstance(user_id, int):
             try:
                 self.token_manager.delete_token(user_id)
-                message = "You have been logged out successfully."
                 logger.info("User token deleted for user_id: %s", user_id)
+                return LogoutResult(
+                    success=True,
+                    response=response,
+                    messages=[("You have been logged out successfully.", "success")],
+                )
             except Exception:
                 logger.exception("Failed to delete user token during logout")
-                message = "Error while clearing OAuth credentials."
-                flash_category = "danger"
-
-        response = make_response(redirect(index_url))
-        response.delete_cookie(self.cookie_settings.name, path="/")
-        g._current_user = None
-
+                return LogoutResult(
+                    success=False,
+                    response=response,
+                    messages=[("Error while clearing OAuth credentials.", "danger")],
+                )
         return LogoutResult(
+            success=True,
             response=response,
-            message=message,
-            flash_category=flash_category,
+            messages=[("Session cleared.", "success")],
         )
 
 

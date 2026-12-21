@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from flask import Blueprint, Response
+from flask import Blueprint, Response, flash
 from flask.views import MethodView
 from werkzeug.wrappers import Response as WerkzeugResponse
 
@@ -46,6 +46,12 @@ class BaseMethodView(MethodView):
 
     # (VIEW_NAME, VIEW_PATH)
     VIEW_PATHS: list[tuple[str, str] | tuple[str, str, dict]] = []
+
+    @staticmethod
+    def _flash_all(messages: list[tuple[str, str]]) -> None:
+        """Flash every message returned by the service."""
+        for text, category in messages:
+            flash(text, category)
 
 
 class BaseViewsRegistrar:

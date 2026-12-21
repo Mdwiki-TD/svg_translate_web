@@ -10,9 +10,8 @@ IDENTITY_ERROR_MESSAGE = "We couldn't verify your MediaWiki identity. Please try
 class OAuthCallbackError(Exception):
     """Raised when a step of the OAuth callback fails."""
 
-    def __init__(self, message: str, *, flash_category: str = "danger") -> None:
+    def __init__(self, message: str) -> None:
         super().__init__(message)
-        self.flash_category = flash_category
 
 
 class OAuthIdentityError(Exception):

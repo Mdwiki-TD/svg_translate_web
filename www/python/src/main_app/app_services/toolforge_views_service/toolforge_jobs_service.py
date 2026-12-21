@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 # Failures a page turns into flash messages instead of raising. DaciteError is raised when
 # the API answers with a shape that toolforge_api_types does not expect.
-_API_ERRORS = (requests.RequestException, ValueError, OSError, DaciteError)
+API_ERRORS = (requests.RequestException, ValueError, OSError, DaciteError)
 
 # Toolforge API message levels mapped to flash categories.
 _LEVEL_TO_CATEGORY = {
@@ -110,9 +110,9 @@ class JobsPageService(JobsPageServiceHelpers):
             if isinstance(exc, ToolforgeApiError):
                 # Handle HTTP errors and API errors specifically
                 # The client already parsed the bare error body (ResponseMessages).
-                messages = self._convert_messages(self._extract_messages(exc.messages))
+                messages = self._extract_and_convert_messages(exc.messages)
             else:
-                messages = self._convert_messages(self._extract_messages(self._body_of(exc.response)))
+                messages = self._extract_and_convert_messages(self._body_of(exc.response))
 
             msg = self._message_by_code(action, exc.response.status_code)
             if msg[0]:  # ("", "") means no specific text for this status code
@@ -135,7 +135,7 @@ class JobsPageService(JobsPageServiceHelpers):
 
         try:
             payload = self.toolforge.list_jobs()
-        except _API_ERRORS as exc:
+        except API_ERRORS as exc:
             return JobsPage(
                 messages=self._failure_messages(action, exc),
                 error=True,
@@ -151,7 +151,7 @@ class JobsPageService(JobsPageServiceHelpers):
         return JobsPage(
             jobs=jobs,
             status_summary=dict(summary),
-            messages=self._convert_messages(self._extract_messages(payload)),
+            messages=self._extract_and_convert_messages(payload),
         )
 
     def build_images_page(self) -> ImagesPage:
@@ -168,35 +168,38 @@ class JobsPageService(JobsPageServiceHelpers):
         """Fetch the current Toolforge resource quotas."""
         try:
             payload = self.toolforge.quotas()
-        except _API_ERRORS as exc:
+        except API_ERRORS as exc:
             return QuotasPage(messages=self._failure_messages("load Toolforge quotas", exc), error=True)
 
         return QuotasPage(
             quota=payload.quota,
-            messages=self._convert_messages(self._extract_messages(payload)),
+            messages=self._extract_and_convert_messages(payload),
         )
 
     def create_job(self, data: dict[str, Any]) -> JobActionResult:
         """Create a job and retain its name for the post-creation redirect."""
-        action = f"create job '{data.get('name', 'webservice')}'"
+        job_name = data.get("name", "webservice")
+        action = f"create job '{job_name}'"
         try:
             payload = self.toolforge.create_job(data)
-        except _API_ERRORS as exc:
+        except API_ERRORS as exc:
             return JobActionResult(messages=self._failure_messages(action, exc), ok=False)
 
         messages_data = self._extract_messages(payload)
         messages = self._convert_messages(messages_data)
+
         if messages_data.get("error"):
             return JobActionResult(messages=messages, ok=False)
 
         job = getattr(payload, "job", None)
         if job is None and isinstance(payload, dict):
             job = payload.get("job")
+
         job_id = getattr(job, "name", None) if job is not None else None
         if job_id is None and isinstance(job, dict):
             job_id = job.get("name")
 
-        messages.insert(0, (f"Job '{job_id or data.get('name', 'webservice')}' created.", "success"))
+        messages.insert(0, (f"Job '{job_id or job_name}' created.", "success"))
         return JobActionResult(
             messages=messages,
             ok=True,
@@ -215,7 +218,7 @@ class JobsPageService(JobsPageServiceHelpers):
             payload = self.toolforge.show_job(job_id)
             job = payload.job
 
-        except _API_ERRORS as exc:
+        except API_ERRORS as exc:
             return JobDetailPage(
                 job_id=job_id,
                 messages=self._failure_messages(action, exc),
@@ -225,7 +228,7 @@ class JobsPageService(JobsPageServiceHelpers):
         return JobDetailPage(
             job_id=job_id,
             job=job,
-            messages=self._convert_messages(self._extract_messages(payload)),
+            messages=self._extract_and_convert_messages(payload),
         )
 
     def build_logs_page(self, job_id: str, lines: int = DEFAULT_LOG_LINES) -> JobLogsPage:
@@ -243,7 +246,7 @@ class JobsPageService(JobsPageServiceHelpers):
         action = f"load logs of job '{job_id}'"
         try:
             text = self.toolforge.get_logs(job_id)
-        except _API_ERRORS as exc:
+        except API_ERRORS as exc:
             return JobLogsPage(
                 job_id=job_id,
                 lines=lines,
@@ -322,12 +325,12 @@ class JobsPageService(JobsPageServiceHelpers):
         """Return the image short names for the form suggestions; a failure is only a warning."""
         try:
             payload = self.toolforge.images()
-        except _API_ERRORS as exc:
+        except API_ERRORS as exc:
             messages = self._failure_messages("load the image list", exc)
             return [], [(text, "warning") for text, _ in messages]
 
         images = payload.images or []
-        messages = self._convert_messages(self._extract_messages(payload))
+        messages = self._extract_and_convert_messages(payload)
         return images, messages
 
     def build_create_job_page(self) -> JobFormPage:
@@ -345,7 +348,7 @@ class JobsPageService(JobsPageServiceHelpers):
         if not invalid and job_id:
             try:
                 job = self.toolforge.show_job(job_id).job
-            except _API_ERRORS as exc:
+            except API_ERRORS as exc:
                 messages.extend(self._failure_messages(f"load job '{job_id}'", exc))
 
         page = JobFormPage.form_page(
@@ -464,7 +467,7 @@ class JobsPageService(JobsPageServiceHelpers):
                     messages=[(f"Job '{job_id}' has no {filelog} file (filelog is disabled).", "warning")],
                 )
             text = self.read_file(self._log_file_path(file_name))
-        except _API_ERRORS as exc:  # includes OSError (missing file, permissions) and PermissionError below
+        except API_ERRORS as exc:  # includes OSError (missing file, permissions) and PermissionError below
             return JobLogsPage(
                 job_id=job_id,
                 lines=lines,
@@ -512,8 +515,12 @@ class JobsPageService(JobsPageServiceHelpers):
 
         return text
 
+    def _extract_and_convert_messages(self, payload: Any) -> list[Message]:
+        return self._convert_messages(self._extract_messages(payload))
+
 
 __all__ = [
     "JobsPageService",
     "JOB_NAME_MAX_LENGTH",
+    "API_ERRORS",
 ]

@@ -7,10 +7,12 @@
 <div class="container-fluid py-3">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <h2 class="mb-0 me-auto">Toolforge jobs</h2>
-        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.job_create') }}">{{ icon("plus") }} New job</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('.job_create') }}"><i class="bi bi-plus-lg"></i> New
+            job</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.images') }}">Images</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.quotas') }}">Quotas</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}">{{ icon("restart") }} Refresh</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('.jobs') }}"><i class="bi bi-arrow-clockwise"></i>
+            Refresh</a>
     </div>
 
     {% if page.error %}

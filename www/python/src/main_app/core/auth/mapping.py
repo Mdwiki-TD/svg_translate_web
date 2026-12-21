@@ -3,40 +3,49 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 logger = logging.getLogger(__name__)
 
 
+# (text, category) pair, ready to be passed to flask.flash by the view.
+Message = tuple[str, str]
+
+
 @dataclass(frozen=True)
-class LoginStartResult:
+class AuthResultHelper:
     """Outcome of starting the OAuth login flow."""
 
     success: bool
-    redirect_url: str | None = None
-    error_message: str | None = None
-    flash_category: str = "danger"
+    response: WerkzeugResponse | None = None
+    messages: list[Message] = field(default_factory=list)
+
+    @classmethod
+    def failed(cls, msg: str) -> Any:
+        return cls(
+            success=False,
+            messages=[(msg, "danger")],
+        )
 
 
 @dataclass(frozen=True)
-class CallbackResult:
+class LoginStartResult(AuthResultHelper):
+    """Outcome of starting the OAuth login flow."""
+
+    redirect_url: str | None = None
+
+
+@dataclass(frozen=True)
+class CallbackResult(AuthResultHelper):
     """Outcome of completing the OAuth callback."""
 
-    success: bool
-    response: WerkzeugResponse | None = None
-    error_message: str | None = None
-    flash_category: str = "danger"
-
 
 @dataclass(frozen=True)
-class LogoutResult:
+class LogoutResult(AuthResultHelper):
     """Outcome of logout."""
-
-    response: WerkzeugResponse
-    message: str
-    flash_category: str = "info"
 
 
 __all__ = [
