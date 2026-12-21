@@ -5,12 +5,30 @@ Citation parser for WikiText reference tags
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
+from typing import Final
 
 import wikitextparser as wtp
 
 logger = logging.getLogger(__name__)
+
+# Prefix of the default names given to refs that have no name.
+DEFAULT_NAME_PREFIX: Final[str] = "auto"
+
+
+def apply_replacements(
+    text: str,
+    replacements: list[tuple[tuple[int, int], str]],
+) -> str:
+    """Apply (start, end, new) spans from the end so earlier indices stay valid."""
+    # Sort by span descending so earlier indices remain valid during edits.
+    # for (start, end), short in sorted(replacements, reverse=True):
+    # for (start, end), short in reversed(replacements):
+    for (start, end), short in sorted(replacements, key=lambda item: item[0], reverse=True):
+        text = text[:start] + short + text[end:]
+
+    return text
 
 
 @dataclass
@@ -18,6 +36,10 @@ class WtpRef:
     """Represents a citation reference"""
 
     tag: wtp.Tag
+
+    @classmethod
+    def load(cls, ref: wtp.Tag) -> WtpRef:
+        return cls(tag=ref)
 
     @property
     def attrs(self) -> dict[str, str]:
@@ -60,10 +82,6 @@ class WtpRef:
         clone.contents = ""
         return clone.string.replace("></ref>", " />")
 
-    @classmethod
-    def load(cls, ref: wtp.Tag) -> WtpRef:
-        return cls(tag=ref)
-
     @staticmethod
     def is_same_content(a: WtpRef, b: WtpRef) -> bool:
         """Return True if two refs carry the same citation (group and contents)."""
@@ -77,77 +95,39 @@ class WtpRef:
 
 
 @dataclass
-class WtpRefs:
-    """Parser for extracting reference tags and citations from WikiText."""
-
-    parsed: wtp.WikiText
-
-    @classmethod
-    def load(
-        cls,
-        text: str = "",
-        parsed: wtp.WikiText | None = None,
-    ) -> WtpRefs:
-        return cls(parsed=parsed or wtp.parse(text))
-
-    # ---------- helpers ----------
-
-    @cached_property
-    def all_refs(self) -> list[WtpRef]:
-        """Extract all citation reference tags from text"""
-        return [WtpRef.load(t) for t in self.parsed.get_tags("ref")]
-
-    @property
-    def full_refs(self) -> list[WtpRef]:
-        return [x for x in self.all_refs if not x.is_self_closing()]
-
-    @property
-    def full_named_refs(self) -> list[WtpRef]:
-        return [x for x in self.full_refs if x.name]
-
-    @property
-    def short_refs(self) -> list[WtpRef]:
-        return [x for x in self.all_refs if x.is_self_closing()]
-
+class WtpRefsHelper:
     @staticmethod
-    def list_wtpref_to_dict(data: list[WtpRef]) -> dict[tuple[str, str], WtpRef]:
-        # use match_key to match name and group, (self.name, self.group)
-        return {x.match_key: x for x in data}
-
-    @staticmethod
-    def remove_duplicate(text: str) -> str:
+    def fix_empty_refs(text: str) -> str:
         """
-        Remove duplicate references by converting them to self-closing tags
+        Convert named refs with no content into self-closing tags.
 
-        First occurrence keeps full content, subsequent references become <ref name="..."/>
+        ``<ref name='foo'></ref>`` (or with only whitespace inside) becomes
+        ``<ref name='foo' />``. Attributes are kept exactly as written, refs that
+        are already self-closing are left alone, and empty refs without a name are
+        not touched because a self-closing tag without a name is meaningless.
 
         Args:
             text: Text containing citations
 
         Returns:
-            Text with duplicate references converted to self-closing tags
+            Text with empty named refs converted to self-closing tags
         """
-        ref_obj = WtpRefs.load(text)
-
-        seen: set[tuple[str, str]] = set()
         edits: list[tuple[tuple[int, int], str]] = []
 
-        # Walk refs in document order so the first occurrence is the one kept
-        for r in sorted(ref_obj.all_refs, key=lambda x: x.span[0]):
-            if not r.name or r.is_self_closing():
+        for r in WtpRefs.load(text).all_refs:
+            if not r.name or not r.is_self_closing():
                 continue
 
-            if r.match_key not in seen:
-                seen.add(r.match_key)
+            # Already a proper self-closing tag, nothing to fix
+            if r.tag_str.rstrip().endswith("/>"):
                 continue
 
             edits.append((r.span, r.to_short()))
 
         # Apply from the end so earlier spans stay valid
-        for (start, end), short in reversed(edits):
-            text = text[:start] + short + text[end:]
+        text = apply_replacements(text, edits)
 
-        logger.info("Replaced %d duplicate refs with short refs", len(edits))
+        logger.info("Fixed %d empty refs", len(edits))
         return text
 
     @staticmethod
@@ -192,6 +172,123 @@ class WtpRefs:
             text = text.replace(short_tag, expanded_ref.tag_str)
 
         return text
+
+    @staticmethod
+    def remove_duplicate(text: str) -> str:
+        """
+        Keep one full ref per (name, group, contents); shorten identical repeats.
+
+        A repeat of a name with different contents is renamed and kept full.
+
+        Remove duplicate references by converting them to self-closing tags
+
+        First occurrence keeps full content, subsequent references become <ref name="..."/>
+        """
+        refs = WtpRefs.load(text)
+
+        claimed: set[tuple[str, str]] = set()  # (name, group) already defined in full
+        replacements: list[tuple[tuple[int, int], str]] = []
+
+        # Walk refs in document order so the first occurrence is the one kept
+        for ref in sorted(refs.full_named_refs, key=lambda r: r.span[0]):
+            if ref.match_key not in claimed:
+                claimed.add(ref.match_key)
+                continue
+
+            replacements.append((ref.span, ref.to_short()))
+
+        # Apply from the end so earlier spans stay valid
+        text = apply_replacements(text, replacements)
+
+        logger.info("Replaced %d duplicate refs with short refs", len(replacements))
+        return text
+
+    @staticmethod
+    def add_names_to_unnamed_refs(text: str) -> str:
+        """
+        Give a default name ("auto1", "auto2", ...) to every full <ref> without one.
+
+        The names are written into the text itself, so they become permanent:
+        extraction and restoration no longer need to treat unnamed refs specially.
+        Default names never collide with a name already used in the text.
+
+        Args:
+            text: The raw WikiText content.
+
+        Returns:
+            The text where every full ref has a name attribute.
+        """
+        refs = WtpRefs.load(text)
+
+        replacements: list[tuple[tuple[int, int], str]] = []
+
+        # Full refs only, in document order.
+        for ref in sorted(refs.full_refs, key=lambda r: r.span[0]):
+            if ref.name:
+                continue
+
+            clone = wtp.Tag(ref.tag_str)
+            clone.set_attr("name", refs.next_name())
+
+            replacements.append((ref.span, clone.string))
+
+        # Apply from the end so earlier indices stay valid.
+        result = apply_replacements(text, replacements)
+
+        return result
+
+
+@dataclass
+class WtpRefs(WtpRefsHelper):
+    """Parser for extracting reference tags and citations from WikiText."""
+
+    parsed: wtp.WikiText
+    used_names: set[str] = field(default_factory=set)
+    _counter: int = 0
+
+    @classmethod
+    def load(
+        cls,
+        text: str = "",
+        parsed: wtp.WikiText | None = None,
+    ) -> WtpRefs:
+        result = cls(
+            parsed=parsed or wtp.parse(text),
+        )
+        result.used_names = {r.name for r in result.all_refs if r.name}
+        return result
+
+    # ---------- helpers ----------
+
+    def next_name(self) -> str:
+        while True:
+            self._counter += 1
+            candidate = f"{DEFAULT_NAME_PREFIX}{self._counter}"
+            if candidate not in self.used_names:
+                self.used_names.add(candidate)
+                return candidate
+
+    @cached_property
+    def all_refs(self) -> list[WtpRef]:
+        """Extract all citation reference tags from text"""
+        return [WtpRef.load(t) for t in self.parsed.get_tags("ref")]
+
+    @property
+    def full_refs(self) -> list[WtpRef]:
+        return [x for x in self.all_refs if not x.is_self_closing()]
+
+    @property
+    def full_named_refs(self) -> list[WtpRef]:
+        return [x for x in self.full_refs if x.name]
+
+    @property
+    def short_refs(self) -> list[WtpRef]:
+        return [x for x in self.all_refs if x.is_self_closing()]
+
+    @staticmethod
+    def list_wtpref_to_dict(data: list[WtpRef]) -> dict[tuple[str, str], WtpRef]:
+        # use match_key to match name and group, (self.name, self.group)
+        return {x.match_key: x for x in data}
 
 
 __all__ = [

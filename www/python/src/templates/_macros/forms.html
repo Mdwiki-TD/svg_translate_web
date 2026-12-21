@@ -1,5 +1,31 @@
 {% from "_macros/temp.html" import csrf %}
 
+{#
+    {% from "_macros/forms.html" import form_switch %}
+    {{ form_switch(
+        id='remove_duplicate_refs',
+        text='Remove Duplicate References',
+        default_checked=false,
+        form=none,
+        form_id=none
+    ) }}
+#}
+{% macro form_switch(id, text, default_checked=false, form=none, form_id=none) %}
+{# Determine checked state from submitted form data when available, falling back to default #}
+{% if form is not none %}
+{% set is_checked = form.get(id) in ['1', 1, true, 'true', 'on'] %}
+{% else %}
+{% set is_checked = default_checked %}
+{% endif %}
+<div class="form-check form-switch mt-2">
+    <input class="form-check-input" type="checkbox" id="{{ id }}" name="{{ id }}" value="1"
+        {% if is_checked %}checked{% endif %} {% if form_id %}form="{{ form_id }}" {% endif %}>
+    <label class="form-check-label" for="{{ id }}">
+        {{ text }}
+    </label>
+</div>
+{% endmacro %}
+
 {% macro job_detail_link(link, title="Details", short=False) %}
 <a href="{{ link }}" class="btn btn-outline-primary btn-sm nowrap-text" title="{{ title }}">
     <i class="bi bi-eye"></i> {% if not short %}
