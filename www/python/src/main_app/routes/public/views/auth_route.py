@@ -16,7 +16,6 @@ import logging
 
 from flask import (
     Blueprint,
-    flash,
     redirect,
     request,
     session,
@@ -54,15 +53,10 @@ class LoginView(AuthBase):
         logger.info("OAuth login initiated, client: %s", get_remote_address())
 
         result = self.flow.start_login()
+        self._flash_all(result.messages)
 
         if not result.success:
-            flash(result.error_message or "Login failed", result.flash_category)
-            return redirect(
-                url_for(
-                    "main.index",
-                    error=result.error_message or "Login failed",
-                )
-            )
+            return redirect(url_for("main.index"))
 
         return redirect(result.redirect_url)  # type: ignore[arg-type]
 
@@ -84,10 +78,9 @@ class OAuthCallbackView(AuthBase):
             post_login_redirect=post_login,
         )
 
+        self._flash_all(result.messages)
+
         if not result.success:
-            if result.error_message:
-                flash(result.error_message, result.flash_category)
-                return redirect(url_for("main.index", error=result.error_message))
             return redirect(url_for("main.index"))
 
         return result.response  # type: ignore[return-value]
@@ -119,8 +112,9 @@ class LogoutView(AuthBase):
             cookie_value=cookie_value,
             index_url=url_for("main.index"),
         )
-        flash(result.message, result.flash_category)
-        return result.response
+        self._flash_all(result.messages)
+
+        return result.response  # pyright: ignore[reportReturnType]
 
 
 class AuthView(BaseViewsRegistrar):

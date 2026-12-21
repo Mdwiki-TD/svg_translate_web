@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from unittest.mock import MagicMock
-from cryptography.fernet import Fernet
 
+from cryptography.fernet import Fernet
 from src.main_app.clients.api_services.wiki_clients.wikisite_client import (
     WikiSiteClient,
     coerce_encrypted,
