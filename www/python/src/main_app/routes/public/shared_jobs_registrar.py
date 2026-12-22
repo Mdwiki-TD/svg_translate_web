@@ -46,10 +46,9 @@ class SharedJobRoutesRegistrar(BaseViewsRegistrar):
     @classmethod
     def register(cls, bp: Blueprint) -> None:
         """Register job rules on the provided blueprint."""
-        view_funcs = cls.view_funcs
 
         if cls.register_all_jobs_list:
-            view_funcs.append(AllJobsListView)
+            cls.view_funcs.append(AllJobsListView)
 
         super().register(bp)
 
