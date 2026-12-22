@@ -15,7 +15,6 @@ from .main_view import MainView
 from .owid_charts_routes import OwidChartsRoutes
 from .profile_view import ProfileView
 from .public_jobs_view import PublicJobsRoutesRegistrar
-from .templates_view import TemplatesView
 from .translate_routes import TranslateView
 
 PUBLIC_ROUTE_MODULES: list[type[BaseViewsRegistrar]] = [
@@ -29,7 +28,6 @@ PUBLIC_ROUTE_MODULES: list[type[BaseViewsRegistrar]] = [
     ApiRoutes,
     OwidChartsRoutes,
     UtilsJobsBpRoutes,
-    TemplatesView,
     PublicJobsRoutesRegistrar,
 ]
 

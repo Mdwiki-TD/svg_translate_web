@@ -23,7 +23,7 @@ from ....app_services.copysvg_wrapper.mapping import TranslationMapping
 from ....clients.api_services import FilesService, UploadService, WikiSiteClient
 from ....config import Settings
 from ....decorators import oauth_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 from ..routes_utils import RequestContextHelper
 
 logger = logging.getLogger(__name__)
@@ -298,7 +298,7 @@ class TranslateSaveView(BaseMethodView):
         return redirect(url_for("translate.dashboard"))
 
 
-class TranslateView:
+class TranslateView(BaseViewsRegistrar):
     """Registrar class to bind translate MethodViews to a Blueprint."""
 
     NAME = "translate"

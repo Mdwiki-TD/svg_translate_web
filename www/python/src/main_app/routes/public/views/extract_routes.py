@@ -20,7 +20,7 @@ from ....app_services.copysvg_wrapper import (
     SvgTranslationExtractor,
 )
 from ....clients.api_services import FilesService
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +137,7 @@ class ExtractProcessView(BaseMethodView):
                 shutil.rmtree(temp_dir)
 
 
-class ExtractView:
+class ExtractView(BaseViewsRegistrar):
     """Registrar class to bind extract MethodViews to a Blueprint."""
 
     NAME = "extract"

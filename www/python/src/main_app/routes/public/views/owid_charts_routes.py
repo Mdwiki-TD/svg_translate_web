@@ -12,7 +12,7 @@ from flask import (
 from ....database import db_session
 from ....database.services import ChartsAndTemplatesDbService  # , OwidChartsDbService
 from ....database.services.owid.charts_and_templates_service import ChartAndTemplate
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +67,7 @@ class OwidChartsAllView(BaseMethodView):
         )
 
 
-class OwidChartsRoutes:
+class OwidChartsRoutes(BaseViewsRegistrar):
     """Registrar class to bind public OWID charts MethodViews to a Blueprint."""
 
     NAME = "owid_charts"
