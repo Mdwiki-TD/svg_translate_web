@@ -23,7 +23,7 @@ from ....app_services.copysvg_wrapper import (
     SvgTranslationExtractor,
 )
 from ....clients.api_services.files_service import FilesService
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 from .mapping import DiffResult
 
 logger = logging.getLogger(__name__)
@@ -277,7 +277,7 @@ class InjectDemoView(BaseMethodView):
         )
 
 
-class InjectView:
+class InjectView(BaseViewsRegistrar):
     """Registrar class to bind inject MethodViews to Blueprint."""
 
     NAME = "inject"

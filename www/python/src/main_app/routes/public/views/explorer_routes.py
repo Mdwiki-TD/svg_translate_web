@@ -14,7 +14,7 @@ from flask import (
 from flask.wrappers import Response
 
 from ....config import Settings
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 from ..routes_services.compare import analyze_file
 from ..routes_services.explorer_utils import (
     ExplorerDataService,
@@ -213,7 +213,7 @@ class ExplorerCompareView(ExplorerBase):
         )
 
 
-class ExplorerView:
+class ExplorerView(BaseViewsRegistrar):
     """Registrar class to bind explorer MethodViews to a Blueprint."""
 
     NAME = "explorer"

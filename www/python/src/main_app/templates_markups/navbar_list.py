@@ -24,7 +24,7 @@ main_nav_list = [
     NavLink(
         text="Templates",
         icon="bi-list-columns",
-        url_endpoint="templates.dashboard",
+        url_endpoint="main.templates",
         title="OWID Charts",
         path="/templates",
     ),

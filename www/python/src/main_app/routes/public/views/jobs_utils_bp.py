@@ -19,7 +19,7 @@ from flask.wrappers import Response
 from ....config import Settings
 from ....decorators import admin_required
 from ....jobs_workers.admin_jobs_workers.download_main_files import ZipProvider
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -120,7 +120,7 @@ class CompareCropFilesView(BaseMethodView):
         )
 
 
-class UtilsJobsBpRoutes:
+class UtilsJobsBpRoutes(BaseViewsRegistrar):
     """Registrar class to bind jobs utils MethodViews to a Blueprint."""
 
     NAME = "jobs_utils"

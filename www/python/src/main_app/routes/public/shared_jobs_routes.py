@@ -326,12 +326,6 @@ class BaseJobView(BaseMethodView):
             request_args=request.args,
         )
 
-    @staticmethod
-    def _flash_all(messages: list[tuple[str, str]]) -> None:
-        """Flash every message returned by the service."""
-        for text, category in messages:
-            flash(text, category)
-
 
 class JobsListView(BaseJobView):
     """View to list background jobs for a given type."""

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
@@ -30,19 +30,8 @@ class BaseJobsView(BaseMethodView):
 
     decorators = [admin_required]
 
-    def __init__(
-        self,
-        service: JobsPageService | None = None,
-        index_template: str | None = None,
-    ) -> None:
+    def __init__(self, service: JobsPageService | None = None) -> None:
         self.service = service or JobsPageService()
-        self.index_template = index_template or "admins/toolforge_jobs/index.html"
-
-    @staticmethod
-    def _flash_all(messages: list[tuple[str, str]]) -> None:
-        """Flash every message returned by the service."""
-        for text, category in messages:
-            flash(text, category)
 
 
 class JobFormView(BaseJobsView):
@@ -111,7 +100,7 @@ class JobsView(BaseJobsView):
         page: JobsPage = self.service.build_jobs_page()
         self._flash_all(page.messages)
         return render_template(
-            self.index_template,
+            "admins/toolforge_jobs/index.html",
             page=page,
         )
 
@@ -229,28 +218,18 @@ class ToolforgeJobsView(BaseViewsRegistrar):
     NAME = "tfj"
     URL_PREFIX = "/tfj"
 
-    @staticmethod
-    def register(
-        bp: Blueprint,
-        service: JobsPageService | None = None,
-        index_template: str | None = None,
-    ) -> None:
-        """Register jobs URL rules on the provided blueprint."""
-        view_args = (service, index_template)
-        view_funcs = [
-            JobsView,
-            JobDetailView,
-            JobLogsView,
-            JobLogsFileView,
-            EditJobView,
-            JobRestartView,
-            JobDeleteView,
-            CreateJobView,
-            ImagesView,
-            QuotasView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME, *view_args))
+    view_funcs = [
+        JobsView,
+        JobDetailView,
+        JobLogsView,
+        JobLogsFileView,
+        EditJobView,
+        JobRestartView,
+        JobDeleteView,
+        CreateJobView,
+        ImagesView,
+        QuotasView,
+    ]
 
 
 __all__ = [

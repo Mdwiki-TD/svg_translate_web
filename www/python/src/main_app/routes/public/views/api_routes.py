@@ -17,7 +17,7 @@ from ....database.services import (
     TemplateDbService,
     ViewsDbService,
 )
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +147,7 @@ class OwidChartsListView(BaseMethodView):
         return jsonify(results)
 
 
-class ApiRoutes:
+class ApiRoutes(BaseViewsRegistrar):
     """Registrar class to bind public API MethodViews to a Blueprint."""
 
     NAME = "api"

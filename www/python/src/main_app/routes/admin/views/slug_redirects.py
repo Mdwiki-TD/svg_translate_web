@@ -17,7 +17,7 @@ from flask.typing import ResponseReturnValue
 from ....database import db_session
 from ....database.services import OwidSlugRedirectsDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -157,13 +157,14 @@ class SlugBulkActionView(BaseMethodView):
         return redirect(url_for("admin_panel.slugredirects.dashboard"))
 
 
-class SlugRedirectsRoutes:
+class SlugRedirectsRoutes(BaseViewsRegistrar):
     """Registrar class to bind admin slug redirect MethodViews to a Blueprint."""
 
     NAME = "slugredirects"
     URL_PREFIX = "/slugredirects"
 
-    def register(self, bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register admin slug redirect URL rules on the provided blueprint with admin protection."""
         bp.add_url_rule("/", view_func=SlugDashboardView.as_view("dashboard"))
         bp.add_url_rule(

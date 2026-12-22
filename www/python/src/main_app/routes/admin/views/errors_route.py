@@ -85,8 +85,8 @@ class ErrorDashboardView(BaseMethodView):
     decorators = [admin_required]
 
     VIEW_PATHS = [
-        ("dashboard", "/", {"file_name": None}),
-        ("dashboard", "/<string:file_name>"),
+        BaseMethodView.url_rule("dashboard", "/", {"file_name": None}),
+        BaseMethodView.url_rule("dashboard", "/<string:file_name>"),
     ]
     # ---- file selection -------------------------------------------------
 

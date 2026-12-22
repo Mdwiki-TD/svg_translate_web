@@ -139,11 +139,15 @@ def mock_p_app(mock_jobs_data: dict[str, MagicMock], tmp_path: Any) -> Flask:
     app.secret_key = "test"
 
     bp = Blueprint("public_jobs", __name__, url_prefix="/jobs")
-    SharedJobRoutesRegistrar.register(
-        bp,
-        jobs_data_infos=mock_jobs_data,  # pyright: ignore[reportArgumentType]
-        bp_name="public_jobs",
-    )
+    original_kwargs = SharedJobRoutesRegistrar.register_extra_kwargs
+    SharedJobRoutesRegistrar.register_extra_kwargs = {
+        "jobs_data_infos": mock_jobs_data,
+        "bp_name": "public_jobs",
+    }
+    try:
+        SharedJobRoutesRegistrar.register(bp)
+    finally:
+        SharedJobRoutesRegistrar.register_extra_kwargs = original_kwargs
     app.register_blueprint(bp)
     return app
 

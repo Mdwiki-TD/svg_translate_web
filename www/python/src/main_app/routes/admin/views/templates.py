@@ -25,7 +25,7 @@ from ....database.services import (
     TemplateDbService,
 )
 from ....decorators import admin_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -315,13 +315,14 @@ class DownloadTemplatesJsonView(TemplatesRoutesFuncs, BaseMethodView):
         return self.download_templates_json()
 
 
-class TemplatesRoutes(TemplatesRoutesFuncs):
+class TemplatesRoutes(TemplatesRoutesFuncs, BaseViewsRegistrar):
     """Registrar class to bind admin templates MethodViews to a Blueprint."""
 
     NAME = "templates"
     URL_PREFIX = "/templates"
 
-    def register(self, bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register admin templates URL rules on the provided blueprint with admin protection."""
         bp.add_url_rule("/", view_func=TemplatesDashboardView.as_view("dashboard"))
         bp.add_url_rule("/add", view_func=AddTemplateView.as_view("add_template"))

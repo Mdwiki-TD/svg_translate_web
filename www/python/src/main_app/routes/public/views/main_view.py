@@ -73,6 +73,19 @@ class MainToolinfoView(BaseMethodView):
         )
 
 
+class TemplatesView(BaseMethodView):
+    """View to render the public templates dashboard page."""
+
+    VIEW_NAME = "templates"
+    VIEW_PATH = "/templates"
+
+    def get(self) -> str:
+        """Render the templates dashboard page."""
+        return render_template(
+            "templates.html",
+        )
+
+
 class MainView(BaseViewsRegistrar):
     """Registrar for the main application views."""
 
@@ -84,6 +97,7 @@ class MainView(BaseViewsRegistrar):
         FaviconView,
         MainHealthView,
         MainToolinfoView,
+        TemplatesView,
     ]
 
 

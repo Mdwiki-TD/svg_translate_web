@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...base import BaseViewsRegistrar
+from .admin_jobs_view import AdminJobsRoutesRegistrar
 from .admins import AdminView
 from .errors_route import CheckErrorsView
 from .owid_charts import OwidChartsRoutes
@@ -13,15 +15,21 @@ from .toolforge_jobs_view import ToolforgeJobsView
 from .toolforge_jobs_view_local_test import ToolforgeTestJobsView
 from .users import UsersRoutes
 
+ADMIN_ROUTE_MODULES: list[type[BaseViewsRegistrar]] = [
+    AdminJobsRoutesRegistrar,
+    AdminView,
+    CheckErrorLogsView,
+    CheckErrorsView,
+    OwidChartsRoutes,
+    SettingsRoutes,
+    SlugRedirectsRoutes,
+    TemplatesRoutes,
+    ToolforgeJobsView,
+    ToolforgeTestJobsView,
+    UsersRoutes,
+]
+
+
 __all__ = [
-    "AdminView",
-    "CheckErrorLogsView",
-    "CheckErrorsView",
-    "OwidChartsRoutes",
-    "SettingsRoutes",
-    "SlugRedirectsRoutes",
-    "TemplatesRoutes",
-    "ToolforgeJobsView",
-    "ToolforgeTestJobsView",
-    "UsersRoutes",
+    "ADMIN_ROUTE_MODULES",
 ]

@@ -17,8 +17,8 @@ class UserProfileView(BaseMethodView):
     """View to handle rendering user profile dashboard and statistics."""
 
     VIEW_PATHS = [
-        ("dashboard_main", "/"),
-        ("dashboard", "/<string:user_name>"),
+        BaseMethodView.url_rule("dashboard_main", "/"),
+        BaseMethodView.url_rule("dashboard", "/<string:user_name>"),
     ]
 
     def __init__(self) -> None:
