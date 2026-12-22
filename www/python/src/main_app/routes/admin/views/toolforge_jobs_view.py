@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import flash, redirect, render_template, request, url_for
+from flask import redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
@@ -32,6 +32,7 @@ class BaseJobsView(BaseMethodView):
 
     def __init__(self, service: JobsPageService | None = None) -> None:
         self.service = service or JobsPageService()
+
 
 class JobFormView(BaseJobsView):
     """Shared by the create and edit pages: one WTForms form, one template."""

@@ -17,8 +17,7 @@ from flask.typing import ResponseReturnValue
 from ....database import db_session
 from ....database.services import OwidSlugRedirectsDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView
-from ...base import BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 

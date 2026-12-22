@@ -10,15 +10,15 @@ from ....app_services.toolforge_views_service.toolforge_jobs_service import Jobs
 from ....clients.toolforge.toolforge_jobs_api_service_tests import ToolforgeJobsTestsService
 from ...base import BaseViewsRegistrar
 from .toolforge_jobs_view import (
-    JobsView,
-    JobDetailView,
-    JobLogsView,
-    JobLogsFileView,
-    EditJobView,
-    JobRestartView,
-    JobDeleteView,
     CreateJobView,
+    EditJobView,
     ImagesView,
+    JobDeleteView,
+    JobDetailView,
+    JobLogsFileView,
+    JobLogsView,
+    JobRestartView,
+    JobsView,
     QuotasView,
 )
 

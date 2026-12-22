@@ -22,8 +22,7 @@ from werkzeug.datastructures import ImmutableMultiDict
 from ....database import db_session
 from ....database.services import ChartAndTemplate, ChartsAndTemplatesDbService, OwidChartsDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView
-from ...base import BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 

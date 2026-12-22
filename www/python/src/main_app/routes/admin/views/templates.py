@@ -25,8 +25,7 @@ from ....database.services import (
     TemplateDbService,
 )
 from ....decorators import admin_required
-from ...base import BaseMethodView
-from ...base import BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 

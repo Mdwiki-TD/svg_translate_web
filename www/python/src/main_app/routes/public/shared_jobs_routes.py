@@ -326,6 +326,7 @@ class BaseJobView(BaseMethodView):
             request_args=request.args,
         )
 
+
 class JobsListView(BaseJobView):
     """View to list background jobs for a given type."""
 
