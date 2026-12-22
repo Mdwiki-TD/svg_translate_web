@@ -12,16 +12,24 @@ from .templates import TemplatesRoutes
 from .toolforge_jobs_view import ToolforgeJobsView
 from .toolforge_jobs_view_local_test import ToolforgeTestJobsView
 from .users import UsersRoutes
+from .admin_jobs_view import AdminJobsRoutesRegistrar
+from ...base import BaseViewsRegistrar
+
+ADMIN_ROUTE_MODULES: list[type[BaseViewsRegistrar]] = [
+    AdminJobsRoutesRegistrar,
+    AdminView,
+    CheckErrorLogsView,
+    CheckErrorsView,
+    OwidChartsRoutes,
+    SettingsRoutes,
+    SlugRedirectsRoutes,
+    TemplatesRoutes,
+    ToolforgeJobsView,
+    ToolforgeTestJobsView,
+    UsersRoutes,
+]
+
 
 __all__ = [
-    "AdminView",
-    "CheckErrorLogsView",
-    "CheckErrorsView",
-    "OwidChartsRoutes",
-    "SettingsRoutes",
-    "SlugRedirectsRoutes",
-    "TemplatesRoutes",
-    "ToolforgeJobsView",
-    "ToolforgeTestJobsView",
-    "UsersRoutes",
+    "ADMIN_ROUTE_MODULES",
 ]

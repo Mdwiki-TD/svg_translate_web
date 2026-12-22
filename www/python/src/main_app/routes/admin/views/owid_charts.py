@@ -23,6 +23,7 @@ from ....database import db_session
 from ....database.services import ChartAndTemplate, ChartsAndTemplatesDbService, OwidChartsDbService
 from ....decorators import admin_required
 from ...base import BaseMethodView
+from ...base import BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -337,7 +338,7 @@ class DownloadOwidChartsJsonView(OwidCharts, BaseMethodView):
         return response
 
 
-class OwidChartsRoutes(OwidCharts):
+class OwidChartsRoutes(OwidCharts, BaseViewsRegistrar):
     """Registrar class to bind admin OWID charts MethodViews to a Blueprint."""
 
     NAME = "owidcharts"
@@ -347,7 +348,8 @@ class OwidChartsRoutes(OwidCharts):
         self.name = "owidcharts"
         super().__init__()
 
-    def register(self, bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register admin OWID charts URL rules on the provided blueprint with admin protection."""
         # One view serves both the unfiltered list and the filtered list, which
         # keeps a distinct endpoint name for url_for(..., template_filter=...)

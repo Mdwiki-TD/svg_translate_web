@@ -16,16 +16,26 @@ from .profile_view import ProfileView
 from .templates_view import TemplatesView
 from .translate_routes import TranslateView
 
+from ...base import BaseViewsRegistrar
+from .public_jobs_view import PublicJobsRoutesRegistrar
+
+
+PUBLIC_ROUTE_MODULES: list[type[BaseViewsRegistrar]] = [
+    MainView,
+    AuthView,
+    ProfileView,
+    ExplorerView,
+    ExtractView,
+    InjectView,
+    TranslateView,
+    ApiRoutes,
+    OwidChartsRoutes,
+    UtilsJobsBpRoutes,
+    TemplatesView,
+    PublicJobsRoutesRegistrar,
+]
+
+
 __all__ = [
-    "MainView",
-    "ProfileView",
-    "AuthView",
-    "ExplorerView",
-    "ExtractView",
-    "InjectView",
-    "OwidChartsRoutes",
-    "TranslateView",
-    "TemplatesView",
-    "ApiRoutes",
-    "UtilsJobsBpRoutes",
+    "PUBLIC_ROUTE_MODULES",
 ]

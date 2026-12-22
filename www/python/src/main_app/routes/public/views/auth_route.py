@@ -118,7 +118,7 @@ class LogoutView(AuthBase):
 
 
 class AuthView(BaseViewsRegistrar):
-    """Registrar for the auth views."""
+    """Registrar for the views."""
 
     NAME = "auth"
     URL_PREFIX = ""

@@ -16,36 +16,21 @@ RouteResponse = str | Response | WerkzeugResponse
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class RouteModule:
-    route_cls: type
-    name: str
-    url_prefix: str = ""
-    extra_kwargs: dict[str, Any] = field(default_factory=dict)
-
-    @classmethod
-    def from_class(cls, cls_obj) -> RouteModule:
-        return cls(route_cls=cls_obj, name=cls_obj.NAME, url_prefix=cls_obj.URL_PREFIX)
-
-    def create_bp(self, import_name: str | None = None) -> Blueprint:
-        bp = Blueprint(
-            self.name,
-            import_name=import_name or __name__,
-            url_prefix=self.url_prefix,
-        )
-
-        instance = self.route_cls()
-        instance.register(bp, **self.extra_kwargs)
-
-        return bp
+@dataclass
+class ViewUrlRuleData:
+    VIEW_NAME: str
+    VIEW_PATH: str
+    defaults: dict[str, Any] = field(default_factory=dict)
 
 
 class BaseMethodView(MethodView):
     VIEW_NAME: str
     VIEW_PATH: str
 
-    # (VIEW_NAME, VIEW_PATH)
-    VIEW_PATHS: list[tuple[str, str] | tuple[str, str, dict]] = []
+    decorators: list
+
+    # (view_name, view_path), (view_name, view_path, defaults)
+    VIEW_PATHS: list[ViewUrlRuleData] = []
 
     @staticmethod
     def _flash_all(messages: list[tuple[str, str]]) -> None:
@@ -53,12 +38,35 @@ class BaseMethodView(MethodView):
         for text, category in messages:
             flash(text, category)
 
+    @staticmethod
+    def url_rule(
+        view_name: str,
+        view_path: str,
+        defaults: dict[str, Any] | None = None,
+    ) -> ViewUrlRuleData:
+        """register a ViewUrlRuleData object"""
+        return ViewUrlRuleData(
+            VIEW_NAME=view_name,
+            VIEW_PATH=view_path,
+            defaults=defaults or {},
+        )
+
+
+@dataclass(frozen=True)
+class RegistrarRouteModule:
+    route_cls: type[BaseViewsRegistrar]
+
+    def create_bp(self, import_name: str | None = None) -> Blueprint:
+        return self.route_cls().create_bp(import_name=import_name)
+
 
 class BaseViewsRegistrar:
     """base routes registrar using class-based views."""
 
     NAME: str = ""
     URL_PREFIX: str = ""
+    register_extra_kwargs: dict[str, Any] = {}
+
     view_funcs: list[type[BaseMethodView]] = []
 
     @classmethod
@@ -66,20 +74,35 @@ class BaseViewsRegistrar:
         """Register the dashboard view and the sidebar context processor."""
         for x in cls.view_funcs:
             if x.VIEW_PATHS:
-                for view_path in x.VIEW_PATHS:
-                    defaults = view_path[2] if len(view_path) == 3 else {}
+                for view in x.VIEW_PATHS:
+                    defaults = view.defaults or {}
                     bp.add_url_rule(
-                        view_path[1],
+                        view.VIEW_PATH,
                         defaults=defaults,
-                        view_func=x.as_view(view_path[0]),
+                        view_func=x.as_view(view.VIEW_NAME, **cls.register_extra_kwargs),
                     )
             else:
-                bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+                bp.add_url_rule(
+                    x.VIEW_PATH,
+                    view_func=x.as_view(x.VIEW_NAME, **cls.register_extra_kwargs),
+                )
+
+    @classmethod
+    def create_bp(cls, import_name: str | None = None) -> Blueprint:
+        bp = Blueprint(
+            cls.NAME,
+            import_name=import_name or __name__,
+            url_prefix=cls.URL_PREFIX,
+        )
+
+        cls.register(bp)
+
+        return bp
 
 
 __all__ = [
     "RouteResponse",
-    "RouteModule",
+    "RegistrarRouteModule",
     "BaseMethodView",
     "BaseViewsRegistrar",
 ]
