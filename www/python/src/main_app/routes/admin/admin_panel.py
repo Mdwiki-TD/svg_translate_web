@@ -15,7 +15,7 @@ from ...database import db_session
 from ...database.services import JobsDbService
 from ...decorators import admin_required
 from ...jobs_workers.workers_lists import jobs_data_admins
-from ..base import BaseMethodView, BaseViewsRegistrar
+from ..base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ class AdminDashboardView(BaseMethodView):
     VIEW_NAME = "dashboard"
     VIEW_PATH = "/"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """List the most recent jobs with display names and detail URLs."""
         try:
             jobs = JobsDbService(session=db_session).list_jobs(limit=100)

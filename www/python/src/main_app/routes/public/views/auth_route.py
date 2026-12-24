@@ -22,12 +22,11 @@ from flask import (
     url_for,
 )
 from flask_limiter.util import get_remote_address
-from werkzeug.wrappers import Response as WerkzeugResponse
 
 from ....config import Settings
 from ....core.auth import AuthFlowService, CurrentUserResolver
 from ....core.rate_limit import callback_limit, login_limit
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +48,7 @@ class LoginView(AuthBase):
     VIEW_NAME = "login"
     VIEW_PATH = "/login"
 
-    def get(self) -> WerkzeugResponse:
+    def get(self) -> RouteResponse:
         logger.info("OAuth login initiated, client: %s", get_remote_address())
 
         result = self.flow.start_login()
@@ -68,7 +67,7 @@ class OAuthCallbackView(AuthBase):
     VIEW_NAME = "callback"
     VIEW_PATH = "/callback"
 
-    def get(self) -> WerkzeugResponse:
+    def get(self) -> RouteResponse:
         logger.info("OAuth callback initiated, client: %s", get_remote_address())
 
         post_login = session.pop("post_login_redirect", url_for("main.index"))
@@ -92,13 +91,13 @@ class LogoutView(AuthBase):
     VIEW_NAME = "logout"
     VIEW_PATH = "/logout"
 
-    def post(self) -> WerkzeugResponse:
+    def post(self) -> RouteResponse:
         return self._do_logout()
 
-    def get(self) -> WerkzeugResponse:
+    def get(self) -> RouteResponse:
         return self._do_logout()
 
-    def _do_logout(self) -> WerkzeugResponse:
+    def _do_logout(self) -> RouteResponse:
         cookie_value = request.cookies.get(self.cookie_key)
         session_uid = session.get("uid")
 

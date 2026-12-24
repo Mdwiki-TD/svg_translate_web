@@ -51,7 +51,7 @@ management
 
 `jobs_workers/backends/` Background execution backends
 
-`public/shared_jobs_routes.py` Shared request handling for
+`public/shared_jobs_view.py` Shared request handling for
 starting and managing jobs
 
 ---

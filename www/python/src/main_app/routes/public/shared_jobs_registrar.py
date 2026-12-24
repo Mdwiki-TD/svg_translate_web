@@ -5,7 +5,7 @@ import logging
 from flask import Blueprint
 
 from ..base import BaseViewsRegistrar
-from .shared_jobs_routes import (
+from .shared_jobs_view import (
     AllJobsListView,
     CancelJobView,
     DeleteJobView,
@@ -21,7 +21,7 @@ from .shared_jobs_routes import (
 logger = logging.getLogger(__name__)
 
 
-class SharedJobRoutesRegistrar(BaseViewsRegistrar):
+class JobsManagementsRegistrar(BaseViewsRegistrar):
     NAME: str
     URL_PREFIX: str
     register_all_jobs_list: bool = False
@@ -57,5 +57,5 @@ class SharedJobRoutesRegistrar(BaseViewsRegistrar):
 
 
 __all__ = [
-    "SharedJobRoutesRegistrar",
+    "JobsManagementsRegistrar",
 ]

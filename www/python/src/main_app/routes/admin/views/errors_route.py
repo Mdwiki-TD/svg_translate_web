@@ -16,7 +16,7 @@ from markupsafe import Markup, escape
 
 from ....config import Settings
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -183,7 +183,7 @@ class ErrorDashboardView(BaseMethodView):
 
     # ---- request handling -----------------------------------------------
 
-    def get(self, file_name: str | None = None) -> str:
+    def get(self, file_name: str | None = None) -> RouteResponse:
         """Render the log viewer for the selected file, page, and optional search query."""
         query = request.args.get("q", "").strip()
         per_page = _int_arg("per_page", DEFAULT_PER_PAGE, 1, max(PER_PAGE_CHOICES))

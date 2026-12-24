@@ -74,7 +74,7 @@ Findings ordered by leverage (impact ÷ effort, discounted by confidence).
 | 2 | `/owidcharts/all` exposes unpublished charts without auth | Security | M | S | LOW | HIGH | `src/main_app/routes/public/views/owid_charts_routes.py:40-44` | ✅ 002 |
 | 3 | In-memory rate limiter is per-process, doesn't scale | Security | M | M | LOW | HIGH | `src/main_app/routes/public/auth/rate_limit.py:13-49` | ✅ 006 |
 | 4 | `DevelopmentConfig` has `TESTING = True` | Security | M | S | LOW | HIGH | `src/main_app/config/flask_config.py:117` | ✅ 001 |
-| 5 | `read_job_result_file` lacks ownership check (IDOR) | Security | L | S | LOW | MED | `src/main_app/routes/public/shared_jobs_routes.py:338-342` | ❌ (see note) |
+| 5 | `read_job_result_file` lacks ownership check (IDOR) | Security | L | S | LOW | MED | `src/main_app/routes/public/shared_jobs_view.py:338-342` | ❌ (see note) |
 | 6 | Python version mismatch: pyproject.toml vs runtime | DX | M | S | LOW | HIGH | `pyproject.toml:6` vs `python3 --version` → 3.12.3 | ✅ 003 |
 | 7 | 19 source files missing `from __future__ import annotations` | Tech Debt | L | S | LOW | HIGH | grep across `src/main_app/` | ❌ |
 | 8 | `jobs_service.py` duplicates ~80% of stats query code | Tech Debt | L | S | LOW | HIGH | `jobs_service.py:68-120` vs `:270-302` | ✅ 005 |
@@ -155,7 +155,7 @@ Flask's `TESTING` mode disables error handlers, propagates exceptions, and can d
 
 ### Finding 5: `read_job_result_file` lacks ownership check (IDOR) [MED confidence]
 
-**Evidence**: `src/main_app/routes/public/shared_jobs_routes.py:338-342`
+**Evidence**: `src/main_app/routes/public/shared_jobs_view.py:338-342`
 
 ```python
 def read_job_result_file(self, result_file: str, job_type: str) -> ResponseReturnValue:

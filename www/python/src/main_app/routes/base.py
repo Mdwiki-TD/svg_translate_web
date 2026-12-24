@@ -7,9 +7,11 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, ClassVar
 
-from flask import Blueprint, Response, flash
+from flask import Blueprint, Response
 from flask.views import MethodView
 from werkzeug.wrappers import Response as WerkzeugResponse
+
+from .base_helper import BaseMethodViewHelper
 
 # Type alias for view return values
 RouteResponse = str | Response | WerkzeugResponse
@@ -25,7 +27,7 @@ class ViewUrlRuleData:
     methods: tuple[str, ...] | None = None  # None: all methods of the view
 
 
-class BaseMethodView(MethodView):
+class BaseMethodView(MethodView, BaseMethodViewHelper):
     """Base view: set VIEW_NAME and VIEW_PATH, or VIEW_PATHS."""
 
     VIEW_NAME: ClassVar[str]
@@ -55,20 +57,6 @@ class BaseMethodView(MethodView):
         if not (hasattr(cls, "VIEW_NAME") and hasattr(cls, "VIEW_PATH")):
             raise TypeError(f"{cls.__name__} must define VIEW_PATHS or VIEW_NAME and VIEW_PATH")
         return (cls.url_rule(cls.VIEW_NAME, cls.VIEW_PATH),)
-
-    @staticmethod
-    def _flash_all(messages: list[tuple[str, str]]) -> None:
-        """Flash every message returned by the service."""
-        for text, category in messages:
-            flash(text, category)
-
-    @staticmethod
-    def safe_int(value: str | None, default: int) -> int:
-        """Convert value to int, or return default."""
-        try:
-            return int(value) if value is not None else default
-        except ValueError:
-            return default
 
 
 class BaseViewsRegistrar:

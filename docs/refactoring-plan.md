@@ -25,7 +25,7 @@ Refactor standalone functions across the `www/python/src/main_app/` codebase int
 **Callers:**
 - `jobs_workers/jobs_worker.py` imports `create_cancel_file`
 - `jobs_workers/base_worker.py` imports `save_job_result_by_name`, `is_cancel_file_exist`
-- `public/shared_jobs_routes.py` imports `load_job_result`
+- `public/shared_jobs_view.py` imports `load_job_result`
 - `io/__init__.py` re-exports all public functions
 
 **Refactor:**
@@ -80,7 +80,7 @@ Refactor standalone functions across the `www/python/src/main_app/` codebase int
 - `_start_job_impl(...)` → core start logic
 
 **Callers:**
-- `public/shared_jobs_routes.py` imports `cancel_job_worker`, `start_job_form`
+- `public/shared_jobs_view.py` imports `cancel_job_worker`, `start_job_form`
 - `jobs_workers/cli_jobs.py` imports `start_job_cli`
 
 **Refactor:**
@@ -186,7 +186,7 @@ Refactor standalone functions across the `www/python/src/main_app/` codebase int
 **Callers:**
 - `__init__.py` imports `context_data`
 - `admin/admin_panel.py` imports `get_job_detail_url`
-- `public/shared_jobs_routes.py` imports `can_run_bg_jobs`, `load_auth_payload`
+- `public/shared_jobs_view.py` imports `can_run_bg_jobs`, `load_auth_payload`
 - `public/routes/translate_routes.py` imports `load_auth_payload`
 
 **Refactor:**
