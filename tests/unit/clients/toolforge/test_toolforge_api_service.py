@@ -12,12 +12,11 @@ import pytest
 import requests
 from src.main_app.clients.toolforge.toolforge_api_service import (
     API_ROUTES,
-    API_URL,
-    EXTERNAL_API_URL,
-    REQUEST_TIMEOUT,
-    TOKEN_ENV,
     ToolforgeApiService,
 )
+
+API_URL: str = "https://api.svc.tools.eqiad1.wikimedia.cloud:30003"  # inside toolforge environment
+EXTERNAL_API_URL: str = "https://api.svc.toolforge.org"  # external endpoint
 
 MODULE = "src.main_app.clients.toolforge.toolforge_api_service"
 
@@ -32,7 +31,7 @@ def _query(url: str) -> dict[str, list[str]]:
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Remove the environment variables read by the service."""
-    monkeypatch.delenv(TOKEN_ENV, raising=False)
+    monkeypatch.delenv("TOOLS_DEPLOY_TOKEN", raising=False)
     monkeypatch.delenv("TOOL_NAME", raising=False)
 
 
@@ -101,7 +100,7 @@ class TestInit:
         assert service.verify is True
 
     def test_token_is_read_from_environment(self, make_service, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv(TOKEN_ENV, "env-token")
+        monkeypatch.setenv("TOOLS_DEPLOY_TOKEN", "env-token")
 
         service = make_service()
 
@@ -109,7 +108,7 @@ class TestInit:
         assert service.internal is False
 
     def test_explicit_token_wins_over_environment(self, make_service, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv(TOKEN_ENV, "env-token")
+        monkeypatch.setenv("TOOLS_DEPLOY_TOKEN", "env-token")
 
         service = make_service(token="explicit")
 
@@ -160,7 +159,7 @@ class TestInit:
         assert make_service(home_dir=None).home_dir == str(Path.home())
 
     def test_timeout_default_and_override(self, make_service) -> None:
-        assert make_service().timeout == REQUEST_TIMEOUT
+        assert make_service().timeout == 15
         assert make_service(timeout=3).timeout == 3
 
     def test_api_route_is_stored(self, make_service) -> None:
@@ -294,7 +293,7 @@ class TestRequest:
             url=f"{API_URL}/jobs/v1/healthz",
             headers={"Accept": "application/json"},
             verify=False,
-            timeout=REQUEST_TIMEOUT,
+            timeout=15,
             cert=("/home/tester/.toolskube/client.crt", "/home/tester/.toolskube/client.key"),
         )
 
@@ -308,7 +307,7 @@ class TestRequest:
             url=f"{EXTERNAL_API_URL}/jobs/v1/healthz?token=secret",
             headers={"Accept": "application/json"},
             verify=False,
-            timeout=REQUEST_TIMEOUT,
+            timeout=15,
         )
 
     def test_custom_timeout_is_used(self, make_service, mock_http_client) -> None:
@@ -367,7 +366,7 @@ class TestRequest:
     def test_external_mode_without_token_raises_before_sending(self, make_service, mock_http_client) -> None:
         service = make_service(internal=False)
 
-        with pytest.raises(ValueError, match=TOKEN_ENV):
+        with pytest.raises(ValueError, match="TOOLS_DEPLOY_TOKEN"):
             service.request("GET", "/jobs")
 
         mock_http_client.request.assert_not_called()

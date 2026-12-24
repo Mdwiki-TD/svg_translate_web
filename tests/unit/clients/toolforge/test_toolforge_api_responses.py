@@ -15,15 +15,15 @@ import pytest
 import requests
 import responses
 from src.main_app.clients.toolforge.toolforge_api_service import (
-    API_URL,
-    EXTERNAL_API_URL,
-    TOKEN_ENV,
     ToolforgeApiService,
 )
 from src.main_app.clients.toolforge.toolforge_jobs_api_service import (
     ToolforgeApiError,
     ToolforgeJobsService,
 )
+
+API_URL: str = "https://api.svc.tools.eqiad1.wikimedia.cloud:30003"  # inside toolforge environment
+EXTERNAL_API_URL: str = "https://api.svc.toolforge.org"  # external endpoint
 
 TOOL_NAME = "svg-translate"
 INTERNAL_HEALTHZ = f"{API_URL}/jobs/v1/healthz"
@@ -34,7 +34,7 @@ INTERNAL_JOBS = f"{API_URL}/jobs/v1/tool/{TOOL_NAME}/jobs"
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Remove the environment variables read by the service."""
-    monkeypatch.delenv(TOKEN_ENV, raising=False)
+    monkeypatch.delenv("TOOLS_DEPLOY_TOKEN", raising=False)
     monkeypatch.delenv("TOOL_NAME", raising=False)
 
 
@@ -184,7 +184,7 @@ def test_payload_non_json_body_falls_back_to_text(internal_api: ToolforgeApiServ
 def test_external_mode_without_token_raises_before_any_http_call() -> None:
     api = ToolforgeApiService(api_route="jobs", tool_name=TOOL_NAME, home_dir="/home/tester", internal=False)
 
-    with pytest.raises(ValueError, match=TOKEN_ENV):
+    with pytest.raises(ValueError, match="TOOLS_DEPLOY_TOKEN"):
         api.healthcheck()
 
     assert len(responses.calls) == 0
