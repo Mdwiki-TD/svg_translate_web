@@ -1,6 +1,4 @@
-"""
-Admins Management Views.
-"""
+"""Admins Management Views."""
 
 from __future__ import annotations
 
@@ -33,14 +31,14 @@ class AdminBaseView(BaseMethodView):
 
     def _set_record_active_status(
         self,
-        admin_id: int,
+        id: int,
         is_active: bool,
     ) -> RouteResponse:
         """Shared helper to update admin is_active status."""
         try:
-            record = self.service.set_admin_active(admin_id, is_active)
+            record = self.service.set_admin_active(id, is_active)
             if record is None:
-                raise LookupError(f"Admin with id {admin_id} not found")
+                raise LookupError(f"Admin with id {id} not found")
         except LookupError:
             logger.exception("Unable to update admin.")
             flash("Unable to update admin", "warning")

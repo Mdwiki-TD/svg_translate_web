@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from itertools import islice
 from pathlib import Path
 
-from flask import Blueprint, flash, render_template, request
+from flask import flash, render_template, request
 from markupsafe import Markup, escape
 
 from ....config import Settings
@@ -225,16 +225,9 @@ class CheckErrorsView(BaseViewsRegistrar):
     NAME = "errors"
     URL_PREFIX = "/errors"
 
-    view_funcs = []
-
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register error checking URL rules on the provided blueprint."""
-        view = ErrorDashboardView.as_view("dashboard")
-
-        # Primary route handling optional log filename parameter
-        bp.add_url_rule("/", defaults={"file_name": None}, view_func=view)
-        bp.add_url_rule("/<string:file_name>", view_func=view)
+    view_funcs = [
+        ErrorDashboardView,
+    ]
 
 
 __all__ = [
