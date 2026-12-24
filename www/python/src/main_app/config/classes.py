@@ -11,7 +11,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 
-def _env_bool(name: str, default: bool = False) -> bool:
+def env_bool(name: str, default: bool = False) -> bool:
     """Convert environment variable to boolean."""
     value = os.getenv(name)
     if value is None:
@@ -109,8 +109,8 @@ class CookieConfig:
 
     @classmethod
     def load(cls) -> CookieConfig:
-        session_cookie_secure = _env_bool("SESSION_COOKIE_SECURE", default=True)
-        session_cookie_httponly = _env_bool("SESSION_COOKIE_HTTPONLY", default=True)
+        session_cookie_secure = env_bool("SESSION_COOKIE_SECURE", default=True)
+        session_cookie_httponly = env_bool("SESSION_COOKIE_HTTPONLY", default=True)
         session_cookie_samesite = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 
         cookie = CookieConfig(
