@@ -182,7 +182,7 @@ class TestSharedJobsViewRoutes:
         assert resp.status_code == 302
         with client.session_transaction() as sess:
             flashes = sess.get("_flashes", [])
-        assert ("You must be logged in to manage jobs.", "danger") in flashes
+        assert ("danger", "You must be logged in to manage jobs.") in flashes
 
     def test_start_job_redirects_to_detail_with_flash(self, client: FlaskClient) -> None:
         resp = client.post("/jobs/test_job/start", data={"key": "value"})
@@ -190,7 +190,7 @@ class TestSharedJobsViewRoutes:
         assert resp.headers["Location"].endswith("/jobs/test_job/42")
         with client.session_transaction() as sess:
             flashes = sess.get("_flashes", [])
-        assert ("Job 42 started to test_job.", "success") in flashes
+        assert ("success", "Job 42 started to test_job.") in flashes
 
     def test_start_job_unknown_type_404(self, client: FlaskClient) -> None:
         resp = client.post("/jobs/nonexistent_type/start", data={"key": "value"})
@@ -206,8 +206,8 @@ class TestSharedJobsViewRoutes:
         with client.session_transaction() as sess:
             flashes = sess.get("_flashes", [])
         assert (
-            "A job of this type is already running. Please wait for it to complete.",
             "warning",
+            "A job of this type is already running. Please wait for it to complete.",
         ) in flashes
 
     def test_delete_job_redirects_to_list_with_flash(self, client: FlaskClient) -> None:
@@ -216,7 +216,7 @@ class TestSharedJobsViewRoutes:
         assert resp.headers["Location"].endswith("/jobs/test_job")
         with client.session_transaction() as sess:
             flashes = sess.get("_flashes", [])
-        assert ("Job 1 deleted successfully.", "success") in flashes
+        assert ("success", "Job 1 deleted successfully.") in flashes
 
     def test_delete_job_unknown_type_404(self, client: FlaskClient) -> None:
         resp = client.post("/jobs/nonexistent_type/1/delete")

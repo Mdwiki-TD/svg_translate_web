@@ -15,31 +15,37 @@ pytestmark = [
 
 
 @pytest.fixture
-def mock_flash(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    _mock = Mock()
-    monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.flash", _mock)
-    return _mock
+def mock_flash(monkeypatch):
+    flashed: list[tuple[str, str]] = []
+
+    def fake_flash(message: str, category: str) -> None:
+        flashed.append((message, category))
+
+    monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.flash", fake_flash)
+    monkeypatch.setattr("src.main_app.routes.base_helper.flash", fake_flash, raising=False)
+    monkeypatch.setattr("flask.flash", fake_flash)
+    yield flashed
 
 
 @pytest.fixture
 def mock_start_job_form(monkeypatch: pytest.MonkeyPatch) -> Mock:
     _mock = Mock()
     _mock.start = Mock()
-    monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.JobStarter", Mock(return_value=_mock))
+    monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobStarter", Mock(return_value=_mock))
     return _mock.start
 
 
 @pytest.fixture
 def mock_load_auth_payload(monkeypatch: pytest.MonkeyPatch) -> Mock:
     _mock = Mock()
-    monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.RequestContextHelper.load_auth_payload", _mock)
+    monkeypatch.setattr("src.main_app.routes.public.jobs_managements.RequestContextHelper.load_auth_payload", _mock)
     return _mock
 
 
 @pytest.fixture
 def mock_cancel_job_worker(monkeypatch: pytest.MonkeyPatch) -> Mock:
     _mock = Mock()
-    monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.JobCanceller", _mock)
+    monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobCanceller", _mock)
     return _mock.return_value.cancel
 
 
@@ -91,7 +97,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with("Job id 999 with job_type='collect_templates_data' was not found", "warning")
+        assert ("Job id 999 with job_type='collect_templates_data' was not found", "warning") in mock_flash
 
     def test_start_collect_templates_data_job_route(
         self, admin_jobs_client, mock_flash, mock_start_job_form, mock_load_auth_payload
@@ -105,7 +111,7 @@ class TestJobsRoutes(TestSetup):
 
         response = admin_jobs_client.post("/admin_panel/jobs/collect_templates_data/start")
         assert response.status_code == 302
-        mock_flash.assert_any_call("Job 1 started to collect_templates_data.", "success")
+        assert ("Job 1 started to collect_templates_data.", "success") in mock_flash
 
         mock_start_job_form.assert_called_once()
         mock_load_auth_payload.assert_called_once()
@@ -217,7 +223,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with("Job id 999 with job_type='fix_nested_main_files' was not found", "warning")
+        assert ("Job id 999 with job_type='fix_nested_main_files' was not found", "warning") in mock_flash
 
     def test_start_fix_nested_main_files_job_route(
         self, admin_jobs_client, mock_flash, mock_start_job_form, mock_load_auth_payload
@@ -230,7 +236,7 @@ class TestJobsRoutes(TestSetup):
 
         response = admin_jobs_client.post("/admin_panel/jobs/fix_nested_main_files/start")
         assert response.status_code == 302
-        mock_flash.assert_any_call("Job 1 started to fix_nested_main_files.", "success")
+        assert ("Job 1 started to fix_nested_main_files.", "success") in mock_flash
 
         mock_start_job_form.assert_called_once()
         mock_load_auth_payload.assert_called_once()
@@ -277,9 +283,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(
-            f"Job id {job.id} with job_type='fix_nested_main_files' was not found", "warning"
-        )
+        assert (f"Job id {job.id} with job_type='fix_nested_main_files' was not found", "warning") in mock_flash
 
     def test_job_detail_rejects_wrong_job_type(self, admin_jobs_client, mock_flash):
         """Test that accessing detail page of non-collect_templates_data job is rejected."""
@@ -291,9 +295,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(
-            f"Job id {job.id} with job_type='collect_templates_data' was not found", "warning"
-        )
+        assert (f"Job id {job.id} with job_type='collect_templates_data' was not found", "warning") in mock_flash
 
     def test_delete_collect_templates_data_job(
         self,
@@ -314,7 +316,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} deleted successfully.", "success")
+        assert (f"Job {job.id} deleted successfully.", "success") in mock_flash
 
         # Verify job is deleted
         assert len(self.service.list_jobs()) == 0
@@ -338,7 +340,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} deleted successfully.", "success")
+        assert (f"Job {job.id} deleted successfully.", "success") in mock_flash
 
         # Verify job is deleted
         assert len(self.service.list_jobs()) == 0
@@ -351,7 +353,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_with("Job not found.", "warning")
+        assert ("Job not found.", "warning") in mock_flash
 
     def test_delete_job_with_wrong_type(self, admin_jobs_client):
         """Test deleting a job through the wrong job type endpoint."""
@@ -423,7 +425,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} cancellation requested.", "success")
+        assert (f"Job {job.id} cancellation requested.", "success") in mock_flash
 
     def test_cancel_fix_nested_main_files_job(
         self,
@@ -444,7 +446,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} cancellation requested.", "success")
+        assert (f"Job {job.id} cancellation requested.", "success") in mock_flash
 
     # ================================================================================
     # download_main_files tests
@@ -555,7 +557,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with("Job id 999 with job_type='download_main_files' was not found", "warning")
+        assert ("Job id 999 with job_type='download_main_files' was not found", "warning") in mock_flash
 
     def test_start_download_main_files_job_route(
         self, admin_jobs_client, mock_flash, mock_start_job_form, mock_load_auth_payload
@@ -568,7 +570,7 @@ class TestJobsRoutes(TestSetup):
 
         response = admin_jobs_client.post("/admin_panel/jobs/download_main_files/start")
         assert response.status_code == 302
-        mock_flash.assert_any_call("Job 1 started to download_main_files.", "success")
+        assert ("Job 1 started to download_main_files.", "success") in mock_flash
 
         mock_start_job_form.assert_called_once()
         mock_load_auth_payload.assert_called_once()
@@ -615,9 +617,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(
-            f"Job id {job.id} with job_type='download_main_files' was not found", "warning"
-        )
+        assert (f"Job id {job.id} with job_type='download_main_files' was not found", "warning") in mock_flash
 
     def test_delete_download_main_files_job(
         self,
@@ -638,7 +638,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} deleted successfully.", "success")
+        assert (f"Job {job.id} deleted successfully.", "success") in mock_flash
 
         # Verify job is deleted
         assert len(self.service.list_jobs()) == 0
@@ -662,7 +662,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} cancellation requested.", "success")
+        assert (f"Job {job.id} cancellation requested.", "success") in mock_flash
 
     def test_cancel_job_not_running(
         self,
@@ -684,7 +684,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} is not running or already cancelled.", "warning")
+        assert (f"Job {job.id} is not running or already cancelled.", "warning") in mock_flash
 
     def test_job_list_page_with_invalid_job_type_returns_404(self, admin_jobs_client):
         """Test that requesting an invalid job type returns 404."""
@@ -705,7 +705,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with("Failed to start job. Please try again.", "danger")
+        assert ("Failed to start job. Please try again.", "danger") in mock_flash
 
     def test_delete_job_handles_exception(self, admin_jobs_client, monkeypatch, mock_flash):
         """Test that job deletion handles exceptions gracefully."""
@@ -717,7 +717,7 @@ class TestJobsRoutes(TestSetup):
             raise Exception("Database error")
 
         monkeypatch.setattr(
-            "src.main_app.routes.public.shared_jobs_view.JobsDbService.delete_job_by_id_and_type", mock_delete_job
+            "src.main_app.routes.public.jobs_managements.JobsDbService.delete_job_by_id_and_type", mock_delete_job
         )
 
         response = admin_jobs_client.post(
@@ -725,7 +725,7 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Failed to delete job {job.id}", "danger")
+        assert (f"Failed to delete job {job.id}", "danger") in mock_flash
 
     def test_download_main_files_job_with_partial_results(self, admin_jobs_client, tmp_path):
         """Test displaying partial results for a running job."""
@@ -781,4 +781,4 @@ class TestJobsRoutes(TestSetup):
             follow_redirects=True,
         )
         assert response.status_code == 200
-        mock_flash.assert_called_once_with(f"Job {job.id} is not running or already cancelled.", "warning")
+        assert (f"Job {job.id} is not running or already cancelled.", "warning") in mock_flash
