@@ -20,7 +20,7 @@ from ....app_services.copysvg_wrapper import (
     SvgTranslationExtractor,
 )
 from ....clients.api_services import FilesService
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ EXTRACT_FILENAME_KEY = "extract_filename"
 class ExtractDashboardView(BaseMethodView):
     """View to handle the extract form dashboard and form submissions."""
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Display form to extract translations from an SVG file."""
         # Restore filename from session if available (e.g., after OAuth redirect)
         filename = session.pop(EXTRACT_FILENAME_KEY, "")

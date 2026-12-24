@@ -12,7 +12,7 @@ from flask import (
 from flask.wrappers import Response
 
 from ....jobs_workers.public_jobs_workers.copy_svg_langs import CopySvgLangsForm
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class IndexView(BaseMethodView):
     VIEW_NAME = "index"
     VIEW_PATH = "/"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Serve the landing page."""
         form = CopySvgLangsForm.setup()
         return render_template(
@@ -79,7 +79,7 @@ class TemplatesView(BaseMethodView):
     VIEW_NAME = "templates"
     VIEW_PATH = "/templates"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the templates dashboard page."""
         return render_template(
             "templates.html",

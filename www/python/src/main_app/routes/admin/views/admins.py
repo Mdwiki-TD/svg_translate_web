@@ -24,12 +24,37 @@ from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 logger = logging.getLogger(__name__)
 
 
-class BaseView(BaseMethodView):
+class AdminBaseView(BaseMethodView):
+    VIEW_NAME: str
+    VIEW_PATH: str
+
     def __init__(self) -> None:
         self.service = AdminDbService(session=db_session)
 
+    def _set_record_active_status(
+        self,
+        admin_id: int,
+        is_active: bool,
+    ) -> RouteResponse:
+        """Shared helper to update admin is_active status."""
+        try:
+            record = self.service.set_admin_active(admin_id, is_active)
+            if record is None:
+                raise LookupError(f"Admin with id {admin_id} not found")
+        except LookupError:
+            logger.exception("Unable to update admin.")
+            flash("Unable to update admin", "warning")
+        except Exception:  # pragma: no cover - defensive guard
+            logger.exception("Unable to update admin.")
+            flash("Unable to update admin status. Please try again.", "danger")
+        else:
+            state = "activated" if record.is_active else "deactivated"
+            flash(f"Admin '{record.username}' {state}.", "success")
 
-class AdminDashboardView(BaseView):
+        return redirect(url_for("admin_panel.admins.dashboard"))
+
+
+class AdminDashboardView(AdminBaseView):
     """View to handle listing and rendering the admin management dashboard."""
 
     decorators = [admin_required]
@@ -57,7 +82,7 @@ class AdminDashboardView(BaseView):
         )
 
 
-class AddAdminView(BaseView):
+class AddAdminView(AdminBaseView):
     """View to handle adding a new admin."""
 
     decorators = [admin_required]
@@ -91,36 +116,10 @@ class AddAdminView(BaseView):
         return redirect(url_for("admin_panel.admins.dashboard"))
 
 
-class AdminStatusView(BaseView):
-    """Base class for managing admin status updates."""
+class ActivateAdminView(AdminBaseView):
+    """View to activate an admin."""
 
     decorators = [admin_required]
-
-    def _set_record_active_status(
-        self,
-        admin_id: int,
-        is_active: bool,
-    ) -> RouteResponse:
-        """Shared helper to update admin is_active status."""
-        try:
-            record = self.service.set_admin_active(admin_id, is_active)
-            if record is None:
-                raise LookupError(f"Admin with id {admin_id} not found")
-        except LookupError:
-            logger.exception("Unable to update admin.")
-            flash("Unable to update admin", "warning")
-        except Exception:  # pragma: no cover - defensive guard
-            logger.exception("Unable to update admin.")
-            flash("Unable to update admin status. Please try again.", "danger")
-        else:
-            state = "activated" if record.is_active else "deactivated"
-            flash(f"Admin '{record.username}' {state}.", "success")
-
-        return redirect(url_for("admin_panel.admins.dashboard"))
-
-
-class ActivateAdminView(AdminStatusView):
-    """View to activate an admin."""
 
     VIEW_NAME = "activate"
     VIEW_PATH = "/<int:admin_id>/activate"
@@ -129,8 +128,10 @@ class ActivateAdminView(AdminStatusView):
         return self._set_record_active_status(admin_id, True)
 
 
-class DeactivateAdminView(AdminStatusView):
+class DeactivateAdminView(AdminBaseView):
     """View to deactivate an admin."""
+
+    decorators = [admin_required]
 
     VIEW_NAME = "deactivate"
     VIEW_PATH = "/<int:admin_id>/deactivate"
@@ -139,7 +140,7 @@ class DeactivateAdminView(AdminStatusView):
         return self._set_record_active_status(admin_id, False)
 
 
-class DeleteAdminView(BaseView):
+class DeleteAdminView(AdminBaseView):
     """View to remove an admin entirely."""
 
     decorators = [admin_required]

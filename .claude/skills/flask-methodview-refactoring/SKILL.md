@@ -113,7 +113,7 @@ class EditItemView(MethodView):
         item_id = request.args.get("id")
         return render_template("edit.html", item_id=item_id)
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Process item update form submission."""
         item_id = request.form.get("id")
         logger.info("Updating item %s", item_id)

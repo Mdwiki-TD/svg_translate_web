@@ -17,7 +17,7 @@ from flask.typing import ResponseReturnValue
 from ....database import db_session
 from ....database.services import OwidSlugRedirectsDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ class SlugDashboardView(BaseMethodView):
     def __init__(self) -> None:
         self.service = OwidSlugRedirectsDbService(session=db_session)
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the slug redirects dashboard with summary counts."""
         try:
             records = self.service.list_slug_redirects()
@@ -85,7 +85,7 @@ class UpdateSlugRedirectDataView(BaseMethodView):
     def __init__(self) -> None:
         self.service = OwidSlugRedirectsDbService(session=db_session)
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Update a single slug redirect and redirect back to the dashboard."""
         redirect_id = request.form.get("id", type=int)
         from_popup = request.form.get("from_popup") == "1"
@@ -130,7 +130,7 @@ class SlugBulkActionView(BaseMethodView):
     def __init__(self) -> None:
         self.service = OwidSlugRedirectsDbService(session=db_session)
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Apply the requested bulk action to the selected redirect ids."""
         action = request.form.get("action")
         selected_ids = request.form.getlist("selected_ids", type=int)

@@ -23,7 +23,7 @@ from ....app_services.copysvg_wrapper import (
     SvgTranslationExtractor,
 )
 from ....clients.api_services.files_service import FilesService
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 from .mapping import DiffResult
 
 logger = logging.getLogger(__name__)
@@ -63,7 +63,7 @@ class InjectDashboardView(BaseMethodView):
     def __init__(self) -> None:
         self.files_service = FilesService()
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Display the inject form."""
         return render_template("inject/form.html")
 
@@ -256,7 +256,7 @@ class InjectProcessView(BaseMethodView):
 class InjectDemoView(BaseMethodView):
     """View to serve static demo page for injection visualization."""
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render demonstration result page using fixture data."""
         dir_path = Path(__file__).parent.parent.parent.parent
         file_path = dir_path / "templates" / "inject" / "example.json"

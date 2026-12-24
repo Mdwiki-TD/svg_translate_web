@@ -19,7 +19,7 @@ from flask.wrappers import Response
 from ....config import Settings
 from ....decorators import admin_required
 from ....jobs_workers.admin_jobs_workers.download_main_files import ZipProvider
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +58,7 @@ class DownloadAllMainFilesView(BaseMethodView):
 
     decorators = [admin_required]
 
-    def get(self) -> ResponseReturnValue:
+    def get(self) -> RouteResponse:
         """Download all main files as a zip archive."""
         main_files_path = get_main_files_path()
 
