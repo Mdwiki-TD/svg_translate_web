@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from ....jobs_workers.workers_lists import jobs_data_admins
-from ...public.shared_jobs_registrar import SharedJobRoutesRegistrar
+from ...public.shared_jobs_registrar import JobsManagementsRegistrar
 
 
-class AdminJobsRoutesRegistrar(SharedJobRoutesRegistrar):
+class AdminJobsRoutesRegistrar(JobsManagementsRegistrar):
     NAME = "jobs"
     URL_PREFIX = "/jobs"
 

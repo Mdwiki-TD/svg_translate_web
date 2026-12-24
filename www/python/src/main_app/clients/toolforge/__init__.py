@@ -6,6 +6,7 @@ Used in both admin and public blueprints.
 
 from __future__ import annotations
 
+from .config import ToolforgeApiConfig
 from .toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
@@ -18,8 +19,11 @@ from .toolforge_api_jobs_types import (
 )
 from .toolforge_api_service import ToolforgeApiService
 from .toolforge_jobs_api_service import ToolforgeApiError, ToolforgeJobsService
+from .toolforge_jobs_api_service_tests import ToolforgeJobsTestsService
 
 __all__ = [
+    "ToolforgeApiConfig",
+    "ToolforgeJobsTestsService",
     "ToolforgeApiService",
     "ToolforgeJobsService",
     "ToolforgeApiError",

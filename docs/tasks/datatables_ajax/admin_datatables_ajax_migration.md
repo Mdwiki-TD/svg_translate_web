@@ -59,7 +59,7 @@ This is backward-compatible — all existing public callers continue to work unc
 
 -   `src/main_app/routes/admin/views/jobs.py` line 42:
     `("/<string:job_type>/file/<int:file_number>/<string:list_name>", "GET", self.draw_result_file)`
--   It inherits the implementation from `src/main_app/routes/public/shared_jobs_routes.py` (class `JobsBp`).
+-   It inherits the implementation from `src/main_app/routes/public/shared_jobs_view.py` (class `JobsBp`).
 
 ---
 

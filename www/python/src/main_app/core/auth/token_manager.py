@@ -6,8 +6,11 @@ from __future__ import annotations
 
 import logging
 
+from sqlalchemy.exc import OperationalError
+
 from ...database import db_session
 from ...database.services import (
+    SESSION_VAR,
     UsersDbService,
     UserTokenDbService,
 )
@@ -18,9 +21,9 @@ logger = logging.getLogger(__name__)
 
 
 class TokenManager:
-    def __init__(self) -> None:
-        self.users_service = UsersDbService(session=db_session)
-        self.user_token_service = UserTokenDbService(session=db_session)
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        self.users_service = UsersDbService(session=session or db_session)
+        self.user_token_service = UserTokenDbService(session=session or db_session)
         self._crypto = CryptoService()
 
     def save_token(
@@ -58,6 +61,12 @@ class TokenManager:
                 token=token,
                 is_active_admin=is_active,
             )
+        except OperationalError as exc:
+            # (1203, "User s0000 already has more than 'max_user_connections' active connections")
+            if "max_user_connections" in str(exc):
+                logger.error(str(exc))
+            else:
+                logger.exception(str(exc))
         except Exception as e:
             logger.error("Error loading user for ID %s: %s", user_id, e)
             return None

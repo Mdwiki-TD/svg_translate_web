@@ -13,12 +13,6 @@ from src.main_app.clients.toolforge.toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
 )
-from src.main_app.clients.toolforge.toolforge_api_service import (
-    API_URL,
-    EXTERNAL_API_URL,
-    REQUEST_TIMEOUT,
-    TOKEN_ENV,
-)
 from src.main_app.clients.toolforge.toolforge_api_types import (
     ImagesResponse,
     MessagesResponse,
@@ -30,6 +24,9 @@ from src.main_app.clients.toolforge.toolforge_jobs_api_service import (
     ToolforgeApiError,
     ToolforgeJobsService,
 )
+
+API_URL: str = "https://api.svc.tools.eqiad1.wikimedia.cloud:30003"  # inside toolforge environment
+EXTERNAL_API_URL: str = "https://api.svc.toolforge.org"  # external endpoint
 
 HTTP_METHODS = ["get", "post", "put", "patch", "delete"]
 
@@ -44,7 +41,7 @@ def _query(url: str) -> dict[str, list[str]]:
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Remove the environment variables read by the service."""
-    monkeypatch.delenv(TOKEN_ENV, raising=False)
+    monkeypatch.delenv("TOOLS_DEPLOY_TOKEN", raising=False)
     monkeypatch.delenv("TOOL_NAME", raising=False)
 
 
@@ -148,7 +145,7 @@ class TestInit:
         self,
         make_service: Callable[..., ToolforgeJobsService],
     ) -> None:
-        assert make_service().api.timeout == REQUEST_TIMEOUT
+        assert make_service().api.timeout == 15
 
 
 class TestJobPath:
@@ -516,7 +513,7 @@ class TestAuthentication:
             "/home/tester/.toolskube/client.key",
         )
         # assert kwargs["verify"] is True
-        assert kwargs["timeout"] == REQUEST_TIMEOUT
+        assert kwargs["timeout"] == 15
 
     def test_internal_request_has_no_token_in_the_url(
         self,
@@ -587,7 +584,7 @@ class TestAuthentication:
     ) -> None:
         service = make_service(internal=False)
 
-        with pytest.raises(ValueError, match=TOKEN_ENV):
+        with pytest.raises(ValueError, match="TOOLS_DEPLOY_TOKEN"):
             service.list_jobs()
 
         mock_http_client.request.assert_not_called()

@@ -10,7 +10,6 @@ from __future__ import annotations
 import logging
 
 from flask import redirect, render_template, request, url_for
-from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
     DEFAULT_LOG_LINES,
@@ -20,7 +19,7 @@ from ....app_services.toolforge_views_service import (
 )
 from ....app_services.toolforge_views_service.job.job_form import JobForm
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +38,7 @@ class JobFormView(BaseJobsView):
 
     template = "admins/toolforge_jobs/job_form.html"
 
-    def _respond(self, page, save) -> Response | str:
+    def _respond(self, page, save) -> RouteResponse:
         self._flash_all(page.messages)
         form = JobForm(images=page.images, values=page.values, editing=page.editing)
 
@@ -58,13 +57,13 @@ class EditJobView(JobFormView):
     VIEW_NAME = "job_edit"
     VIEW_PATH = "/job/<job_id>/edit"
 
-    def get(self, job_id: str) -> str | Response:
+    def get(self, job_id: str) -> RouteResponse:
         return self._respond(
             self.service.build_form_page(job_id),
             save=None,
         )
 
-    def post(self, job_id: str) -> str | Response:
+    def post(self, job_id: str) -> RouteResponse:
         page = self.service.build_form_page(job_id)
         return self._respond(
             page,
@@ -78,10 +77,10 @@ class CreateJobView(JobFormView):
     VIEW_NAME = "job_create"
     VIEW_PATH = "/new"
 
-    def get(self) -> str | Response:
+    def get(self) -> RouteResponse:
         return self._respond(self.service.build_create_job_page(), save=None)
 
-    def post(self) -> str | Response:
+    def post(self) -> RouteResponse:
         page = self.service.build_create_job_page()
         return self._respond(
             page,
@@ -95,7 +94,7 @@ class JobsView(BaseJobsView):
     VIEW_NAME = "jobs"
     VIEW_PATH = "/"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the jobs table with a status summary."""
         page: JobsPage = self.service.build_jobs_page()
         self._flash_all(page.messages)
@@ -111,7 +110,7 @@ class JobDetailView(BaseJobsView):
     VIEW_NAME = "job_detail"
     VIEW_PATH = "/job/<job_id>"
 
-    def get(self, job_id: str) -> str:
+    def get(self, job_id: str) -> RouteResponse:
         """Render the details of one job."""
         page: JobDetailPage = self.service.build_job_page(job_id)
         self._flash_all(page.messages)
@@ -128,7 +127,7 @@ class JobLogsView(BaseJobsView):
     VIEW_NAME = "job_logs"
     VIEW_PATH = "/job/<job_id>/logs"
 
-    def get(self, job_id: str) -> str:
+    def get(self, job_id: str) -> RouteResponse:
         """Render the last lines of the job logs."""
         lines = request.args.get("lines", DEFAULT_LOG_LINES, type=int)
         page = self.service.build_logs_page(job_id, lines)
@@ -150,7 +149,7 @@ class JobLogsFileView(BaseJobsView):
     VIEW_NAME = "job_logs_file"
     VIEW_PATH = "/job/<job_id>/logs/<any(stdout,stderr):filelog>"
 
-    def get(self, job_id: str, filelog: str) -> str:
+    def get(self, job_id: str, filelog: str) -> RouteResponse:
         """Render the last lines of the job logs."""
         lines = request.args.get("lines", DEFAULT_LOG_LINES, type=int)
         page = self.service.read_job_log_file(job_id, filelog, lines)
@@ -168,7 +167,7 @@ class ImagesView(BaseJobsView):
     VIEW_NAME = "images"
     VIEW_PATH = "/images"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         page = self.service.build_images_page()
         self._flash_all(page.messages)
         return render_template("admins/toolforge_jobs/images.html", page=page)
@@ -180,7 +179,7 @@ class QuotasView(BaseJobsView):
     VIEW_NAME = "quotas"
     VIEW_PATH = "/quotas"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         page = self.service.build_quotas_page()
         self._flash_all(page.messages)
         return render_template("admins/toolforge_jobs/quotas.html", page=page)
@@ -192,7 +191,7 @@ class JobRestartView(BaseJobsView):
     VIEW_NAME = "job_restart"
     VIEW_PATH = "/job/<job_id>/restart"
 
-    def post(self, job_id: str) -> Response:
+    def post(self, job_id: str) -> RouteResponse:
         """Restart the job, then go back to the jobs table."""
         result = self.service.restart_job(job_id)
         self._flash_all(result.messages)
@@ -205,7 +204,7 @@ class JobDeleteView(BaseJobsView):
     VIEW_NAME = "job_delete"
     VIEW_PATH = "/job/<job_id>/delete"
 
-    def post(self, job_id: str) -> Response:
+    def post(self, job_id: str) -> RouteResponse:
         """Delete the job, then go back to the jobs table."""
         result = self.service.delete_job(job_id)
         self._flash_all(result.messages)

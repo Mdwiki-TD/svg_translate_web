@@ -13,13 +13,12 @@ from flask import (
     request,
     url_for,
 )
-from flask.typing import ResponseReturnValue
 from werkzeug.datastructures import ImmutableMultiDict
 
 from ....database import db_session
 from ....database.services import SettingsDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +92,7 @@ class SettingsDashboardView(SettingsFuncs, BaseMethodView):
     VIEW_NAME = "dashboard"
     VIEW_PATH = "/"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """List every stored setting as a raw table."""
         try:
             settings_list = self.service.get_all_settings_raw()
@@ -115,7 +114,7 @@ class SettingsCreateView(SettingsFuncs, BaseMethodView):
     VIEW_NAME = "create"
     VIEW_PATH = "/create"
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Validate the key and store the setting, then redirect to the dashboard."""
         key = request.form.get("key", "").strip()
         title = request.form.get("title", "").strip()
@@ -147,7 +146,7 @@ class SettingsUpdateView(SettingsFuncs, BaseMethodView):
     VIEW_NAME = "update"
     VIEW_PATH = "/update"
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Apply every changed setting, then redirect to the dashboard."""
         failed_keys, deleted_keys = self.settings_update_form(request.form)
         # Invalidate runtime cache only if all updates succeeded

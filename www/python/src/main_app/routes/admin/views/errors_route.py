@@ -11,12 +11,12 @@ from dataclasses import dataclass, field
 from itertools import islice
 from pathlib import Path
 
-from flask import Blueprint, flash, render_template, request
+from flask import flash, render_template, request
 from markupsafe import Markup, escape
 
 from ....config import Settings
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -183,7 +183,7 @@ class ErrorDashboardView(BaseMethodView):
 
     # ---- request handling -----------------------------------------------
 
-    def get(self, file_name: str | None = None) -> str:
+    def get(self, file_name: str | None = None) -> RouteResponse:
         """Render the log viewer for the selected file, page, and optional search query."""
         query = request.args.get("q", "").strip()
         per_page = _int_arg("per_page", DEFAULT_PER_PAGE, 1, max(PER_PAGE_CHOICES))
@@ -225,16 +225,9 @@ class CheckErrorsView(BaseViewsRegistrar):
     NAME = "errors"
     URL_PREFIX = "/errors"
 
-    view_funcs = []
-
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register error checking URL rules on the provided blueprint."""
-        view = ErrorDashboardView.as_view("dashboard")
-
-        # Primary route handling optional log filename parameter
-        bp.add_url_rule("/", defaults={"file_name": None}, view_func=view)
-        bp.add_url_rule("/<string:file_name>", view_func=view)
+    view_funcs = [
+        ErrorDashboardView,
+    ]
 
 
 __all__ = [

@@ -25,7 +25,7 @@ from ....database.services import (
     TemplateDbService,
 )
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -235,7 +235,7 @@ class TemplatesDashboardView(TemplatesRoutesFuncs, BaseMethodView):
 
     decorators = [admin_required]
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the admin templates dashboard page."""
         return render_template(
             "admins/templates.html",
@@ -247,7 +247,7 @@ class TemplatesNeedUpdateView(TemplatesRoutesFuncs, BaseMethodView):
 
     decorators = [admin_required]
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Show templates that need year update based on OWID charts."""
         return render_template(
             "admins/templates_need_update.html",
@@ -259,7 +259,7 @@ class AddTemplateView(TemplatesRoutesFuncs, BaseMethodView):
 
     decorators = [admin_required]
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Create a new template from the submitted form."""
         return self._add_template(request.form)
 
@@ -269,7 +269,7 @@ class UpdateTemplateView(TemplatesRoutesFuncs, BaseMethodView):
 
     decorators = [admin_required]
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Update the template identified by the submitted form id."""
         return self._update_template(request.form)
 
@@ -310,7 +310,7 @@ class DownloadTemplatesJsonView(TemplatesRoutesFuncs, BaseMethodView):
 
     decorators = [admin_required]
 
-    def get(self) -> ResponseReturnValue:
+    def get(self) -> RouteResponse:
         """Download all templates as a json file."""
         return self.download_templates_json()
 

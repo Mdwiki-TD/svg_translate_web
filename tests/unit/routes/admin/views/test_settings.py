@@ -33,7 +33,7 @@ class TestSetup:
 # ---------------------------------------------------------------------------
 
 
-class TestSettingsRoutesRoutes(TestSetup):
+class TestSettingsRoutes(TestSetup):
     """Route-level tests using the session-scoped app with a real SQLite database.
 
     Access control for the admin area is enforced by the blueprint-level

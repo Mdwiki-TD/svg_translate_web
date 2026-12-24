@@ -23,7 +23,7 @@ from ....app_services.copysvg_wrapper.mapping import TranslationMapping
 from ....clients.api_services import FilesService, UploadService, WikiSiteClient
 from ....config import Settings
 from ....decorators import oauth_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 from ..routes_utils import RequestContextHelper
 
 logger = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ class TranslateDashboardView(BaseMethodView):
     def __init__(self) -> None:
         self.files_service = FilesService()
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Display select form with filename and language fields."""
         return render_template("translate/form.html")
 

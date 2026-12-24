@@ -14,7 +14,7 @@ from flask import (
 from flask.wrappers import Response
 
 from ....config import Settings
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 from ..routes_services.compare import analyze_file
 from ..routes_services.explorer_utils import (
     ExplorerDataService,
@@ -46,7 +46,7 @@ class ExplorerBase(BaseMethodView):
 class ExplorerMainView(ExplorerBase):
     """View to handle the main explorer overview dashboard."""
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render main explorer index showing summary statistics per title directory."""
         svg_data_path = self.svg_data_path
         titles = [x.name for x in svg_data_path.iterdir() if x.is_dir()]

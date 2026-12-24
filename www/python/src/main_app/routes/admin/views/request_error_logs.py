@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import redirect, render_template, request, url_for
 
 from ....database import db_session
 from ....database.services.error_log_service import DETAIL_RETENTION_DAYS, ErrorLogDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,8 @@ class ErrorLogsBase(BaseMethodView):
 class ErrorLogsView(ErrorLogsBase):
     """View to browse, filter and paginate error log rows stored in the database."""
 
+    VIEW_NAME = "error_logs"
+    VIEW_PATH = "/"
     decorators = [admin_required]
 
     @staticmethod
@@ -51,7 +53,7 @@ class ErrorLogsView(ErrorLogsBase):
             "suspected_bot": {"1": True, "0": False}.get(bot),
         }
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the error log page with overall stats, period stats, filters and rows."""
         filters = self._parse_filters()
         page = max(request.args.get("page", 1, type=int), 1)
@@ -88,8 +90,10 @@ class ErrorLogsView(ErrorLogsBase):
 
 class ErrorLogsStatisticsView(ErrorLogsBase):
     decorators = [admin_required]
+    VIEW_NAME = "error_logs_statistics"
+    VIEW_PATH = "/statistics"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the overall stats page."""
 
         # All-time statistics (days=None)
@@ -110,8 +114,10 @@ class ErrorPathHistoryView(ErrorLogsBase):
     """Per-day hit counts for one failing path (read from the daily counters)."""
 
     decorators = [admin_required]
+    VIEW_NAME = "path"
+    VIEW_PATH = "/error_log_path"
 
-    def get(self):
+    def get(self) -> RouteResponse:
         """Render the day-by-day history of the requested path."""
         path = request.args.get("path", "").strip()[:500]
         if not path:
@@ -143,14 +149,11 @@ class CheckErrorLogsView(BaseViewsRegistrar):
     NAME = "error_logs"
     URL_PREFIX = "/error-logs"
 
-    view_funcs = []
-
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register error logs URL rules on the provided blueprint."""
-        bp.add_url_rule("/", view_func=ErrorLogsView.as_view("error_logs"))
-        bp.add_url_rule("/statistics", view_func=ErrorLogsStatisticsView.as_view("error_logs_statistics"))
-        bp.add_url_rule("/path", view_func=ErrorPathHistoryView.as_view("error_log_path"))
+    view_funcs = [
+        ErrorLogsView,
+        ErrorLogsStatisticsView,
+        ErrorPathHistoryView,
+    ]
 
 
 __all__ = [

@@ -12,6 +12,7 @@ import requests
 from dacite import DaciteError
 
 from ..http_client import HttpClient
+from .config import ToolforgeApiConfig
 from .toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
@@ -95,7 +96,7 @@ class MockJobs:
             self._base(
                 "import-data",
                 "one-off",
-                image="python3.11",
+                image="python3.13",
                 cmd="python3 import.py --full",
                 retry=0,
                 status_short="Completed",
@@ -256,7 +257,7 @@ class MockJobs:
             self._base(
                 "weekly-cleanup",
                 "scheduled",
-                image="python3.11",
+                image="python3.13",
                 cmd="python3 cleanup.py",
                 schedule="@weekly",
                 schedule_actual="42 1 * * 3",
@@ -438,13 +439,14 @@ class MockJobs:
                 "webservice",
                 "webservice",
                 image="python3.13",
-                cmd="",
+                cmd="/usr/bin/webservice-runner --type uwsgi-python --port $PORT",
                 port=8000,
                 replicas=1,
                 health_check=None,
                 status_short="Running",
-                status_long="Running for 30 days.",
+                status_long="Last run at 2026-12-20T06:12:37Z. Pod in 'Running' phase. State 'running'. Started at '2026-12-20T06:12:43Z'.",
                 status=self._status("running", "", "30d"),
+                **self._with_logs("webservice"),
             )
         )
 
@@ -592,7 +594,9 @@ class ToolforgeJobsTestsService(MockJobsApi):
         http_client: HttpClient | None = None,
         token: str | None = None,
         internal: bool | None = None,
+        config: ToolforgeApiConfig | None = None,
     ) -> None:
+        self.config = config or ToolforgeApiConfig.load()
         super().__init__()
         self.all_jobs_by_name = {x["name"]: x for x in self.all_jobs}
 
@@ -659,7 +663,7 @@ class ToolforgeJobsTestsService(MockJobsApi):
                 {"shortname": "php8.2", "image": "docker-registry.tools.wmflabs.org/toolforge-php82-sssd-web:latest"},
                 {"shortname": "php8.4", "image": "docker-registry.svc.toolforge.org/toolforge-php84-sssd-web:latest"},
                 {
-                    "shortname": "python3.11",
+                    "shortname": "python3.13",
                     "image": "docker-registry.tools.wmflabs.org/toolforge-python311-sssd-web:latest",
                 },
                 {

@@ -36,7 +36,7 @@ def mock_tf_service() -> MagicMock:
 
 @pytest.fixture
 def backend(mock_tf_service: MagicMock, app_settings: SimpleNamespace) -> ToolforgeBackend:
-    return ToolforgeBackend(svc=mock_tf_service, app_settings=app_settings)
+    return ToolforgeBackend(svc=mock_tf_service, app_settings=app_settings)  # pyright: ignore[reportArgumentType]
 
 
 @pytest.fixture

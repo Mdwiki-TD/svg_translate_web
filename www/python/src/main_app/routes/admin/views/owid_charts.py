@@ -22,7 +22,7 @@ from werkzeug.datastructures import ImmutableMultiDict
 from ....database import db_session
 from ....database.services import ChartAndTemplate, ChartsAndTemplatesDbService, OwidChartsDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -266,7 +266,7 @@ class AddChartPopupView(OwidCharts, BaseMethodView):
 
     decorators = [admin_required]
 
-    def get(self) -> ResponseReturnValue:
+    def get(self) -> RouteResponse:
         """Render the add chart popup form."""
         return render_template("admins/owid_charts/add.html")
 
@@ -276,7 +276,7 @@ class AddChartView(OwidCharts, BaseMethodView):
 
     decorators = [admin_required]
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Create a new chart from the submitted form data."""
         return self._add_chart(request.form)
 
@@ -296,7 +296,7 @@ class UpdateChartView(OwidCharts, BaseMethodView):
 
     decorators = [admin_required]
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Update the chart identified by the submitted form chart_id."""
         chart_id = request.form.get("chart_id", default=0, type=int)
         from_popup = request.form.get("from_popup") == "1"
@@ -326,7 +326,7 @@ class DownloadOwidChartsJsonView(OwidCharts, BaseMethodView):
 
     decorators = [admin_required]
 
-    def get(self) -> ResponseReturnValue:
+    def get(self) -> RouteResponse:
         """Download all charts as a json file."""
         response, status_code = self.create_json_file()
 

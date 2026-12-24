@@ -360,7 +360,7 @@ src/
 │   │   │   ├── public_routes_registrar.py
 │   │   │   ├── routes_utils.py
 │   │   │   ├── shared_jobs_registrar.py
-│   │   │   └── shared_jobs_routes.py
+│   │   │   └── shared_jobs_view.py
 │   │   │
 │   │   ├── __init__.py
 │   │   ├── error_pages.py

@@ -7,8 +7,8 @@ from src.main_app.config.classes import (
     OAuthConfig,
     Paths,
     Settings,
-    _env_bool,
     _env_int,
+    env_bool,
 )
 
 
@@ -23,34 +23,34 @@ def test_get_paths(tmp_path):
 
 
 def test_env_bool():
-    """Test _env_bool function."""
+    """Test env_bool function."""
     # Test with various truthy values
     with patch.dict(os.environ, {"TEST_BOOL_TRUE": "1"}):
-        assert _env_bool("TEST_BOOL_TRUE") is True
+        assert env_bool("TEST_BOOL_TRUE") is True
 
     with patch.dict(os.environ, {"TEST_BOOL_TRUE": "true"}):
-        assert _env_bool("TEST_BOOL_TRUE") is True
+        assert env_bool("TEST_BOOL_TRUE") is True
 
     with patch.dict(os.environ, {"TEST_BOOL_TRUE": "True"}):
-        assert _env_bool("TEST_BOOL_TRUE") is True
+        assert env_bool("TEST_BOOL_TRUE") is True
 
     with patch.dict(os.environ, {"TEST_BOOL_TRUE": "yes"}):
-        assert _env_bool("TEST_BOOL_TRUE") is True
+        assert env_bool("TEST_BOOL_TRUE") is True
 
     with patch.dict(os.environ, {"TEST_BOOL_TRUE": "YES"}):
-        assert _env_bool("TEST_BOOL_TRUE") is True
+        assert env_bool("TEST_BOOL_TRUE") is True
 
     with patch.dict(os.environ, {"TEST_BOOL_TRUE": "on"}):
-        assert _env_bool("TEST_BOOL_TRUE") is True
+        assert env_bool("TEST_BOOL_TRUE") is True
 
     with patch.dict(os.environ, {"TEST_BOOL_FALSE": "false"}):
-        assert _env_bool("TEST_BOOL_FALSE") is False
+        assert env_bool("TEST_BOOL_FALSE") is False
 
     # Test missing variable (should return default)
     with patch.dict(os.environ, {}, clear=True):
-        assert _env_bool("TEST_BOOL_MISSING", default=True) is True
+        assert env_bool("TEST_BOOL_MISSING", default=True) is True
 
-    assert _env_bool("NONEXISTENT_VAR", default=False) is False
+    assert env_bool("NONEXISTENT_VAR", default=False) is False
 
 
 def test_env_int():
@@ -130,12 +130,12 @@ def testtest_settings_load_missing_secret_key():
 
 
 def test_env_bool_with_whitespace():
-    """Test _env_bool with whitespace in values."""
+    """Test env_bool with whitespace in values."""
     with patch.dict(os.environ, {"TEST_BOOL": "  1  "}):
-        assert _env_bool("TEST_BOOL") is True
+        assert env_bool("TEST_BOOL") is True
 
     with patch.dict(os.environ, {"TEST_BOOL": "  true  "}):
-        assert _env_bool("TEST_BOOL") is True
+        assert env_bool("TEST_BOOL") is True
 
 
 def test_env_int_edge_cases():
