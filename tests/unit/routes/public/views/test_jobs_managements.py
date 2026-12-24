@@ -102,8 +102,8 @@ class TestCancelJobHandler(TestJobsManagementsSetup):
 
     def test_job_not_found(self) -> None:
         result = self.service.cancel_job_handler(999, "test_job")
-        assert result.redirect_endpoint == "jobs_list"
         assert result.messages == [("Job not found.", "warning")]
+        assert result.redirect_endpoint == "jobs_list"
 
     def test_no_permission(self, service_deps: MockJobsManagementsDeps, seeded_job: JobRecord) -> None:
         service_deps.can_manage_job.return_value = False
@@ -141,8 +141,8 @@ class TestStartJobHandler(TestJobsManagementsSetup):
         self.service.user = None
         result = self.service.start_job_handler("test_job", {})
         assert result.job_id is None
-        # assert result.redirect_endpoint == "jobs_list"
         assert result.messages == [("You must be logged in to manage jobs.", "danger")]
+        # assert result.redirect_endpoint == "jobs_list"
 
     def test_auth_payload_failure(self, service_deps: MockJobsManagementsDeps) -> None:
         service_deps.load_auth_payload.side_effect = RuntimeError("OAuth error")
@@ -167,8 +167,8 @@ class TestStartJobHandler(TestJobsManagementsSetup):
     def test_successful_start(self) -> None:
         result = self.service.start_job_handler("test_job", {})
         assert result.job_id == 42
-        # assert result.redirect_endpoint == "job_detail"
         assert result.messages == [("Job 42 started to test_job.", "success")]
+        # assert result.redirect_endpoint == "job_detail"
 
 
 class TestMarkAsCompletedHandler(TestJobsManagementsSetup):

@@ -66,6 +66,8 @@ def mock_jobs_data() -> dict[str, MagicMock]:
 
 @pytest.fixture
 def route_deps(monkeypatch: pytest.MonkeyPatch, mock_user: MagicMock, mock_job: MagicMock) -> MockRouteDeps:
+    from src.main_app.core.auth.current_user_resolver import CurrentUserResolver
+
     deps = MockRouteDeps()
     deps.get_current_user.return_value = mock_user
     deps.admin_load_user.return_value = MagicMock(username="admin", is_active_admin=True)
@@ -78,18 +80,10 @@ def route_deps(monkeypatch: pytest.MonkeyPatch, mock_user: MagicMock, mock_job: 
     deps.load_job_result.return_value = {"result": "ok"}
     deps.start_job.return_value = 42
 
-    monkeypatch.setattr(
-        "src.main_app.routes.public.jobs_managements.CurrentUserResolver.get_current_user",
-        deps.get_current_user,
-    )
-    monkeypatch.setattr(
-        "src.main_app.decorators.auth_decorators.CurrentUserResolver.get_current_user",
-        deps.get_current_user,
-    )
-    monkeypatch.setattr(
-        "src.main_app.decorators.admin_decorators.CurrentUserResolver.get_current_user",
-        deps.admin_load_user,
-    )
+    # Patch the class directly — a single setattr covers all modules that
+    # import CurrentUserResolver (jobs_managements, auth_decorators, admin_decorators)
+    # because they all share the same class object.
+    monkeypatch.setattr(CurrentUserResolver, "get_current_user", deps.get_current_user)
     monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobsDbService.get_job", deps.get_job)
     monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobsDbService.list_jobs", deps.list_jobs)
     monkeypatch.setattr(
@@ -126,6 +120,15 @@ def jobs_app(mock_jobs_data: dict[str, MagicMock], tmp_path: Any, route_deps: Mo
 
     app = Flask(__name__, template_folder=str(templates_dir))
     app.secret_key = "test"
+
+    # Minimal auth blueprint so url_for("auth.login") succeeds
+    auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
+
+    @auth_bp.route("/login")
+    def login():
+        return "login page", 200
+
+    app.register_blueprint(auth_bp)
 
     bp = Blueprint("public_jobs", __name__, url_prefix="/jobs")
     original_kwargs = JobsManagementsRegistrar.register_extra_kwargs
@@ -178,11 +181,11 @@ class TestSharedJobsViewRoutes:
         self, client: FlaskClient, route_deps: MockRouteDeps
     ) -> None:
         route_deps.get_current_user.return_value = None
+        route_deps.load_auth_payload.return_value = None
         resp = client.post("/jobs/test_job/1/cancel")
         assert resp.status_code == 302
-        with client.session_transaction() as sess:
-            flashes = sess.get("_flashes", [])
-        assert ("danger", "You must be logged in to manage jobs.") in flashes
+        # oauth_required redirects to auth.login before the handler runs
+        assert resp.headers["Location"].endswith("/auth/login")
 
     def test_start_job_redirects_to_detail_with_flash(self, client: FlaskClient) -> None:
         resp = client.post("/jobs/test_job/start", data={"key": "value"})
@@ -205,12 +208,10 @@ class TestSharedJobsViewRoutes:
         assert resp.headers["Location"].endswith("/jobs/test_job")
         with client.session_transaction() as sess:
             flashes = sess.get("_flashes", [])
-        assert (
-            "warning",
-            "A job of this type is already running. Please wait for it to complete.",
-        ) in flashes
+        assert ("warning", "A job of this type is already running. Please wait for it to complete.") in flashes
 
-    def test_delete_job_redirects_to_list_with_flash(self, client: FlaskClient) -> None:
+    def test_delete_job_redirects_to_list_with_flash(self, client: FlaskClient, mock_user) -> None:
+        mock_user.is_active_admin = True
         resp = client.post("/jobs/test_job/1/delete")
         assert resp.status_code == 302
         assert resp.headers["Location"].endswith("/jobs/test_job")
@@ -218,12 +219,13 @@ class TestSharedJobsViewRoutes:
             flashes = sess.get("_flashes", [])
         assert ("success", "Job 1 deleted successfully.") in flashes
 
-    def test_delete_job_unknown_type_404(self, client: FlaskClient) -> None:
+    def test_delete_job_unknown_type_404(self, client: FlaskClient, mock_user) -> None:
+        mock_user.is_active_admin = True
         resp = client.post("/jobs/nonexistent_type/1/delete")
         assert resp.status_code == 404
 
     def test_delete_job_not_admin_403(self, client: FlaskClient, route_deps: MockRouteDeps) -> None:
-        route_deps.admin_load_user.return_value = MagicMock(username="regular", is_active_admin=False)
+        route_deps.get_current_user.return_value = MagicMock(username="regular", is_active_admin=False)
         resp = client.post("/jobs/test_job/1/delete")
         assert resp.status_code == 403
 
@@ -234,6 +236,7 @@ class TestSharedJobsViewRoutes:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         route_deps.admin_load_user.return_value = None
+        route_deps.get_current_user.return_value = None
         monkeypatch.setattr(
             "src.main_app.decorators.admin_decorators.url_for",
             lambda endpoint, **values: f"/{endpoint}",

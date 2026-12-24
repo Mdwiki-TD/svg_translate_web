@@ -14,13 +14,12 @@ from flask import (
     request,
     url_for,
 )
-from flask.typing import ResponseReturnValue
 
 from ....database import db_session
 from ....database.exceptions import DuplicateRecordError, UserNotFoundError
 from ....database.services import AdminDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +36,7 @@ class AdminDashboardView(BaseView):
     VIEW_NAME = "dashboard"
     VIEW_PATH = "/"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the admin management dashboard."""
         try:
             admins = self.service.list_admins()
@@ -65,7 +64,7 @@ class AddAdminView(BaseView):
     VIEW_NAME = "add"
     VIEW_PATH = "/add"
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Create a new admin from the submitted username."""
         username = request.form.get("username", "").strip()
         if not username:
@@ -101,7 +100,7 @@ class AdminStatusView(BaseView):
         self,
         admin_id: int,
         is_active: bool,
-    ) -> ResponseReturnValue:
+    ) -> RouteResponse:
         """Shared helper to update admin is_active status."""
         try:
             record = self.service.set_admin_active(admin_id, is_active)
@@ -126,7 +125,7 @@ class ActivateAdminView(AdminStatusView):
     VIEW_NAME = "activate"
     VIEW_PATH = "/<int:admin_id>/activate"
 
-    def post(self, admin_id: int) -> ResponseReturnValue:
+    def post(self, admin_id: int) -> RouteResponse:
         return self._set_record_active_status(admin_id, True)
 
 
@@ -136,7 +135,7 @@ class DeactivateAdminView(AdminStatusView):
     VIEW_NAME = "deactivate"
     VIEW_PATH = "/<int:admin_id>/deactivate"
 
-    def post(self, admin_id: int) -> ResponseReturnValue:
+    def post(self, admin_id: int) -> RouteResponse:
         return self._set_record_active_status(admin_id, False)
 
 
@@ -147,7 +146,7 @@ class DeleteAdminView(BaseView):
     VIEW_NAME = "delete"
     VIEW_PATH = "/<int:admin_id>/delete"
 
-    def post(self, admin_id: int) -> ResponseReturnValue:
+    def post(self, admin_id: int) -> RouteResponse:
         """Remove an admin entirely."""
         try:
             record = self.service.get_admin_by_id(admin_id)
