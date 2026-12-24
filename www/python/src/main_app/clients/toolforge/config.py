@@ -38,7 +38,7 @@ class ToolforgeApiConfig:
     def load(cls) -> ToolforgeApiConfig:
         data = cls()
         data.TOOLS_DEPLOY_TOKEN = _env("TOOLS_DEPLOY_TOKEN", "") or None
-        data.TOOL_NAME = _env("TOOL_NAME", "")
+        data.TOOL_NAME = _env("TOOL_NAME", "tool_name")
         data.use_test_service = env_bool("USE_TOOLFORGE_JOBS_API_TEST_SERVICE", False)
         return data
 
