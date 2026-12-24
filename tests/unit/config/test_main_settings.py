@@ -7,8 +7,8 @@ from src.main_app.config.classes import (
     OAuthConfig,
     Paths,
     Settings,
-    env_bool,
     _env_int,
+    env_bool,
 )
 
 
