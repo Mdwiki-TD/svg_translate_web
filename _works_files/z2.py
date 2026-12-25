@@ -3,8 +3,13 @@ import os
 from pathlib import Path
 from typing import Any
 
+SKIP_FILES = [
+    "test_routes_init.py",
+    "test_objects.py",
+]
 
-def extract_classes_and_functions(file_path):
+
+def extract_classes_and_functions(file_path: Path):
     """Parse the file and extract only the top-level class and function names."""
     classes: list[str] = []
     functions: list[str] = []
@@ -34,7 +39,7 @@ def extract_classes_and_functions(file_path):
     return classes, functions
 
 
-def generate_domain_test_placeholders(src_root, test_root, src_name: str = "src") -> None:
+def generate_domain_test_placeholders(src_root: Path, test_root, src_name: str = "src") -> None:
     """Generates test placeholders based on the source directory structure."""
     src_path = Path(src_root)
     test_base_unit = Path(test_root) / "unit"
@@ -65,6 +70,7 @@ def generate_domain_test_placeholders(src_root, test_root, src_name: str = "src"
                 to_re = [
                     "worker",
                     "utils",
+                    "mapping",
                     "objects",
                     "routes",
                 ]
@@ -83,6 +89,9 @@ def generate_domain_test_placeholders(src_root, test_root, src_name: str = "src"
 
                 if "routes_routes" in test_filename:
                     test_filename = test_filename.replace("routes_routes", "routes")
+
+                if test_filename in SKIP_FILES:
+                    continue
 
                 if test_filename in list_of_all_tests_files:
                     duplicate_names.append(test_filename)
@@ -111,17 +120,23 @@ def generate_domain_test_placeholders(src_root, test_root, src_name: str = "src"
                 items_to_import = classes + functions
 
                 if items_to_import:
-                    # Convert elements to a comma-separated string
-                    items_str = ",\n    ".join(items_to_import)
-
                     # Convert path (e.g., {src_name}/main_app/domain) to python path ({src_name}.main_app.domain)
                     module_path = f"{internal_path.replace('/', '.')}.{file_stem}"
 
                     if module_path.endswith(".__init__"):
                         module_path = f"{internal_path.replace('/', '.')}"
 
+                    items_str = ", ".join(items_to_import)
                     # Create absolute import statement (safer for tests)
-                    import_statement = f"from {module_path} import (\n    {items_str},\n)"
+                    import_statement = f"from {module_path} import {items_str}"
+
+                    # if line length > 120 use \n:
+                    if len(import_statement) > 120:
+                    # Convert elements to a comma-separated string
+                        items_str = ",\n    ".join(items_to_import)
+
+                        # Create absolute import statement (safer for tests)
+                        import_statement = f"from {module_path} import (\n    {items_str},\n)"
 
                     # If you prefer to use relative imports, you can enable this line instead:
                     # import_statement = f"from ..{file_stem} import ({items_str})"
@@ -131,6 +146,7 @@ def generate_domain_test_placeholders(src_root, test_root, src_name: str = "src"
                 methods_parts: list[Any] = []
                 if classes_str:
                     methods_parts.append(f"Classes to test: {classes_str}")
+
                 if functions_str:
                     methods_parts.append(f"Functions to test: {functions_str}")
 
